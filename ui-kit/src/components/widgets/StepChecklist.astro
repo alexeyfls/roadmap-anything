@@ -40,18 +40,18 @@ const { topicId, steps, done = 0, storageKey = 'rm-kit', doneWhen, showProgress 
   )}
 </div>
 <script>
+  import { load, save } from '../../lib/store';
   document.querySelectorAll<HTMLElement>('[data-rm-steps]').forEach((root) => {
     const id = root.dataset.rmSteps!;
     const key = `${root.dataset.key}:steps:${id}`;
     const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
     const out = root.querySelector('[data-rm-steps-done]');
-    const saved = localStorage.getItem(key);
-    if (saved) JSON.parse(saved).forEach((on: boolean, i: number) => boxes[i] && (boxes[i].checked = on));
+    load<boolean[]>(key, []).forEach((on, i) => boxes[i] && (boxes[i].checked = on));
     const sync = () => {
       const n = boxes.filter((b) => b.checked).length;
       if (out) out.textContent = String(n);
       root.toggleAttribute('data-complete', n === boxes.length);
-      localStorage.setItem(key, JSON.stringify(boxes.map((b) => b.checked)));
+      save(key, boxes.map((b) => b.checked));
       document.dispatchEvent(new CustomEvent('rm:steps', { detail: { topic: id, done: n, total: boxes.length } }));
     };
     boxes.forEach((b) => b.addEventListener('change', sync));

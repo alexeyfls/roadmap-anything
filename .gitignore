@@ -14,7 +14,7 @@ ui-kit/dist/
 ui-kit/.astro/
 ui-kit/shots/
 
-# Built pages: rebuild with `npm run build:page`
+# Built pages: rebuild with `node scripts/roadmap.mjs page`
 build/
 
 # Personal roadmaps made with the skill, and local archives (keep them local)

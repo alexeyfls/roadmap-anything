@@ -1,7 +1,7 @@
 ---
 /** 08 · Topic card — one topic: kind, title, hours, tier, step progress. Opens the topic drawer. */
 import Icon from '../primitives/Icon.astro';
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 import type { Status, TopicKind, Tier } from '../../lib/roadmap';
 interface Props extends WidgetBase {
   id: string;
@@ -21,7 +21,7 @@ const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 
 const statusIcon = status === 'done' ? 'check' : status === 'locked' ? 'lock' : status === 'doing' ? 'half' : 'circle';
 ---
 <button type="button" class:list={['rm-card rm-topic', cls]} data-interactive data-variant={variant} data-status={status} data-kind={kind}
-  data-rm-open-topic={id} style={`${color ? `--_c:${color};` : ''}${style ?? ''}`} {...scopeAttrs(theme)}>
+  data-rm-open-topic={id} style={vars({ '--_c': color }, style)} {...scopeAttrs(theme)}>
   <span class="rm-topic__status"><Icon name={statusIcon} size={18} label={status} /></span>
   <span class="rm-topic__body">
     <span class="rm-topic__kind"><Icon name={kind} size={13} /> {kindLabel}{tier !== 'core' && <span class="rm-badge" data-variant="outline">{tier}</span>}</span>

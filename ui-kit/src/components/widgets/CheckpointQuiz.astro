@@ -52,7 +52,7 @@ const rates = [
       <li class="rm-quiz__item" data-i={i} data-q={it.q} data-a={it.a ?? ''}>
         <p class="rm-quiz__q"><span class="rm-quiz__no rm-num">{i + 1}</span>{it.q}</p>
         <label class="rm-sr" for={`${phaseId}-a${i}`}>Your answer</label>
-        <textarea id={`${phaseId}-a${i}`} class="rm-quiz__input" rows="2" placeholder="Your answer, from memory. Or say it aloud."></textarea>
+        <textarea id={`${phaseId}-a${i}`} class="rm-input rm-quiz__input" rows="2" placeholder="Your answer, from memory. Or say it aloud."></textarea>
         <button type="button" class="rm-btn" data-size="sm" data-rm-reveal>Show the answer</button>
         <div class="rm-quiz__key" hidden>
           {it.a ? <p><span class="rm-eyebrow">Answer</span> {it.a}</p> : <p class="rm-muted">{noKeyText}</p>}
@@ -67,6 +67,7 @@ const rates = [
   <p class="rm-quiz__later rm-muted" data-rm-quiz-later hidden>Shaky and missed answers will come back in your reviews. Try the checkpoint again after them.</p>
 </section>
 <script>
+  import { load, save } from '../../lib/store';
   type Rate = 'got' | 'shaky' | 'missed' | null;
   document.querySelectorAll<HTMLElement>('[data-rm-quiz]').forEach((root) => {
     const phase = root.dataset.rmQuiz!;
@@ -76,7 +77,7 @@ const rates = [
     const bar = root.querySelector<HTMLElement>('[data-rm-quiz-bar]')!;
     const later = root.querySelector<HTMLElement>('[data-rm-quiz-later]')!;
     // Older pages saved booleans (ticked = true); read those as "got".
-    const saved = (JSON.parse(localStorage.getItem(key) ?? '[]') as (Rate | boolean)[]).map((v) => (v === true ? 'got' : v || null));
+    const saved = load<(Rate | boolean)[]>(key, []).map((v) => (v === true ? 'got' : v || null));
     const state: Rate[] = items.map((_, i) => (saved[i] as Rate) ?? null);
 
     const paint = (li: HTMLElement, r: Rate) => {
@@ -92,7 +93,7 @@ const rates = [
       if (passed && announce && !root.hasAttribute('data-passed')) document.dispatchEvent(new CustomEvent('rm:checkpoint', { detail: { phase } }));
       root.toggleAttribute('data-passed', passed);
       later.hidden = passed || !state.some((r) => r === 'shaky' || r === 'missed');
-      localStorage.setItem(key, JSON.stringify(state));
+      save(key, state);
     };
     items.forEach((li, i) => {
       paint(li, state[i]);
@@ -130,7 +131,7 @@ const rates = [
   .rm-quiz__item[data-rated="shaky"], .rm-quiz__item[data-rated="missed"] { border-color: color-mix(in oklab, var(--rm-doing) 40%, var(--rm-line)); }
   .rm-quiz__q { display: flex; gap: var(--rm-space-2); font-weight: 600; }
   .rm-quiz__no { flex: none; min-width: 1.2em; font-size: var(--rm-text-xs); color: var(--rm-ink-3); padding-top: 3px; }
-  .rm-quiz__input { width: 100%; resize: vertical; min-height: 44px; padding: var(--rm-space-2) var(--rm-space-3); border: 1px solid var(--rm-line-2); border-radius: var(--rm-radius-sm); background: var(--rm-surface); color: var(--rm-ink); font-size: var(--rm-text-sm); }
+  .rm-quiz__input { min-height: 44px; }
   .rm-quiz__item[data-rated] .rm-quiz__input:placeholder-shown { display: none; }
   .rm-quiz__key { display: grid; gap: var(--rm-space-2); font-size: var(--rm-text-sm); }
   .rm-quiz__key .rm-eyebrow { margin-right: 4px; }

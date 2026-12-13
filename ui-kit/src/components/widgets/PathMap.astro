@@ -16,7 +16,7 @@
 import Icon from '../primitives/Icon.astro';
 import PathGraph from './PathGraph.astro';
 import PathLanes, { type Lane, type LaneGroup } from './PathLanes.astro';
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 import type { Status, TopicKind } from '../../lib/roadmap';
 interface Node { id: string; title: string; kind?: TopicKind; status: Status; hours?: number; color?: string; group?: string }
 interface Props extends WidgetBase {
@@ -58,7 +58,7 @@ const practiceH = nodes.filter((n) => n.kind === 'build').reduce((a, n) => a + (
 const showBalance = balance && layout === 'path' && studyH + practiceH > 0;
 const studyPct = Math.round((studyH / Math.max(1, studyH + practiceH)) * 100);
 ---
-<section class:list={['rm-path', cls]} data-layout={layout} data-orientation={orientation} style={`${color ? `--_c:${color};` : ''}${style ?? ''}`} {...scopeAttrs(theme)}>
+<section class:list={['rm-path', cls]} data-layout={layout} data-orientation={orientation} style={vars({ '--_c': color }, style)} {...scopeAttrs(theme)}>
   {(title || label || showBalance) && (
     <header class="rm-path__head">
       {label && <span class="rm-badge rm-mono" data-dot>{label}</span>}

@@ -44,7 +44,7 @@ const cases = {
   'bad theme': (d) => { d.theme = { preset: 'dark' }; },
   'bad language': (d) => { d.language = 'English'; },
   'duplicate in a list': (d) => { d.topics[2].prerequisites = [d.topics[0].id, d.topics[0].id]; },
-  'bad brief': (d, b) => { b.goal.type = 'carreer'; b.output = { type: 'astro' }; b.time.days = {}; },
+  'bad brief': (_d, b) => { b.goal.type = 'carreer'; b.output = { type: 'astro' }; b.time.days = {}; },
 };
 
 const tmp = mkdtempSync(join(tmpdir(), 'checkers-'));

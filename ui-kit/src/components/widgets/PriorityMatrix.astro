@@ -1,6 +1,6 @@
 ---
 /** 17 · Priority matrix — items placed on two axes (value × effort by default) in four labelled quadrants. */
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 interface Item { id: string; label: string; x: number; y: number; color?: string; size?: number }
 interface Props extends WidgetBase {
   items: Item[];
@@ -15,7 +15,7 @@ const {
   quadrants = ['Quick wins', 'Big bets', 'Fill-ins', 'Skip for now'], height = '380px', labels = 'hover', theme, class: cls, style,
 } = Astro.props;
 ---
-<figure class:list={['rm-card rm-matrix', cls]} data-labels={labels} style={`--_h:${height};${style ?? ''}`} {...scopeAttrs(theme)}>
+<figure class:list={['rm-card rm-matrix', cls]} data-labels={labels} style={vars({ '--_h': height }, style)} {...scopeAttrs(theme)}>
   <div class="rm-matrix__plot" role="img" aria-label={`Matrix of ${items.length} items by ${yLabel[1].toLowerCase()} and ${xLabel[1].toLowerCase()}`}>
     <span class="rm-matrix__q" data-q="0">{quadrants[0]}</span>
     <span class="rm-matrix__q" data-q="1">{quadrants[1]}</span>

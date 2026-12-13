@@ -1,6 +1,7 @@
 ---
 /** 14 · Activity heatmap — hours studied per day as a calendar grid, weeks as columns. */
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
+import { addDays, dateOf, mondayOf } from '../../lib/dates';
 interface Props extends WidgetBase {
   activity: Record<string, number>;
   end: string;
@@ -10,25 +11,19 @@ interface Props extends WidgetBase {
   unit?: string;
 }
 const { activity, end, weeks = 20, thresholds = [0.01, 1, 2, 3], title = 'Activity', unit = 'h', theme, class: cls, style } = Astro.props;
-const endD = new Date(end + 'T00:00:00Z');
-const endDow = (endD.getUTCDay() + 6) % 7; // Monday = 0
-const start = new Date(endD); start.setUTCDate(endD.getUTCDate() - endDow - (weeks - 1) * 7);
-const cells: { date: string; v: number; lvl: number; future: boolean }[] = [];
-for (let i = 0; i < weeks * 7; i++) {
-  const d = new Date(start); d.setUTCDate(start.getUTCDate() + i);
-  const iso = d.toISOString().slice(0, 10);
-  const v = activity[iso] ?? 0;
-  const lvl = thresholds.reduce((a, t, k) => (v >= t ? k + 1 : a), 0);
-  cells.push({ date: iso, v, lvl, future: d > endD });
-}
+const start = addDays(mondayOf(end), -(weeks - 1) * 7);
+const cells = Array.from({ length: weeks * 7 }, (_, i) => {
+  const date = addDays(start, i), v = activity[date] ?? 0;
+  return { date, v, lvl: thresholds.reduce((a, t, k) => (v >= t ? k + 1 : a), 0), future: date > end };
+});
 const total = cells.reduce((s, c) => s + c.v, 0);
 const active = cells.filter((c) => c.v > 0).length;
 const monthMarks = Array.from({ length: weeks }, (_, w) => {
-  const d = new Date(start); d.setUTCDate(start.getUTCDate() + w * 7);
-  return d.getUTCDate() <= 7 ? d.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) : '';
+  const d = dateOf(addDays(start, w * 7));
+  return d.getDate() <= 7 ? d.toLocaleString('en', { month: 'short' }) : '';
 });
 ---
-<section class:list={['rm-card rm-heat', cls]} style={`--_weeks:${weeks};${style ?? ''}`} aria-label={title} {...scopeAttrs(theme)}>
+<section class:list={['rm-card rm-heat', cls]} style={vars({ '--_weeks': weeks }, style)} aria-label={title} {...scopeAttrs(theme)}>
   <header class="rm-heat__head">
     <h3>{title}</h3>
     <p class="rm-muted rm-num">{Math.round(total)} {unit} over {active} days</p>

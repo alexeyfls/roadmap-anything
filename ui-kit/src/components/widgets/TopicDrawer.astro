@@ -6,7 +6,7 @@
  */
 import Icon from '../primitives/Icon.astro';
 import StepChecklist from './StepChecklist.astro';
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 import type { Topic } from '../../lib/roadmap';
 interface Props extends WidgetBase {
   topics: (Topic & { phaseLabel?: string; color?: string; stepsDone?: number })[];
@@ -18,7 +18,7 @@ const { topics, storageKey = 'rm-kit', side = 'right', width = '520px', theme, c
 const title = (id: string) => topics.find((t) => t.id === id)?.title ?? id;
 const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 'Checkpoint' } as const;
 ---
-<dialog class:list={['rm-drawer', cls]} data-side={side} style={`--_w:${width};${style ?? ''}`} aria-label="Topic details" {...scopeAttrs(theme)}>
+<dialog class:list={['rm-drawer', cls]} data-side={side} style={vars({ '--_w': width }, style)} aria-label="Topic details" {...scopeAttrs(theme)}>
   <div class="rm-drawer__sheet">
     <button type="button" class="rm-btn rm-drawer__close" data-variant="ghost" aria-label="Close" data-rm-close><Icon name="x" size={18} /></button>
     {topics.map((t) => (

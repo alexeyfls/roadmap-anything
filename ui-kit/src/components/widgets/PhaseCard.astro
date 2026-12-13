@@ -1,7 +1,7 @@
 ---
 /** 07 · Phase card — a phase's label, title, summary, months, hours and progress. */
 import Icon from '../primitives/Icon.astro';
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 interface Props extends WidgetBase {
   label: string;
   title: string;
@@ -20,7 +20,7 @@ const Tag = href ? 'a' : 'article';
 const statusText = { done: 'Done', doing: 'In progress', todo: 'Not started' }[status];
 ---
 <Tag href={href} class:list={['rm-card rm-phase', cls]} data-variant={variant} data-status={status} data-interactive={href ? '' : undefined}
-  style={`${color ? `--_c:${color};` : ''}${style ?? ''}`} {...scopeAttrs(theme)}>
+  style={vars({ '--_c': color }, style)} {...scopeAttrs(theme)}>
   <div class="rm-phase__top">
     <span class="rm-phase__label">{label}</span>
     <span class="rm-badge" data-dot data-tone={status === 'done' ? 'done' : status === 'doing' ? 'doing' : undefined}>{statusText}</span>

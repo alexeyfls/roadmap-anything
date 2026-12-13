@@ -2,7 +2,7 @@
  * Demo props built from a real roadmap file (examples/japanese-n4/roadmap.json with computed months) and
  * a fixed progress state. This is also the reference for how a skill maps roadmap JSON to widgets.
  */
-import raw from '../data/japanese-n4.json';
+import raw from '../../../examples/japanese-n4/roadmap.json';
 import {
   DAYS, overall, phaseStats, topicProgress, topicStatus, trackColor, goalReadiness, hoursOf, demoActivity,
   type Roadmap, type Progress, type Day, type Lane,

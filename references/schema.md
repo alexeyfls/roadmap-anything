@@ -6,16 +6,16 @@ this page explains it.** Every roadmap must match it exactly:
 - No field that the schema does not list, at any level. A misspelled field (`done_when`,
   `prerequisite`) is an error, not something the page ignores.
 - Every required field present, with the right type and an allowed value.
-- `scripts/build_roadmap.py` checks the schema first, then the rules a schema cannot express:
+- `roadmap.mjs check` checks the schema first, then the rules a schema cannot express:
   every id that a field names exists, no prerequisite cycles, at most one checkpoint per phase,
-  track-kind limits. `npm run build:page` runs the same check and refuses to build on any error.
+  track-kind limits. `page` and `project` run the same check and refuse to build on any error.
 
 Required fields are marked **R**. Ids: 1–40 characters of letters, digits, `-`, `_`; unique
 within their kind. Every text field is plain text (no HTML, no Markdown) and not empty.
 
 ```jsonc
 {
-  "$schema": "<skill>/references/roadmap.schema.json",  // Optional. Absolute path or URL of the schema, for editor checks.
+  "$schema": "<skill>/references/roadmap.schema.json",  // Optional. Path or URL of the schema, for editor checks.
   "schemaVersion": 1,                       // R. Always 1.
   "title": "Japanese to JLPT N4",          // R. Page title and heading, at most 80 characters.
   "key": "jpN4",                            // Storage key for progress. Default: from title. Never change it later.
@@ -51,13 +51,14 @@ Only these eight fields, all optional.
 
 ## schedule (R)
 
-Give `hoursPerDay` and let the builder make the week, or give `week` yourself. One of the two is required.
+Give `hoursPerDay` and let `check` make the week, or leave `hoursPerDay` out and write `week` yourself. One of the two is required.
+`check` remakes `week` from `hoursPerDay` every time, so with `hoursPerDay` set, edit the hours, not the week.
 Each session needs `lane`, `hours` and `label`. `writeUp` needs `title`. `paceRates` has 1–3 numbers.
 
 ```jsonc
 "schedule": {
   "hoursPerDay": {"tue": 1, "thu": 1, "sat": 3, "sun": 1.5},
-  "week": {                                     // optional; overrides hoursPerDay
+  "week": {                                     // written by check from hoursPerDay, or by you without it
     "mon": [{"lane": "practice", "hours": 1, "label": "Drills", "prefer": "any", "text": "Kana and vocabulary drills"}],
     "sat": [{"lane": "main", "hours": 3, "label": "Long block", "prefer": "build"}],
     "sun": [{"lane": "second", "hours": 1, "label": "Second track"}, {"lane": "write", "hours": 0.5, "label": "Write-up"}]
@@ -91,7 +92,7 @@ Each session needs `lane`, `hours` and `label`. `writeUp` needs `title`. `paceRa
   them to the forecast. `label` is optional. A break that ends before it starts is an error; one that
   ends before `startDate` is a warning.
 - A fundamentals or practice track needs at least one session in that lane, or its topics are
-  never scheduled (the builder warns).
+  never scheduled (`check` warns).
 
 ## tracks (R)
 

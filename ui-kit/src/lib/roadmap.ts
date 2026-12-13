@@ -77,6 +77,9 @@ export interface Roadmap {
   milestones?: Milestone[]; about?: About; notes?: Notes;
 }
 
+/** Where a roadmap's progress is saved: `key`, or the title without spaces and punctuation. Never changes once in use. */
+export const storageKey = (rm: Pick<Roadmap, 'key' | 'title'>) => rm.key ?? rm.title.replace(/\W+/g, '');
+
 /** Progress state, as the page stores it: ticked steps per topic. */
 export interface Progress { steps: Record<string, number>; startedOn?: string; activity?: Record<string, number> }
 

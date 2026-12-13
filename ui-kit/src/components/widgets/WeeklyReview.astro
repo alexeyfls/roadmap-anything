@@ -92,7 +92,7 @@ const uid = `rm-wkrev-${Math.random().toString(36).slice(2, 8)}`;
       {days.map((d) => (
         <div class="rm-wkrev__day">
           <label for={`${uid}-${d}`}>{DAY_LABEL[d]}</label>
-          <input id={`${uid}-${d}`} type="text" name={`when-${d}`} value={when[d] ?? ''} placeholder="Time and place" />
+          <input class="rm-input" id={`${uid}-${d}`} type="text" name={`when-${d}`} value={when[d] ?? ''} placeholder="Time and place" />
         </div>
       ))}
     </fieldset>
@@ -105,9 +105,10 @@ const uid = `rm-wkrev-${Math.random().toString(36).slice(2, 8)}`;
 </form>
 <script>
   import '../../lib/events';
+  import { load, save } from '../../lib/store';
   document.querySelectorAll<HTMLFormElement>('form[data-rm-wkrev]').forEach((form) => {
     const key = `${form.dataset.key}:week-plan`;
-    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { choice: string; when: Record<string, string> } | null;
+    const saved = load<{ choice: string; when: Record<string, string> } | null>(key, null);
     if (saved) {
       const r = form.querySelector<HTMLInputElement>(`input[name=choice][value="${saved.choice}"]`);
       if (r) r.checked = true;
@@ -119,7 +120,7 @@ const uid = `rm-wkrev-${Math.random().toString(36).slice(2, 8)}`;
       const when: Record<string, string> = {};
       fd.forEach((v, k) => { if (k.startsWith('when-')) when[k.slice(5)] = String(v).trim(); });
       const plan = { choice: String(fd.get('choice')), when, at: new Date().toISOString() };
-      localStorage.setItem(key, JSON.stringify(plan));
+      save(key, plan);
       document.dispatchEvent(new CustomEvent('rm:week-plan', { detail: plan }));
       const label = form.querySelector<HTMLInputElement>('input[name=choice]:checked')?.closest('label')?.querySelector('b')?.textContent ?? '';
       form.querySelector('[data-rm-wkrev-saved]')!.textContent = `Saved: ${label}.`;
@@ -157,7 +158,6 @@ const uid = `rm-wkrev-${Math.random().toString(36).slice(2, 8)}`;
   .rm-wkrev__when > .rm-muted { font-size: var(--rm-text-sm); }
   .rm-wkrev__day { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); align-items: center; gap: var(--rm-space-3); }
   .rm-wkrev__day label { font-size: var(--rm-text-sm); font-weight: 600; }
-  .rm-wkrev__day input { width: 100%; min-height: 40px; padding: var(--rm-space-2) var(--rm-space-3); border: 1px solid var(--rm-line-2); border-radius: var(--rm-radius-sm); background: var(--rm-surface); color: var(--rm-ink); font-size: var(--rm-text-sm); }
   .rm-wkrev__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rm-space-3); }
   .rm-wkrev__foot .rm-btn { min-height: 44px; }
 }

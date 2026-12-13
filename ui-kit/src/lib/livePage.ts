@@ -4,7 +4,7 @@
  * progress saved in the browser. demo.ts maps a fixed demo state; this maps a person's real page.
  */
 import {
-  DAYS, hoursOf, isCore, overall, phaseStats, trackColor, goalReadiness,
+  DAYS, hoursOf, isCore, overall, phaseStats, storageKey, trackColor, goalReadiness,
   type Day, type Progress, type Roadmap, type Session, type Topic,
 } from './roadmap';
 import type { Item } from './layout';
@@ -19,7 +19,7 @@ export function livePage(raw: Roadmap) {
   const week = raw.schedule.week ?? {};
   const hoursPerDay = raw.schedule.hoursPerDay ?? Object.fromEntries(DAYS.map((d) => [d, (week[d] ?? []).reduce((s, x) => s + x.hours, 0)]));
   const rm: Roadmap = { ...raw, topics: raw.topics.map(withSteps), schedule: { ...raw.schedule, hoursPerDay } };
-  const key = rm.key ?? rm.title.replace(/\W+/g, '');
+  const key = storageKey(rm);
   const color = (trackId: string) => trackColor(rm, trackId);
   const phaseOf = (id: string) => rm.phases.find((p) => p.id === id)!;
   const stats = overall(rm, EMPTY);

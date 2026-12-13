@@ -7,14 +7,14 @@ npm install
 npm run dev        # styleguide at /, example roadmap at /preview/, layout lab at /lab/layouts/, catalogue at /registry.json
 npm run build      # static site in dist/
 npm run check      # types, types vs the schema, python vs js checker
-npm run build:page -- <roadmap.json> <out.html>  # any roadmap as one self-contained page
+npm run build:page -- <roadmap.json> <out.html>  # one self-contained page (the skill runs this via `roadmap.mjs page`)
 ```
 
 ## Use it as a package
 
 The kit is also the `roadmap-ui-kit` package. An Astro project depends on it, so updating the package
 updates every roadmap page to the newest design and widgets, while the roadmaps stay the person's own.
-`../scripts/create_project.mjs` sets such a project up; by hand it is:
+`node ../scripts/roadmap.mjs project <dir> <roadmap folder>` sets such a project up; by hand it is:
 
 ```
 my-site/
@@ -30,16 +30,16 @@ my-site/
   lowercase letters, digits and `-`. `roadmapKit({ dir: 'plans' })` reads another folder.
 - Every roadmap is checked against the schema (and its brief) when the site loads; a build stops on
   any error, `astro dev` logs it and reloads when you fix the file. Phases without `months` get a
-  warning: run `build_roadmap.py --emit-json` to plan them.
+  warning: run the skill's `roadmap.mjs check` on the folder to plan them.
 - `roadmap-kit check [dir]` runs the same check from the command line (the JavaScript port of
-  `../scripts/schema_check.py`; `npm run check` here proves both give the same errors).
+  skill's Python checker; `npm run check` here proves both give the same errors).
 - Your own pages can use the parts directly: `roadmap-ui-kit/LiveRoadmap.astro`,
   `roadmap-ui-kit/widgets/<Name>.astro`, `layout/*`, `primitives/*`, `lib/*`, `styles/*`,
   `roadmap-ui-kit/registry`, and the schemas at `roadmap-ui-kit/schema/*.schema.json`. The loaded
   roadmaps are in `virtual:roadmap-kit/roadmaps`.
 - Install and update from npm: `npm install roadmap-ui-kit astro`, later `npm update roadmap-ui-kit`
   (within the same 0.x minor) or `npm install roadmap-ui-kit@latest`. To try kit changes before they
-  are published, `create_project.mjs <project> --kit local` puts a packed copy in `vendor/`.
+  are published, `roadmap.mjs project <dir> --kit local` puts a packed copy in `vendor/`.
 - `npm pack` copies the schemas from `../references/` into `schema/` first (`prepack`).
 
 ## Theme
@@ -125,7 +125,17 @@ Every widget also takes `theme` (a `ThemeScope` for that widget only), `class` a
 
 ## From roadmap JSON to props
 
-Widgets never read the roadmap JSON themselves. `src/lib/roadmap.ts` has the schema types (matching `references/schema.md`) and helpers such as `overall`, `phaseStats`, `topicStatus`, `goalReadiness` and `trackColor`. `src/lib/demo.ts` maps a real roadmap (`src/data/japanese-n4.json`, made with `build_roadmap.py --emit-json`) to props for every widget. Treat it as the reference mapping.
+Widgets never read the roadmap JSON themselves. The helpers in `src/lib/`:
+
+| Module | What it has |
+|---|---|
+| `roadmap.ts` | The schema types (checked against the schema by `npm run check`) and `overall`, `phaseStats`, `topicStatus`, `goalReadiness`, `trackColor`, `storageKey` |
+| `scope.ts` | `ThemeScope`, `scopeAttrs(theme)` (a theme as `data-rm-*` attributes), `vars({...}, style)` (CSS variables for a root `style`), `fmtHours` |
+| `dates.ts` | Days as `YYYY-MM-DD` in the person's time zone: `today`, `addDays`, `mondayOf`, `daysBetween` |
+| `store.ts` | `load(key, fallback)` and `save(key, value)`: JSON in localStorage that never throws |
+| `livePage.ts`, `live.ts` | The live page: props for the first paint, and the client layer that repaints from saved progress |
+
+`src/lib/demo.ts` maps the example roadmap (`../examples/japanese-n4/roadmap.json`) to props for every widget. Treat it as the reference mapping.
 
 `src/pages/preview/index.astro` shows a whole page put together the way the skill would build one.
 
@@ -152,7 +162,7 @@ Progress is saved in localStorage under `<storageKey>:steps:<topic>`, `<storageK
 
 Bump `version` (0.x: a new minor for changes that need a project to change, a patch otherwise), then
 `npm publish` here. `prepublishOnly` runs `npm run check` and `prepack` copies the schemas; the demo
-data and its mappers (`src/data/`, `src/lib/demo*.ts`) are not in the package. MIT licensed.
+mappers of the demo data (`src/lib/demo*.ts`) are not in the package. MIT licensed.
 
 ## Packaging note
 

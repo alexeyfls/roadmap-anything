@@ -132,7 +132,7 @@ export function referenceErrors(d) {
   }
   for (const p of d.phases) {
     const own = d.topics.filter((t) => t.phase === p.id);
-    if (!own.length) errs.push(`phase '${p.id}': has no topics`);
+    if (!own.some((t) => t.kind !== 'checkpoint')) errs.push(`phase '${p.id}': has no topics`);
     if (own.filter((t) => t.kind === 'checkpoint').length > 1) errs.push(`phase '${p.id}': at most one checkpoint`);
   }
   const pre = new Map(d.topics.map((t) => [t.id, t.prerequisites ?? []]));

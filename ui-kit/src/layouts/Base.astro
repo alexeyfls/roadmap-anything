@@ -5,14 +5,12 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/layout.css';
-import type { ThemeScope } from '../lib/scope';
+import { scopeAttrs, type ThemeScope } from '../lib/scope';
 interface Props { title: string; description: string; theme?: ThemeScope; persist?: boolean; lang?: string }
 const { title, description, theme = { preset: 'board', mode: 'light' }, persist = true, lang = 'en' } = Astro.props;
 ---
 <!doctype html>
-<html lang={lang} class="rm-root"
-  data-rm-theme={theme.preset ?? 'board'} data-rm-mode={theme.mode ?? 'light'}
-  data-rm-accent={theme.accent} data-rm-radius={theme.radius} data-rm-density={theme.density} data-rm-font={theme.font} data-rm-depth={theme.depth}>
+<html lang={lang} class="rm-root" {...scopeAttrs({ ...theme, preset: theme.preset ?? 'board', mode: theme.mode ?? 'light' })}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />

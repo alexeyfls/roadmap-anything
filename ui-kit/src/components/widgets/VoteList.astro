@@ -38,16 +38,17 @@ const list = sort === 'votes' ? [...ideas].sort((a, b) => b.votes - a.votes) : i
   </ul>
 </section>
 <script>
+  import { load, save } from '../../lib/store';
   document.querySelectorAll<HTMLElement>('.rm-votes').forEach((root) => {
     const key = `${root.dataset.key}:votes`;
-    const voted = new Set<string>(JSON.parse(localStorage.getItem(key) ?? '[]'));
+    const voted = new Set(load<string[]>(key, []));
     root.querySelectorAll<HTMLButtonElement>('[data-vote]').forEach((b) => {
       const id = b.dataset.vote!, base = Number(b.dataset.base);
       const paint = () => { const on = voted.has(id); b.setAttribute('aria-pressed', String(on)); b.querySelector('b')!.textContent = String(base + (on ? 1 : 0)); };
       paint();
       b.addEventListener('click', () => {
         voted.has(id) ? voted.delete(id) : voted.add(id);
-        localStorage.setItem(key, JSON.stringify([...voted]));
+        save(key, [...voted]);
         paint();
         root.dispatchEvent(new CustomEvent('rm:vote', { detail: { id, voted: voted.has(id) }, bubbles: true }));
       });

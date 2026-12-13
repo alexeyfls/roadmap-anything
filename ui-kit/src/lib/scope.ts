@@ -18,18 +18,20 @@ export interface WidgetBase {
   style?: string;
 }
 
+/** A theme config as `data-rm-*` attributes: `preset` goes on data-rm-theme, every other key on data-rm-<key>. */
 export function scopeAttrs(theme?: ThemeScope): Record<string, string> {
   if (!theme) return {};
   const a: Record<string, string> = {};
   // A preset or mode makes this element a full theme scope; neutrals are re-set from the preset.
   if (theme.preset || theme.mode) a['data-rm-theme'] = theme.preset ?? 'board';
-  if (theme.mode) a['data-rm-mode'] = theme.mode;
-  if (theme.accent) a['data-rm-accent'] = theme.accent;
-  if (theme.radius) a['data-rm-radius'] = theme.radius;
-  if (theme.density) a['data-rm-density'] = theme.density;
-  if (theme.font) a['data-rm-font'] = theme.font;
-  if (theme.depth) a['data-rm-depth'] = theme.depth;
+  for (const [k, v] of Object.entries(theme)) if (v && k !== 'preset') a[`data-rm-${k}`] = v;
   return a;
+}
+
+/** Inline style from CSS variables (skipping empty ones), then the widget's own `style`. */
+export function vars(values: Record<string, string | number | undefined | null>, style?: string): string {
+  const own = Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${k}:${v};`);
+  return own.join('') + (style ?? '');
 }
 
 export const fmtHours = (h: number) => (Number.isInteger(h) ? `${h} h` : `${h.toFixed(1)} h`);

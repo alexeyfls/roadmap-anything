@@ -1,6 +1,6 @@
 ---
 /** 03 · Progress ring — a percentage as a ring, with a label inside or beside it. */
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 interface Props extends WidgetBase {
   value: number;
   label?: string;
@@ -15,7 +15,7 @@ const r = (size - thickness) / 2;
 const c = 2 * Math.PI * r;
 const v = Math.max(0, Math.min(100, value));
 ---
-<figure class:list={['rm-ring', cls]} data-tone={tone} style={`--_size:${size}px;${color ? `--_c:${color};` : ''}${style ?? ''}`} {...scopeAttrs(theme)}>
+<figure class:list={['rm-ring', cls]} data-tone={tone} style={vars({ '--_size': `${size}px`, '--_c': color }, style)} {...scopeAttrs(theme)}>
   <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${label ?? 'Progress'}: ${v}%`}>
     <circle class="rm-ring__track" cx={size / 2} cy={size / 2} r={r} stroke-width={thickness} />
     <circle class="rm-ring__fill" cx={size / 2} cy={size / 2} r={r} stroke-width={thickness}

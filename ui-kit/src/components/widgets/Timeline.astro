@@ -1,6 +1,6 @@
 ---
 /** 12 · Timeline — phases as bars across months, grouped by track, with a today line and milestones. */
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 interface Bar { id: string; label: string; title?: string; from: number; to: number; pct?: number; color?: string }
 interface Row { id: string; name: string; color?: string; bars: Bar[] }
 interface Milestone { label: string; at: number }
@@ -15,7 +15,7 @@ interface Props extends WidgetBase {
 const { rows, months, today, milestones = [], monthLabel = (m: number) => `M${m}`, labelWidth = '160px', theme, class: cls, style } = Astro.props;
 const pct = (m: number) => ((m - 1) / months) * 100;
 ---
-<div class:list={['rm-card rm-gantt', cls]} style={`--_months:${months};--_lw:${labelWidth};${style ?? ''}`} {...scopeAttrs(theme)}>
+<div class:list={['rm-card rm-gantt', cls]} style={vars({ '--_months': months, '--_lw': labelWidth }, style)} {...scopeAttrs(theme)}>
   <div class="rm-gantt__scroll">
     <div class="rm-gantt__grid" role="table" aria-label="Schedule">
       <div class="rm-gantt__row rm-gantt__row--head" role="row">

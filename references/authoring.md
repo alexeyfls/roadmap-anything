@@ -25,7 +25,7 @@ The page looks good only with content written in the style of the example
   a recorded piece, a mock exam score).
 - **Order inside a phase**: list topics so study (learn, study) and practice (build) alternate:
   read, try, read, build. The path map draws them in this order and the planner follows it, so
-  three or more study topics in a row block the practice to the end (the builder warns). Keep them
+  three or more study topics in a row block the practice to the end (`check` warns). Keep them
   on one path; don't group all the reading first.
 - **Advanced / optional**: put depth beyond the outcome in an `advanced` phase or `tier`,
   and things they might know already in `optional`. Only `core` hours are planned.
@@ -36,7 +36,7 @@ Estimate for *this* person (their background from the intake). Rules of thumb:
 reading a book chapter with exercises 2–4 h; a short course 10–20 h; a small project
 8–20 h; a portfolio project 20–40 h. Then add about 25 % for a beginner (10–15 % for someone
 with a related skill): people underestimate their own task times even when they know past
-tasks ran late. Check the builder's total against their weekly hours and deadline, and cut
+tasks ran late. Check the total in `check`'s summary against their weekly hours and deadline, and cut
 until it fits. Say in `notes.footer` that hours are estimates for their background, and that
 the weekly review compares them with their real pace.
 
@@ -80,4 +80,4 @@ the weekly review compares them with their real pace.
 
 Link a topic to the 1–2 topics it directly needs, also across tracks. The planner does a
 prerequisite first even from another track, so wrong links reorder the plan. Avoid cycles
-(the builder rejects them).
+(`check` rejects them).

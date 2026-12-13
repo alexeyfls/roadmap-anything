@@ -24,6 +24,9 @@
   .rm-root [hidden] { display: none !important; }
   .rm-root :where(a) { color: var(--rm-accent-ink); text-underline-offset: 3px; }
   .rm-root :where(button, input, select, textarea) { font: inherit; color: inherit; }
+  /* Text fields. In the base layer, so a widget's own rules (rm.components) always win. */
+  .rm-input { width: 100%; min-height: 40px; padding: var(--rm-space-2) var(--rm-space-3); border: 1px solid var(--rm-line-2); border-radius: var(--rm-radius-sm); background: var(--rm-surface); color: var(--rm-ink); font-size: var(--rm-text-sm); }
+  textarea.rm-input { resize: vertical; }
   .rm-root :where(:focus-visible) {
     outline: 2px solid var(--rm-focus);
     outline-offset: 2px;

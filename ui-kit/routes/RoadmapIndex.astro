@@ -1,14 +1,14 @@
 ---
 /** The start page of a project with several roadmaps: one card per roadmap, with its own progress. */
 import Base from '../src/layouts/Base.astro';
-import { overall, type Roadmap } from '../src/lib/roadmap';
+import { overall, storageKey, type Roadmap } from '../src/lib/roadmap';
 
 interface Props { roadmaps: Record<string, Roadmap> }
 const { roadmaps } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const cards = Object.entries(roadmaps).map(([name, rm]) => {
   const s = overall(rm, { steps: {} });
-  return { name, rm, key: rm.key ?? rm.title.replace(/\W+/g, ''), hours: s.total, weekly: s.weekly, months: s.months, steps: rm.topics.map((t) => [t.id, t.steps?.length ?? 1]) };
+  return { name, rm, key: storageKey(rm), hours: s.total, weekly: s.weekly, months: s.months, steps: rm.topics.map((t) => [t.id, t.steps?.length ?? 1]) };
 });
 const theme = Object.values(roadmaps)[0]?.theme ?? { preset: 'precision', mode: 'dark' };
 ---
@@ -33,13 +33,14 @@ const theme = Object.values(roadmaps)[0]?.theme ?? { preset: 'precision', mode: 
     </ul>
   </main>
   <script>
+    import { load } from '../src/lib/store';
     // progress per roadmap, from what each roadmap page saved in this browser
     document.querySelectorAll<HTMLElement>('.ix__card').forEach((card) => {
       const key = card.dataset.key!, steps = JSON.parse(card.dataset.steps!) as [string, number][];
       let n = 0, total = 0;
       for (const [id, k] of steps) {
         total += k;
-        try { n += Math.min(k, (JSON.parse(localStorage.getItem(`${key}:steps:${id}`) || '[]') as boolean[]).filter(Boolean).length); } catch {}
+        n += Math.min(k, load<boolean[]>(`${key}:steps:${id}`, []).filter(Boolean).length);
       }
       const pct = total ? Math.round((n / total) * 100) : 0;
       card.querySelector('.rm-bar')?.setAttribute('style', `--_v:${pct}`);

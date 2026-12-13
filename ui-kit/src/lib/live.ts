@@ -7,6 +7,9 @@
  * as a published artifact with a `db` capability, keeps one copy of the progress in the database.
  */
 import { DAYS, type Day } from './roadmap';
+import { addDays, dateOf, dayOf, daysBetween, isoOf, longDate, mondayOf, today } from './dates';
+import { load } from './store';
+import { fmtHours as fmtH } from './scope';
 
 interface CTopic { id: string; ph: string; k: string; t: string; h: number; core: boolean; pre: string[]; s: string[] }
 interface Data {
@@ -24,16 +27,8 @@ const D: Data = JSON.parse(document.getElementById('lv-data')!.textContent!);
 const K = D.key, LS = localStorage;
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
-const read = <T>(k: string, d: T): T => { try { return (JSON.parse(LS.getItem(k) ?? 'null') as T) ?? d; } catch { return d; } };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-const fmtH = (h: number) => (Number.isInteger(h) ? `${h} h` : `${h.toFixed(1)} h`);
 const glyph = (g: string) => $<HTMLTemplateElement>('#lv-glyphs')!.content.querySelector(`[data-g="${g}"]`)!.innerHTML;
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
-const addDays = (iso: string, n: number) => { const d = dateOf(iso); d.setDate(d.getDate() + n); return isoOf(d); };
-const dowOf = (iso: string): Day => DAYS[(dateOf(iso).getDay() + 6) % 7];
 
 const byId = new Map(D.topics.map((t) => [t.id, t]));
 const phaseIdx = new Map(D.phases.map((p, i) => [p.id, i]));
@@ -44,7 +39,7 @@ const ordered = [...D.topics].sort((a, b) => phaseIdx.get(a.ph)! - phaseIdx.get(
 
 let done = new Map<string, number>();
 const loadSteps = () => {
-  done = new Map(D.topics.map((t) => [t.id, read<boolean[]>(`${K}:steps:${t.id}`, []).filter(Boolean).length]));
+  done = new Map(D.topics.map((t) => [t.id, load<boolean[]>(`${K}:steps:${t.id}`, []).filter(Boolean).length]));
 };
 const prog = (t: CTopic) => Math.min(1, (done.get(t.id) ?? 0) / Math.max(1, t.s.length));
 const status = (t: CTopic): 'done' | 'doing' | 'todo' | 'locked' => {
@@ -60,16 +55,14 @@ const totals = () => {
   return { total, done: dn, pct: total ? Math.round((dn / total) * 100) : 0 };
 };
 const weekly = DAYS.reduce((s, d) => s + (D.hoursPerDay[d] ?? 0), 0);
-const today = () => isoOf(new Date());
 const startDate = () => LS.getItem(`${K}:start`) || D.startDate;
 /** The planned break that contains this day, if any. */
 const breakOn = (iso: string) => D.breaks.find((b) => b.from <= iso && iso <= b.to);
 /** Days of planned breaks from this day on: the end dates move by that much. */
 const breakDaysFrom = (iso: string) => D.breaks.reduce((n, b) => {
   const a = b.from > iso ? b.from : iso;
-  return b.to < a ? n : n + Math.round((dateOf(b.to).getTime() - dateOf(a).getTime()) / 864e5) + 1;
+  return b.to < a ? n : n + daysBetween(a, b.to) + 1;
 }, 0);
-const longDate = (iso: string) => dateOf(iso).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /* ---------- header ---------- */
 
@@ -140,7 +133,7 @@ function sessionsFor(day: string): Sess[] {
   const mainTrack = mainOrder.find((tr) => open([tr]));
   const secondTrack = ids('main').find((tr) => tr !== mainTrack && open([tr]));
   const color = (tr?: string) => D.tracks.find((t) => t.id === tr)?.color ?? 'var(--rm-ink-3)';
-  return (D.week[dowOf(day)] ?? []).map((s) => {
+  return (D.week[dayOf(day)] ?? []).map((s) => {
     let tr: string | undefined;
     if (s.lane === 'main') tr = mainTrack;
     else if (s.lane === 'second') tr = secondTrack ?? mainTrack;
@@ -171,7 +164,7 @@ function paintToday() {
     return;
   }
   if (!ss.length) { card.insertAdjacentHTML('beforeend', '<p class="rm-muted">Rest day. Nothing is planned today.</p>'); return; }
-  const plan = D.when[dowOf(day)];
+  const plan = D.when[dayOf(day)];
   if (plan) head.insertAdjacentHTML('afterend', `<p class="rm-today__plan">${esc(plan)}</p>`);
   const items = ss.map((s) => {
     const t = s.topic;
@@ -205,13 +198,13 @@ function paintWrap() {
 
 /* ---------- activity: streak, weekly review, heatmap ---------- */
 
-const activity = () => read<Record<string, number>>(`${K}:activity`, {});
+const activity = () => load<Record<string, number>>(`${K}:activity`, {});
 const studyDays = D.studyDays;
 
 function paintStreak() {
   const card = $('.rm-streak');
   if (!card) return;
-  const a = activity(), day = today(), ti = DAYS.indexOf(dowOf(day)), monday = addDays(day, -ti);
+  const a = activity(), day = today(), ti = DAYS.indexOf(dayOf(day)), monday = addDays(day, -ti);
   const onPlan = (ws: string) => DAYS.filter((d, i) => studyDays.includes(d) && (a[addDays(ws, i)] ?? 0) > 0).length >= studyDays.length - 1;
   // A week whose study days all fall in a planned break neither counts nor breaks the run.
   const offWeek = (ws: string) => DAYS.every((d, i) => !studyDays.includes(d) || !!breakOn(addDays(ws, i)));
@@ -247,7 +240,7 @@ function paintStreak() {
 function paintWeekly() {
   const f = $('form[data-rm-wkrev]');
   if (!f) return;
-  const a = activity(), day = today(), monday = addDays(day, -DAYS.indexOf(dowOf(day))), lastMon = addDays(monday, -7);
+  const a = activity(), day = today(), monday = mondayOf(day), lastMon = addDays(monday, -7);
   const dn = Math.round(DAYS.reduce((s, _, i) => s + (a[addDays(lastMon, i)] ?? 0), 0) * 4) / 4;
   const kept = DAYS.filter((d, i) => studyDays.includes(d) && (a[addDays(lastMon, i)] ?? 0) > 0).length;
   let four = 0; for (let i = 1; i <= 28; i++) four += a[addDays(monday, -i)] ?? 0;
@@ -286,7 +279,7 @@ function paintHeat() {
   if (!card) return;
   const a = activity(), day = today();
   const cells = $$('.rm-heat__grid i', card), weeks = cells.length / 7;
-  const start = addDays(day, -DAYS.indexOf(dowOf(day)) - (weeks - 1) * 7);
+  const start = addDays(day, -DAYS.indexOf(dayOf(day)) - (weeks - 1) * 7);
   let total = 0, active = 0;
   cells.forEach((c, i) => {
     const iso = addDays(start, i), v = a[iso] ?? 0;
@@ -321,7 +314,7 @@ function paintTimeline() {
   if (!start) { months.forEach((m, i) => (m.textContent = `M${i + 1}`)); if (todayLine) todayLine.hidden = true; return; }
   months.forEach((m, i) => { const d = dateOf(start); d.setMonth(d.getMonth() + i); m.textContent = d.getMonth() === 0 ? String(d.getFullYear()) : d.toLocaleDateString('en', { month: 'short' }); });
   if (todayLine) {
-    const at = 1 + (dateOf(today()).getTime() - dateOf(start).getTime()) / (30.44 * 864e5);
+    const at = 1 + daysBetween(start, today()) / 30.44;
     todayLine.hidden = at < 1 || at > D.months + 1;
     todayLine.style.left = `${((at - 1) / D.months) * 100}%`;
   }
@@ -350,7 +343,7 @@ function paintGoals() {
 
 const quizN = new Map(D.quizzes.map((q) => [q.id, q.n]));
 const passed = (id: string) => {
-  const a = read<(string | boolean | null)[]>(`${K}:dod:${id}`, []), n = quizN.get(id) ?? 0;
+  const a = load<(string | boolean | null)[]>(`${K}:dod:${id}`, []), n = quizN.get(id) ?? 0;
   return n > 0 && a.length >= n && a.slice(0, n).every((v) => v === 'got' || v === true);
 };
 const phaseTopicsDone = (id: string) => { const ts = core.filter((t) => t.ph === id && t.k !== 'checkpoint'); return ts.length > 0 && ts.every((t) => prog(t) >= 1); };
@@ -398,15 +391,15 @@ document.addEventListener('click', (e) => {
 function dockReview() {
   const form = $('form[data-rm-wkrev]'), onToday = $('[data-lv-dock="today"]'), onPlan = $('[data-lv-dock="plan"]');
   if (!form || !onToday || !onPlan) return;
-  const day = today(), monday = addDays(day, -DAYS.indexOf(dowOf(day)));
+  const day = today(), monday = mondayOf(day);
   const a = activity();
   const begun = (startDate() && startDate() < monday) || Object.keys(a).some((d) => d < monday && a[d] > 0);
-  const at = read<{ at?: string } | null>(`${K}:week-plan`, null)?.at;
+  const at = load<{ at?: string } | null>(`${K}:week-plan`, null)?.at;
   const doneThisWeek = !!at && isoOf(new Date(at)) >= monday;
   // Held on the first study day of the week, or after a gap of three days or more.
   const studiedThisWeek = Object.keys(a).some((d) => d >= monday && d < day && a[d] > 0);
   const last = Object.keys(a).filter((d) => d < day && a[d] > 0).sort().pop();
-  const gap = last ? (dateOf(day).getTime() - dateOf(last).getTime()) / 864e5 : 0;
+  const gap = last ? daysBetween(last, day) : 0;
   const due = !!begun && !breakOn(day) && !doneThisWeek && (!studiedThisWeek || gap >= 3);
   (due ? onToday : onPlan).prepend(form);
   $('#due-review')?.toggleAttribute('data-due', due);

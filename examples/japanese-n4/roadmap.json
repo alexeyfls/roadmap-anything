@@ -36,6 +36,61 @@
       "thu": "After dinner, 19:30, at the desk",
       "sat": "10:00 at the library",
       "sun": "17:00 at home, then the write-up"
+    },
+    "week": {
+      "mon": [
+        {
+          "lane": "second",
+          "hours": 0.5,
+          "label": "Build session",
+          "prefer": "build"
+        }
+      ],
+      "tue": [
+        {
+          "lane": "second",
+          "hours": 1.0,
+          "label": "Build session",
+          "prefer": "build"
+        }
+      ],
+      "wed": [
+        {
+          "lane": "practice",
+          "hours": 0.5,
+          "label": "Practice",
+          "prefer": "any"
+        }
+      ],
+      "thu": [
+        {
+          "lane": "practice",
+          "hours": 1.0,
+          "label": "Practice",
+          "prefer": "any"
+        }
+      ],
+      "sat": [
+        {
+          "lane": "main",
+          "hours": 2.5,
+          "label": "Reading and exercises",
+          "prefer": "learn"
+        }
+      ],
+      "sun": [
+        {
+          "lane": "main",
+          "hours": 1.0,
+          "label": "Reading and exercises",
+          "prefer": "learn"
+        },
+        {
+          "lane": "write",
+          "hours": 0.5,
+          "label": "Write-up"
+        }
+      ]
     }
   },
   "labels": {
@@ -80,6 +135,10 @@
       "definitionOfDone": [
         "Can you read all 46 hiragana and 46 katakana without help?",
         "Which apps and books do you use, and when in the week?"
+      ],
+      "months": [
+        1,
+        1
       ]
     },
     {
@@ -93,6 +152,10 @@
         "How do you make the polite past and negative of a verb?",
         "What is the difference between い and な adjectives?",
         "Can you introduce yourself in five sentences?"
+      ],
+      "months": [
+        1,
+        5
       ]
     },
     {
@@ -106,6 +169,10 @@
         "When do you use たら, ば and と?",
         "How do あげる, くれる and もらう differ?",
         "Can you read an N4 reading passage and answer its questions in time?"
+      ],
+      "months": [
+        5,
+        10
       ]
     },
     {
@@ -117,6 +184,10 @@
       "definitionOfDone": [
         "Can you shadow a 30-second beginner dialogue at normal speed?",
         "Can you understand a slow self-introduction without subtitles?"
+      ],
+      "months": [
+        1,
+        3
       ]
     },
     {
@@ -128,6 +199,10 @@
       "definitionOfDone": [
         "Can you hold a 10-minute conversation about your day?",
         "What score do you get on a full N4 listening section?"
+      ],
+      "months": [
+        5,
+        10
       ]
     },
     {
@@ -139,6 +214,10 @@
       "definitionOfDone": [
         "How many N5 and N4 words do you know in your deck?",
         "Can you read the 300 kanji of N5 and N4?"
+      ],
+      "months": [
+        1,
+        13
       ]
     }
   ],

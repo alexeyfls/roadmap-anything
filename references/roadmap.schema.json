@@ -583,7 +583,7 @@
               "minimum": 1
             }
           ],
-          "description": "[start, end], 1-based. Leave out: build_roadmap.py --emit-json computes it."
+          "description": "[start, end], 1-based. Leave out: roadmap.mjs check computes it."
         },
         "advanced": {
           "type": "boolean"

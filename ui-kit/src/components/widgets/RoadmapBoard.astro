@@ -1,7 +1,7 @@
 ---
 /** 11 · Roadmap board — Now / Next / Later (or any) columns of cards with tags, hours and progress. */
 import Icon from '../primitives/Icon.astro';
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 interface Item { id: string; title: string; tag?: string; color?: string; hours?: number; pct?: number; note?: string; votes?: number }
 interface Column { id: string; title: string; hint?: string; tone?: 'done' | 'doing' | 'accent' | 'muted'; items: Item[] }
 interface Props extends WidgetBase {
@@ -11,7 +11,7 @@ interface Props extends WidgetBase {
 }
 const { columns, minColumnWidth = '180px', clickable = true, theme, class: cls, style } = Astro.props;
 ---
-<div class:list={['rm-board', cls]} style={`--_min:${minColumnWidth};${style ?? ''}`} {...scopeAttrs(theme)}>
+<div class:list={['rm-board', cls]} style={vars({ '--_min': minColumnWidth }, style)} {...scopeAttrs(theme)}>
   {columns.map((c) => (
     <section class="rm-board__col" data-tone={c.tone ?? 'muted'} aria-label={c.title}>
       <header class="rm-board__head">

@@ -11,7 +11,7 @@
  * (ISO date → hours, the heatmap and streak source). Emits `rm:session` with the entry.
  */
 import Icon from '../primitives/Icon.astro';
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 interface Props extends WidgetBase {
   topic: string;
   topicId?: string;
@@ -32,7 +32,7 @@ const feels = [
 ];
 ---
 <form class:list={['rm-card rm-wrap', cls]} data-rm-wrap data-key={storageKey} data-topic={topicId ?? topic} data-date={date}
-  style={`${color ? `--_c:${color};` : ''}${style ?? ''}`} aria-label="Wrap up the session" {...scopeAttrs(theme)}>
+  style={vars({ '--_c': color }, style)} aria-label="Wrap up the session" {...scopeAttrs(theme)}>
   <header class="rm-wrap__head">
     <div>
       <p class="rm-eyebrow">Wrap up · 1 minute</p>
@@ -43,13 +43,13 @@ const feels = [
 
   <div class="rm-wrap__field">
     <label for={`${uid}-recall`}>Without looking: what did you do or learn?</label>
-    <textarea id={`${uid}-recall`} name="recall" rows="3" placeholder="Two or three lines from memory. Gaps here are what to look at first next time."></textarea>
+    <textarea class="rm-input" id={`${uid}-recall`} name="recall" rows="3" placeholder="Two or three lines from memory. Gaps here are what to look at first next time."></textarea>
   </div>
 
   <div class="rm-wrap__row">
     <div class="rm-wrap__field">
       <label for={`${uid}-hours`}>Time spent</label>
-      <span class="rm-wrap__hours"><input id={`${uid}-hours`} name="hours" type="number" min="0" max="12" step="0.25" value={hours} inputmode="decimal" /> h</span>
+      <span class="rm-wrap__hours"><input class="rm-input" id={`${uid}-hours`} name="hours" type="number" min="0" max="12" step="0.25" value={hours} inputmode="decimal" /> h</span>
     </div>
     <fieldset class="rm-wrap__field rm-wrap__feel">
       <legend>How hard was it?</legend>
@@ -63,7 +63,7 @@ const feels = [
 
   <div class="rm-wrap__field">
     <label for={`${uid}-next`}>Where will you start next time?</label>
-    <input id={`${uid}-next`} name="next" type="text" value={nextStep} placeholder="The first thing you will do when you sit down" />
+    <input class="rm-input" id={`${uid}-next`} name="next" type="text" value={nextStep} placeholder="The first thing you will do when you sit down" />
   </div>
 
   <div class="rm-wrap__foot" data-rm-foot>
@@ -73,6 +73,8 @@ const feels = [
 </form>
 <script>
   import '../../lib/events';
+  import { today } from '../../lib/dates';
+  import { load, save } from '../../lib/store';
   document.querySelectorAll<HTMLFormElement>('form[data-rm-wrap]').forEach((form) => {
     const tips = form.querySelectorAll<HTMLElement>('[data-tip]');
     const feel = () => (form.querySelector<HTMLInputElement>('input[name=feel]:checked')?.value ?? 'right');
@@ -81,16 +83,14 @@ const feels = [
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const fd = new FormData(form);
-      const date = form.dataset.date || new Date().toISOString().slice(0, 10);
+      const date = form.dataset.date || today();
       const hours = Math.max(0, Number(fd.get('hours')) || 0);
       const entry = { date, topic: form.dataset.topic, hours, recall: String(fd.get('recall') ?? '').trim(), feel: feel(), next: String(fd.get('next') ?? '').trim() };
       const k = form.dataset.key;
-      const log = JSON.parse(localStorage.getItem(`${k}:log`) ?? '[]');
-      log.push(entry);
-      localStorage.setItem(`${k}:log`, JSON.stringify(log));
-      const act = JSON.parse(localStorage.getItem(`${k}:activity`) ?? '{}');
+      save(`${k}:log`, [...load<unknown[]>(`${k}:log`, []), entry]);
+      const act = load<Record<string, number>>(`${k}:activity`, {});
       act[date] = Math.round(((act[date] ?? 0) + hours) * 100) / 100;
-      localStorage.setItem(`${k}:activity`, JSON.stringify(act));
+      save(`${k}:activity`, act);
       document.dispatchEvent(new CustomEvent('rm:session', { detail: entry }));
       form.querySelector('[data-rm-wrap-saved]')!.textContent = `Logged ${hours} h.${entry.next ? ` Next time: ${entry.next}` : ''}`;
       form.toggleAttribute('data-saved', true);
@@ -105,10 +105,6 @@ const feels = [
   .rm-wrap__field { display: grid; gap: var(--rm-space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
   .rm-wrap__field > label, .rm-wrap__field > legend { font-size: var(--rm-text-sm); font-weight: 600; padding: 0; }
   .rm-wrap__field > legend { margin-bottom: var(--rm-space-1); }
-  .rm-wrap textarea, .rm-wrap input[type=text], .rm-wrap input[type=number] {
-    width: 100%; min-height: 40px; padding: var(--rm-space-2) var(--rm-space-3); border: 1px solid var(--rm-line-2); border-radius: var(--rm-radius-sm);
-    background: var(--rm-surface); color: var(--rm-ink); font-size: var(--rm-text-sm); resize: vertical;
-  }
   .rm-wrap__row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--rm-space-4); align-items: end; }
   .rm-wrap__hours { display: inline-flex; align-items: center; gap: var(--rm-space-2); font-size: var(--rm-text-sm); color: var(--rm-ink-2); }
   .rm-wrap__hours input { width: 5.5em; font-variant-numeric: tabular-nums; }

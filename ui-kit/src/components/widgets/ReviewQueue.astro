@@ -42,7 +42,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
     <p class="rm-review__topic"><button type="button" class="rm-badge" data-dot data-rm-review-topic></button></p>
     <p class="rm-review__q" data-rm-review-q></p>
     <label class="rm-sr" for={uid}>Your answer</label>
-    <textarea id={uid} class="rm-review__input" rows="2" placeholder="Answer from memory first. Or say it aloud." data-rm-review-input></textarea>
+    <textarea id={uid} class="rm-input rm-review__input" rows="2" placeholder="Answer from memory first. Or say it aloud." data-rm-review-input></textarea>
     <button type="button" class="rm-btn" data-variant="primary" data-rm-review-reveal>Show the answer</button>
     <div class="rm-review__key" data-rm-review-key hidden>
       <p data-rm-review-a></p>
@@ -63,19 +63,19 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
 </section>
 <script>
   import '../../lib/events';
+  import { addDays, today as todayISO } from '../../lib/dates';
+  import { load, save } from '../../lib/store';
   type Item = { id: string; q: string; a?: string; topic: string; topicId?: string; color?: string; step?: number; due: string };
   type Rate = 'got' | 'shaky' | 'missed';
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  const addDays = (day: string, n: number) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
   const inDays = (n: number) => (n === 1 ? 'tomorrow' : n < 14 ? `in ${n} d` : n < 60 ? `in ${Math.round(n / 7)} wk` : `in ${Math.round(n / 30)} mo`);
 
   document.querySelectorAll<HTMLElement>('[data-rm-review]').forEach((root) => {
     const { items, gaps, limit } = JSON.parse(root.querySelector('[data-rm-review-data]')!.textContent!) as { items: Item[]; gaps: number[]; limit: number };
-    const today = root.dataset.today || iso(new Date());
+    const today = root.dataset.today || todayISO();
     const key = `${root.dataset.key}:review`;
     const extraKey = `${root.dataset.key}:review-extra`;
-    const sched = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, { step: number; due: string }>;
-    const extra = JSON.parse(localStorage.getItem(extraKey) ?? '[]') as Item[];
+    const sched = load<Record<string, { step: number; due: string }>>(key, {});
+    const extra = load<Item[]>(extraKey, []);
     const all = [...items, ...extra];
     const stateOf = (it: Item) => sched[it.id] ?? { step: it.step ?? 0, due: it.due };
     const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -140,7 +140,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
       const step = r === 'got' ? Math.min(st.step + 1, gaps.length - 1) : r === 'shaky' ? st.step : 0;
       const nextDue = addDays(today, r === 'missed' ? 1 : gaps[step]);
       sched[it.id] = { step, due: nextDue };
-      localStorage.setItem(key, JSON.stringify(sched));
+      save(key, sched);
       if (r === 'got') got++;
       document.dispatchEvent(new CustomEvent('rm:reviewed', { detail: { id: it.id, rating: r, due: nextDue } }));
       pos++;
@@ -150,10 +150,10 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
     document.addEventListener('rm:review', (e) => {
       const d = (e as CustomEvent).detail as { q: string; a?: string; source: string };
       const id = `cp:${d.source}:${d.q}`;
-      if (all.some((x) => x.id === id)) { sched[id] = { step: 0, due: addDays(today, 1) }; localStorage.setItem(key, JSON.stringify(sched)); return; }
+      if (all.some((x) => x.id === id)) { sched[id] = { step: 0, due: addDays(today, 1) }; save(key, sched); return; }
       const it: Item = { id, q: d.q, a: d.a, topic: `Checkpoint ${d.source}`, step: 0, due: addDays(today, 1) };
       extra.push(it); all.push(it);
-      localStorage.setItem(extraKey, JSON.stringify(extra));
+      save(extraKey, extra);
     });
     show();
   });
@@ -169,7 +169,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
   .rm-review__card { --_c: var(--rm-accent); --rm-badge-c: var(--_c); display: grid; gap: var(--rm-space-3); padding: var(--rm-space-4); border-radius: var(--rm-radius-md); background: var(--rm-surface-2); border-left: 3px solid var(--_c); }
   .rm-review__topic .rm-badge { border: 0; font: inherit; font-size: var(--rm-text-xs); font-weight: 600; cursor: pointer; }
   .rm-review__q { font-size: var(--rm-text-lg); font-weight: 600; }
-  .rm-review__input { width: 100%; resize: vertical; min-height: 44px; padding: var(--rm-space-2) var(--rm-space-3); border: 1px solid var(--rm-line-2); border-radius: var(--rm-radius-sm); background: var(--rm-surface); color: var(--rm-ink); font-size: var(--rm-text-sm); }
+  .rm-review__input { min-height: 44px; }
   .rm-review__card > .rm-btn { justify-self: start; min-height: 44px; }
   .rm-review__key { display: grid; gap: var(--rm-space-3); }
   .rm-review__key > p { padding: var(--rm-space-3); border-radius: var(--rm-radius-sm); background: var(--rm-surface); border: 1px dashed var(--rm-line-2); }

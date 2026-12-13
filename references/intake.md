@@ -2,7 +2,7 @@
 
 The intake fills `brief.json` (`references/brief.schema.json`). Every question below names the
 brief field it fills. The brief is the skill's input: the roadmap is made from it, and the check
-(`build_roadmap.py --brief`) fails when the two disagree.
+(`roadmap.mjs check`) fails when the two disagree.
 
 ## How to ask
 
@@ -16,7 +16,7 @@ brief field it fills. The brief is the skill's input: the roadmap is made from i
 - Keep their exact words for the outcome and the why: they become goal titles, the goal's why,
   and definition-of-done wording.
 - After each round, write what you have to `brief.json` and run
-  `python3 <skill>/scripts/schema_check.py brief.json --schema brief`. Fix errors before the next round.
+  `node <skill>/scripts/roadmap.mjs check <slug>`. Fix errors before the next round.
 
 ## Round 1: Goal (required)
 

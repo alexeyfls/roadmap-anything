@@ -1,44 +1,57 @@
 # roadmap-anything
 
-A Claude skill that builds a personal learning roadmap for any topic: a Today view with the next step of each session, every track as a lane of phases, a topic drawer with steps and resources, a day-by-day plan from the person's own hours and breaks, goals with readiness, checkpoints, and saved progress. It can deliver the roadmap as one HTML page, as a Claude artifact with synced progress, or as an Astro project that depends on the UI kit as a package.
+A Claude skill that builds a personal learning roadmap for any topic. It interviews the person,
+writes a plan, checks it, and delivers it as one HTML page, a Claude artifact with synced progress,
+or an Astro project that depends on the UI kit as a package.
+
+The page has a **Today** view with the next step of each session, every track as a lane of phases,
+a topic drawer with steps and resources, a day-by-day plan built from the person's own hours and
+breaks, goals with readiness, checkpoints, spaced reviews, and saved progress.
 
 ## How it works
 
-1. Claude asks four short rounds of questions (`references/intake.md`): goal, time, shape, output. The answers go into `brief.json`, which must match `references/brief.schema.json`.
-2. Claude drafts an outline (tracks and phases) and gets a yes.
-3. Claude writes `roadmap.json`, which must match `references/roadmap.schema.json` (explained in `references/schema.md`; content rules in `references/authoring.md`).
-4. `scripts/build_roadmap.py --brief` checks both files and that they agree, then plans the months from the start date, skipping breaks (`--emit-json`).
-5. Claude delivers it as the brief asks: a page (`npm run build:page` in `ui-kit/`), an artifact (that page, published), or an Astro project (`scripts/create_project.mjs`).
+A roadmap is a folder with two files:
 
-Every output uses the same UI kit, so every roadmap looks and works alike. `SKILL.md` lists everything a person can ask for later (rebalance time, add a break, change the theme or language, move to an Astro project, update the kit).
+- `brief.json`: what the person asked for, from the interview (`references/intake.md`).
+- `roadmap.json`: the plan, written to `references/roadmap.schema.json`.
+
+One CLI does the rest:
+
+```
+node scripts/roadmap.mjs check   my-plan                       # check both files, plan the months
+node scripts/roadmap.mjs page    my-plan                       # → my-plan/roadmap.html
+node scripts/roadmap.mjs project ~/my-site my-plan             # an Astro project (--hosting, --kit local)
+```
+
+`check` validates both files against their schemas, the references between ids, and that the
+roadmap agrees with the brief. Then it plans every phase's months from the start date, skipping
+breaks, and writes them back. `page` and `project` run `check` first and stop on any error.
+
+`SKILL.md` is the skill itself: the rules, the workflow, and everything a person can ask for later.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `SKILL.md` | The skill: the hard rule, workflow, public API, publishing steps |
-| `references/brief.schema.json` | The strict JSON Schema for the intake answers |
-| `references/roadmap.schema.json` | The strict JSON Schema for a roadmap: the contract every roadmap must match |
-| `references/` | Also: intake questions, the schema explained, writing guide, learning science |
-| `scripts/schema_check.py` | Checks a file against either schema (Python 3, no dependencies) |
-| `scripts/build_roadmap.py` | Checker (schema, cross-references, brief agreement) and month planner |
-| `scripts/create_project.mjs` | Creates or updates an Astro project for one or more roadmaps, with the kit as a dependency and hosting files |
-| `examples/japanese-n4/` | A complete example: `brief.json` and the `roadmap.json` made from it |
-| `ui-kit/` | The UI kit: 23 themeable widgets, 4 presets, the roadmap page (`src/components/LiveRoadmap.astro`). Also the `roadmap-ui-kit` package: an Astro integration (`integration/`, `routes/`) and the `roadmap-kit check` CLI (`bin/`). See `ui-kit/README.md` |
-| `build/`, `roadmaps/` | Built pages and personal roadmaps (not in git) |
+| `SKILL.md` | The skill: the hard rule, the workflow, later requests, publishing |
+| `scripts/roadmap.mjs` | The CLI (`check`, `page`, `project`) |
+| `scripts/build_roadmap.py` | Checker and month planner (Python 3.9+, standard library only) |
+| `scripts/schema_check.py` | The JSON Schema validator it uses |
+| `scripts/project.mjs` | Writes the Astro project files |
+| `references/` | Both schemas, the interview, the schema guide, the writing guide, the learning science |
+| `examples/japanese-n4/` | A complete example brief and roadmap |
+| `ui-kit/` | 23 themeable Astro widgets, 4 presets and the roadmap page; also the `roadmap-ui-kit` package (an Astro integration and the `roadmap-kit check` CLI). See `ui-kit/README.md` |
+| `build/`, `roadmaps/` | Local built pages and personal roadmaps (not in git) |
 
-## Commands
+## Develop
 
 ```
-python3 scripts/schema_check.py my/brief.json --schema brief                       # check a brief
-python3 scripts/build_roadmap.py my/roadmap.json --brief my/brief.json \
-        --emit-json my/roadmap.json                                                 # check both, plan months
-cd ui-kit && npm install                                                            # once
-npm run check                                                                       # types, types vs schema, python vs js checker
-npm run build:page -- $PWD/../my/roadmap.json $PWD/../my/roadmap.html               # one page
-node scripts/create_project.mjs ~/my-site --roadmap $PWD/my --hosting github-pages # an Astro project
+cd ui-kit && npm install
+npm run dev        # styleguide, the example roadmap, layout lab
+npm run check      # types, types vs schema, Python vs JavaScript checker
 ```
 
 ## Install
 
-Zip the folder without `ui-kit/node_modules` and add it as a skill in Claude, or copy the folder into `~/.claude/skills/` for Claude Code. Run `npm install` in `ui-kit/` once before the first build.
+Copy the folder into `~/.claude/skills/` for Claude Code, or zip it without `ui-kit/node_modules`
+and add it as a skill in Claude.
