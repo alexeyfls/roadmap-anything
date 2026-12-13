@@ -1,0 +1,164 @@
+---
+/**
+ * 23 · Weekly review — five minutes at the start of a week. Shows planned vs done, what was
+ * finished, and an honest forecast at the real pace beside the planned date. Then the person
+ * picks a change to the plan (not a verdict on themselves) and writes when and where they
+ * will study next week. (references/learning-science.md, principles 4, 5, 7, 9.)
+ *
+ * Saves `{ choice, when, at }` under `<storageKey>:week-plan` and emits `rm:week-plan` with it.
+ * The skill applies a choice by editing the roadmap JSON (schedule.hoursPerDay, tiers) and rebuilding.
+ */
+import Icon from '../primitives/Icon.astro';
+import { scopeAttrs, fmtHours, type WidgetBase } from '../../lib/scope';
+import { DAYS, DAY_LABEL, type Day } from '../../lib/roadmap';
+interface Props extends WidgetBase {
+  weekLabel: string;
+  planned: number;
+  done: number;
+  sessions?: { planned: number; kept: number };
+  reviews?: number;
+  finished?: { id?: string; title: string }[];
+  /** Planned end vs the end at the average pace of the last weeks. */
+  forecast?: { planned: string; atPace: string; pace: number; weeks: number; late?: boolean };
+  /** Study days and the when-and-where plan for each (schedule.when). */
+  when?: Partial<Record<Day, string>>;
+  /** Days that have sessions; the when-and-where inputs are shown for these. */
+  days?: Day[];
+  storageKey?: string;
+  /** Plan changes on offer. Default: keep, lighter week, move optional topics, later date. */
+  choices?: { id: string; label: string; note: string }[];
+}
+const {
+  weekLabel, planned, done, sessions, reviews, finished = [], forecast, when = {}, days = DAYS.filter((d) => when[d] !== undefined),
+  storageKey = 'rm-kit', theme, class: cls, style,
+} = Astro.props;
+const behind = done < planned * 0.85;
+const late = forecast && (forecast.late ?? forecast.atPace !== forecast.planned);
+const choices = Astro.props.choices ?? [
+  { id: 'keep', label: 'Keep the plan', note: behind ? 'Last week was a dip. Same plan, new week.' : 'It is working. Change nothing.' },
+  { id: 'lighter', label: 'Lighter next week', note: 'Drop to about 70 % of the hours for one week, then back.' },
+  { id: 'trim', label: 'Move optional topics later', note: 'Same hours, a shorter core path. You can add them back.' },
+  { id: 'later', label: 'Move the end date', note: forecast ? `Plan for ${forecast.atPace}, the date your pace points to.` : 'Plan for the date your pace points to.' },
+];
+const pct = planned ? Math.min(100, Math.round((done / planned) * 100)) : 0;
+const uid = `rm-wkrev-${Math.random().toString(36).slice(2, 8)}`;
+---
+<form class:list={['rm-card rm-wkrev', cls]} data-rm-wkrev data-key={storageKey} style={style} aria-label="Weekly review" {...scopeAttrs(theme)}>
+  <header class="rm-wkrev__head">
+    <div>
+      <p class="rm-eyebrow">Weekly review · {weekLabel}</p>
+      <h3>A new week</h3>
+      <p class="rm-muted">{behind
+        ? 'Last week ran short. That happens in every plan; one week does not undo the progress.'
+        : 'Last week went to plan. Five minutes here keeps the next one on track.'}</p>
+    </div>
+    <Icon name="calendar" size={22} />
+  </header>
+
+  <dl class="rm-wkrev__stats">
+    <div><dt>Hours</dt><dd class="rm-num"><b>{fmtHours(done)}</b> / {fmtHours(planned)}</dd><div class="rm-bar" style={`--_v:${pct};--_c:${behind ? 'var(--rm-doing)' : 'var(--rm-done)'}`} aria-hidden="true"></div></div>
+    {sessions && <div><dt>Sessions</dt><dd class="rm-num"><b>{sessions.kept}</b> / {sessions.planned}</dd></div>}
+    {reviews !== undefined && <div><dt>Reviews</dt><dd class="rm-num"><b>{reviews}</b> cards</dd></div>}
+  </dl>
+
+  {finished.length > 0 && (
+    <div class="rm-wkrev__block">
+      <p class="rm-eyebrow">Finished</p>
+      <ul class="rm-wkrev__done">
+        {finished.map((f) => <li><Icon name="check" size={14} stroke={2.5} />{f.id ? <button type="button" data-rm-open-topic={f.id}>{f.title}</button> : f.title}</li>)}
+      </ul>
+    </div>
+  )}
+
+  {forecast && (
+    <div class="rm-wkrev__forecast" data-late={late ? '' : undefined}>
+      <p><span class="rm-eyebrow">Forecast</span></p>
+      <p>At your pace of the last {forecast.weeks} weeks ({fmtHours(forecast.pace)} a week) you finish in <b>{forecast.atPace}</b>.
+        {late ? <> The plan says <b>{forecast.planned}</b>.</> : ' That matches the plan.'}</p>
+    </div>
+  )}
+
+  <fieldset class="rm-wkrev__block rm-wkrev__choices">
+    <legend class="rm-eyebrow">Next week’s plan</legend>
+    {choices.map((c, i) => (
+      <label><input type="radio" name="choice" value={c.id} checked={i === 0} /><span><b>{c.label}</b><small>{c.note}</small></span></label>
+    ))}
+  </fieldset>
+
+  {days.length > 0 && (
+    <fieldset class="rm-wkrev__block rm-wkrev__when">
+      <legend class="rm-eyebrow">When and where</legend>
+      <p class="rm-muted">“When it’s Saturday 10:00 at the library, I open the workbook.” A set time and place makes it much more likely to happen.</p>
+      {days.map((d) => (
+        <div class="rm-wkrev__day">
+          <label for={`${uid}-${d}`}>{DAY_LABEL[d]}</label>
+          <input id={`${uid}-${d}`} type="text" name={`when-${d}`} value={when[d] ?? ''} placeholder="Time and place" />
+        </div>
+      ))}
+    </fieldset>
+  )}
+
+  <div class="rm-wkrev__foot" data-rm-foot>
+    <button type="submit" class="rm-btn" data-variant="primary">Start the week</button>
+    <p class="rm-muted" role="status" data-rm-wkrev-saved></p>
+  </div>
+</form>
+<script>
+  import '../../lib/events';
+  document.querySelectorAll<HTMLFormElement>('form[data-rm-wkrev]').forEach((form) => {
+    const key = `${form.dataset.key}:week-plan`;
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { choice: string; when: Record<string, string> } | null;
+    if (saved) {
+      const r = form.querySelector<HTMLInputElement>(`input[name=choice][value="${saved.choice}"]`);
+      if (r) r.checked = true;
+      Object.entries(saved.when ?? {}).forEach(([d, v]) => { const i = form.querySelector<HTMLInputElement>(`input[name="when-${d}"]`); if (i) i.value = v; });
+    }
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const when: Record<string, string> = {};
+      fd.forEach((v, k) => { if (k.startsWith('when-')) when[k.slice(5)] = String(v).trim(); });
+      const plan = { choice: String(fd.get('choice')), when, at: new Date().toISOString() };
+      localStorage.setItem(key, JSON.stringify(plan));
+      document.dispatchEvent(new CustomEvent('rm:week-plan', { detail: plan }));
+      const label = form.querySelector<HTMLInputElement>('input[name=choice]:checked')?.closest('label')?.querySelector('b')?.textContent ?? '';
+      form.querySelector('[data-rm-wkrev-saved]')!.textContent = `Saved: ${label}.`;
+    });
+  });
+</script>
+<style is:global>
+@layer rm.components {
+  .rm-wkrev { display: grid; gap: var(--rm-space-5); align-content: start; }
+  .rm-wkrev__head { display: flex; justify-content: space-between; align-items: start; gap: var(--rm-space-3); color: var(--rm-ink-3); }
+  .rm-wkrev__head h3 { font-size: var(--rm-text-lg); margin: 2px 0 var(--rm-space-1); color: var(--rm-ink); }
+  .rm-wkrev__head .rm-muted { font-size: var(--rm-text-sm); max-width: 52ch; }
+  .rm-wkrev__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--rm-space-3); margin: 0; }
+  .rm-wkrev__stats > div { display: grid; gap: var(--rm-space-1); align-content: start; padding: var(--rm-space-3); border-radius: var(--rm-radius-md); background: var(--rm-surface-2); }
+  .rm-wkrev__stats dt { font-size: var(--rm-text-xs); font-weight: 600; color: var(--rm-ink-3); }
+  .rm-wkrev__stats dd { margin: 0; color: var(--rm-ink-2); font-size: var(--rm-text-sm); }
+  .rm-wkrev__stats dd b { font-size: var(--rm-text-lg); color: var(--rm-ink); }
+  .rm-wkrev__block { display: grid; gap: var(--rm-space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+  .rm-wkrev__block > legend { padding: 0; margin-bottom: var(--rm-space-2); }
+  .rm-wkrev__done { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rm-space-1); }
+  .rm-wkrev__done li { display: flex; align-items: center; gap: var(--rm-space-2); font-size: var(--rm-text-sm); }
+  .rm-wkrev__done svg { color: var(--rm-done); }
+  .rm-wkrev__done button { all: unset; cursor: pointer; font-weight: 600; }
+  .rm-wkrev__done button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rm-wkrev__done button:focus-visible { outline: 2px solid var(--rm-focus); outline-offset: 2px; }
+  .rm-wkrev__forecast { display: grid; gap: var(--rm-space-1); padding: var(--rm-space-3) var(--rm-space-4); border-radius: var(--rm-radius-md); border: 1px solid var(--rm-line); font-size: var(--rm-text-sm); }
+  .rm-wkrev__forecast[data-late] { border-color: color-mix(in oklab, var(--rm-doing) 45%, var(--rm-line)); background: var(--rm-doing-soft); }
+  .rm-wkrev__choices { gap: var(--rm-space-2); }
+  .rm-wkrev__choices label { display: flex; gap: var(--rm-space-3); align-items: start; padding: var(--rm-space-3); border: 1px solid var(--rm-line); border-radius: var(--rm-radius-md); cursor: pointer; transition: border-color var(--rm-dur-fast), background var(--rm-dur-fast); }
+  .rm-wkrev__choices label:hover { background: var(--rm-surface-2); }
+  .rm-wkrev__choices label:has(:checked) { border-color: var(--rm-accent); background: var(--rm-accent-soft); }
+  .rm-wkrev__choices input { accent-color: var(--rm-accent); margin-top: 3px; }
+  .rm-wkrev__choices span { display: grid; }
+  .rm-wkrev__choices small { color: var(--rm-ink-2); font-size: var(--rm-text-sm); }
+  .rm-wkrev__when > .rm-muted { font-size: var(--rm-text-sm); }
+  .rm-wkrev__day { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); align-items: center; gap: var(--rm-space-3); }
+  .rm-wkrev__day label { font-size: var(--rm-text-sm); font-weight: 600; }
+  .rm-wkrev__day input { width: 100%; min-height: 40px; padding: var(--rm-space-2) var(--rm-space-3); border: 1px solid var(--rm-line-2); border-radius: var(--rm-radius-sm); background: var(--rm-surface); color: var(--rm-ink); font-size: var(--rm-text-sm); }
+  .rm-wkrev__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rm-space-3); }
+  .rm-wkrev__foot .rm-btn { min-height: 44px; }
+}
+</style>

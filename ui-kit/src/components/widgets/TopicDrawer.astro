@@ -1,0 +1,113 @@
+---
+/**
+ * 09 · Topic drawer — a side sheet with everything about one topic: what, why, steps, done when,
+ * resources, prerequisites. Opens on `rm:open-topic` (any [data-rm-open-topic] element), closes on
+ * Esc, the close button or a click on the backdrop. One drawer per page holds all its topics.
+ */
+import Icon from '../primitives/Icon.astro';
+import StepChecklist from './StepChecklist.astro';
+import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import type { Topic } from '../../lib/roadmap';
+interface Props extends WidgetBase {
+  topics: (Topic & { phaseLabel?: string; color?: string; stepsDone?: number })[];
+  storageKey?: string;
+  side?: 'right' | 'left';
+  width?: string;
+}
+const { topics, storageKey = 'rm-kit', side = 'right', width = '520px', theme, class: cls, style } = Astro.props;
+const title = (id: string) => topics.find((t) => t.id === id)?.title ?? id;
+const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 'Checkpoint' } as const;
+---
+<dialog class:list={['rm-drawer', cls]} data-side={side} style={`--_w:${width};${style ?? ''}`} aria-label="Topic details" {...scopeAttrs(theme)}>
+  <div class="rm-drawer__sheet">
+    <button type="button" class="rm-btn rm-drawer__close" data-variant="ghost" aria-label="Close" data-rm-close><Icon name="x" size={18} /></button>
+    {topics.map((t) => (
+      <article class="rm-drawer__topic" data-rm-topic={t.id} hidden style={t.color ? `--_c:${t.color}` : undefined}>
+        <header class="rm-drawer__head">
+          <p class="rm-drawer__crumbs">
+            {t.phaseLabel && <span class="rm-mono">{t.phaseLabel}</span>}
+            <span class="rm-badge" data-dot>{kindLabel[t.kind ?? 'learn']}</span>
+            {t.hours ? <span class="rm-badge"><Icon name="clock" size={12} /> {t.hours} h</span> : null}
+            {t.tier && t.tier !== 'core' && <span class="rm-badge" data-variant="outline">{t.tier}</span>}
+          </p>
+          <h2>{t.title}</h2>
+        </header>
+        {(t.what || t.why) && (
+          <dl class="rm-drawer__facts">
+            {t.what && <div><dt>What</dt><dd>{t.what}</dd></div>}
+            {t.why && <div><dt>Why</dt><dd>{t.why}</dd></div>}
+          </dl>
+        )}
+        {t.steps && t.steps.length > 0 && <StepChecklist topicId={t.id} steps={t.steps} done={t.stepsDone} doneWhen={t.doneWhen} storageKey={storageKey} />}
+        {t.outOfScope && <p class="rm-drawer__scope"><b>Not here:</b> {t.outOfScope}</p>}
+        {t.resources && t.resources.length > 0 && (
+          <section class="rm-drawer__block">
+            <h3 class="rm-eyebrow">Resources</h3>
+            <ul class="rm-drawer__res">
+              {t.resources.map((r) => (
+                <li><a href={r.url} target="_blank" rel="noopener"><Icon name="link" size={14} /><span><b>{r.title}</b>{r.note && <small>{r.note}</small>}</span></a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {t.prerequisites && t.prerequisites.length > 0 && (
+          <section class="rm-drawer__block">
+            <h3 class="rm-eyebrow">Needs first</h3>
+            <p class="rm-drawer__links">{t.prerequisites.map((id) => <button type="button" class="rm-badge" data-variant="outline" data-rm-open-topic={id}>{title(id)}</button>)}</p>
+          </section>
+        )}
+      </article>
+    ))}
+  </div>
+</dialog>
+<script>
+  import '../../lib/events';
+  document.querySelectorAll<HTMLDialogElement>('dialog.rm-drawer').forEach((dlg) => {
+    const open = (id: string) => {
+      const panels = dlg.querySelectorAll<HTMLElement>('[data-rm-topic]');
+      let found = false;
+      panels.forEach((p) => { const on = p.dataset.rmTopic === id; p.hidden = !on; found ||= on; });
+      if (!found) return;
+      dlg.querySelector('.rm-drawer__sheet')?.scrollTo(0, 0);
+      if (!dlg.open) dlg.showModal();
+    };
+    document.addEventListener('rm:open-topic', (e) => open((e as CustomEvent).detail.id));
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg || (e.target as HTMLElement).closest('[data-rm-close]')) dlg.close();
+    });
+  });
+</script>
+<style is:global>
+@layer rm.components {
+  .rm-drawer {
+    --_c: var(--rm-accent);
+    margin: 0 0 0 auto; padding: 0; border: 0; max-width: 100vw; max-height: 100dvh; height: 100dvh; width: min(var(--_w), 100vw);
+    background: transparent; color: var(--rm-ink); overflow: visible;
+  }
+  .rm-drawer[data-side="left"] { margin: 0 auto 0 0; }
+  .rm-drawer::backdrop { background: rgb(10 10 12 / 0.38); backdrop-filter: blur(2px); }
+  .rm-drawer[open] { animation: rm-drawer-in var(--rm-dur-slow) var(--rm-ease); }
+  .rm-drawer[data-side="left"][open] { animation-name: rm-drawer-in-left; }
+  .rm-drawer__sheet { position: relative; height: 100%; overflow: auto; background: var(--rm-surface); border-left: 1px solid var(--rm-line); box-shadow: var(--rm-shadow-lg); padding: var(--rm-space-8) var(--rm-space-6); font-family: var(--rm-font-sans); }
+  .rm-drawer__close { position: absolute; top: var(--rm-space-4); right: var(--rm-space-4); width: 40px; min-height: 40px; padding: 0; }
+  .rm-drawer__topic { --rm-badge-c: var(--_c, var(--rm-accent)); display: grid; gap: var(--rm-space-6); }
+  .rm-drawer__head { display: grid; gap: var(--rm-space-3); padding-right: var(--rm-space-8); }
+  .rm-drawer__head h2 { font-size: var(--rm-text-xl); }
+  .rm-drawer__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rm-space-2); font-size: var(--rm-text-xs); color: var(--rm-ink-3); }
+  .rm-drawer__facts { display: grid; gap: var(--rm-space-3); margin: 0; }
+  .rm-drawer__facts dt { font-size: var(--rm-text-xs); font-weight: 650; color: var(--rm-ink-3); }
+  .rm-drawer__facts dd { margin: 2px 0 0; color: var(--rm-ink-2); }
+  .rm-drawer__scope { font-size: var(--rm-text-sm); color: var(--rm-ink-2); padding-left: var(--rm-space-3); border-left: 2px solid var(--rm-warn); }
+  .rm-drawer__block { display: grid; gap: var(--rm-space-2); }
+  .rm-drawer__res { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rm-space-1); }
+  .rm-drawer__res a { display: flex; gap: var(--rm-space-3); padding: var(--rm-space-2) var(--rm-space-3); margin: 0 calc(var(--rm-space-3) * -1); border-radius: var(--rm-radius-sm); color: var(--rm-ink); text-decoration: none; transition: background var(--rm-dur-fast); }
+  .rm-drawer__res a:hover { background: var(--rm-surface-2); }
+  .rm-drawer__res svg { flex: none; margin-top: 4px; color: var(--rm-accent); }
+  .rm-drawer__res span { display: grid; }
+  .rm-drawer__res small { color: var(--rm-ink-3); font-size: var(--rm-text-sm); }
+  .rm-drawer__links { display: flex; flex-wrap: wrap; gap: var(--rm-space-2); }
+  .rm-drawer__links .rm-badge { cursor: pointer; height: 26px; font: inherit; font-size: var(--rm-text-xs); font-weight: 600; }
+  @keyframes rm-drawer-in { from { transform: translateX(24px); opacity: 0; } }
+  @keyframes rm-drawer-in-left { from { transform: translateX(-24px); opacity: 0; } }
+}
+</style>

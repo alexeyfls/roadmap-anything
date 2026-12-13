@@ -1,0 +1,431 @@
+---
+import Base from '../layouts/Base.astro';
+import ThemeCustomizer from '../components/ThemeCustomizer.astro';
+import Specimen from '../components/Specimen.astro';
+import Icon from '../components/primitives/Icon.astro';
+import { widgets, presets, pageRecipe } from '../registry';
+
+import RoadmapHeader from '../components/widgets/RoadmapHeader.astro';
+import StatTile from '../components/widgets/StatTile.astro';
+import ProgressRing from '../components/widgets/ProgressRing.astro';
+import TodayPanel from '../components/widgets/TodayPanel.astro';
+import PathMap from '../components/widgets/PathMap.astro';
+import TrackSwitcher from '../components/widgets/TrackSwitcher.astro';
+import PhaseCard from '../components/widgets/PhaseCard.astro';
+import TopicCard from '../components/widgets/TopicCard.astro';
+import TopicDrawer from '../components/widgets/TopicDrawer.astro';
+import StepChecklist from '../components/widgets/StepChecklist.astro';
+import RoadmapBoard from '../components/widgets/RoadmapBoard.astro';
+import Timeline from '../components/widgets/Timeline.astro';
+import WeekRhythm from '../components/widgets/WeekRhythm.astro';
+import ActivityHeatmap from '../components/widgets/ActivityHeatmap.astro';
+import StreakCard from '../components/widgets/StreakCard.astro';
+import GoalCard from '../components/widgets/GoalCard.astro';
+import PriorityMatrix from '../components/widgets/PriorityMatrix.astro';
+import VoteList from '../components/widgets/VoteList.astro';
+import Changelog from '../components/widgets/Changelog.astro';
+import CheckpointQuiz from '../components/widgets/CheckpointQuiz.astro';
+import ReviewQueue from '../components/widgets/ReviewQueue.astro';
+import SessionWrap from '../components/widgets/SessionWrap.astro';
+import WeeklyReview from '../components/widgets/WeeklyReview.astro';
+
+import * as D from '../lib/demo';
+
+const W = Object.fromEntries(widgets.map((w) => [w.id, w]));
+const g1Topics = D.rm.topics.filter((t) => t.phase === 'G1');
+const activitySeries = Object.entries(D.progress.activity!).sort().slice(-56)
+  .reduce<number[]>((acc, [, h], i) => { acc[Math.floor(i / 7)] = (acc[Math.floor(i / 7)] ?? 0) + h; return acc; }, []);
+const colors = [
+  ['bg', 'Page'], ['surface', 'Surface'], ['surface-2', 'Surface 2'], ['surface-3', 'Surface 3'], ['line', 'Line'], ['line-2', 'Line 2'],
+  ['ink', 'Ink'], ['ink-2', 'Ink 2'], ['ink-3', 'Ink 3'], ['accent', 'Accent'], ['accent-soft', 'Accent soft'], ['done', 'Done'], ['doing', 'Doing'], ['warn', 'Warn'],
+];
+const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice'];
+---
+<Base title="Roadmap UI kit — styleguide" description="Twenty-three themeable widgets for learning roadmaps, built around a study loop: today, reviews, wrap-up, weekly review and checkpoints, plus maps, timelines and goals.">
+  <a class="sg-skip" href="#main">Skip to content</a>
+  <header class="sg-top">
+    <a class="sg-brand" href="./">
+      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 22l5-6 4 3 5-8" stroke="var(--rm-bg)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Roadmap UI kit</span>
+    </a>
+    <nav class="sg-topnav" aria-label="Kit">
+      <a href="./" aria-current="page">Styleguide</a>
+      <a href="preview/">Example roadmap</a>
+      <a href="registry.json">registry.json</a>
+    </nav>
+  </header>
+
+  <div class="sg-shell">
+    <nav class="sg-side" aria-label="Sections">
+      <p class="rm-eyebrow">Foundations</p>
+      <a href="#presets">Presets</a>
+      <a href="#tokens">Colour tokens</a>
+      <a href="#type">Type and primitives</a>
+      <a href="#loop">The study loop</a>
+      <p class="rm-eyebrow">Widgets</p>
+      {widgets.map((w) => <a href={`#${w.id}`} data-role={w.role}><span class="rm-mono">{String(w.n).padStart(2, '0')}</span>{w.name}</a>)}
+    </nav>
+
+    <main id="main" class="sg-main">
+      <section class="sg-intro">
+        <p class="rm-eyebrow">Styleguide · {widgets.length} widgets · 4 presets</p>
+        <h1>Roadmap widgets that take on any person’s look</h1>
+        <p class="sg-lead">Every widget reads the same tokens. Pick a preset, then change mode, accent, corners, density, typeface and depth on the right. A skill stores the result as one small config and builds the roadmap with it.</p>
+      </section>
+
+      <section class="sg-block" id="presets" aria-labelledby="presets-h">
+        <h2 id="presets-h">Presets</h2>
+        <p class="rm-muted">Four starting points. Each card below is its own theme scope, the way a single widget can be restyled inside a page.</p>
+        <div class="sg-presets">
+          {presets.map((p) => (
+            <article class="sg-preset" data-rm-theme={p.id} data-rm-mode={p.mode}>
+              <div class="sg-preset__demo">
+                <div class="sg-preset__row">
+                  <span class="rm-badge" data-tone="accent" data-dot>In progress</span>
+                  <span class="rm-badge" data-tone="done">Done</span>
+                </div>
+                <h3>{p.name}</h3>
+                <div class="rm-bar" style="--_v:62"></div>
+                <div class="sg-preset__row">
+                  <span class="rm-btn" data-variant="primary" data-size="sm">Start session</span>
+                  <span class="rm-btn" data-size="sm">Skip</span>
+                </div>
+              </div>
+              <p class="sg-preset__note">{p.note}</p>
+              <button type="button" class="rm-btn" data-size="sm" data-preset={p.id} data-mode={p.mode}>Use {p.name}</button>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="sg-block" id="tokens" aria-labelledby="tokens-h">
+        <h2 id="tokens-h">Colour tokens</h2>
+        <p class="rm-muted">Widgets use only these names. Tints such as accent soft are mixed from them in every scope, so one accent change recolours everything.</p>
+        <ul class="sg-swatches">
+          {colors.map(([k, n]) => <li><span style={`background:var(--rm-${k})`}></span><b>{n}</b><code>--rm-{k}</code></li>)}
+        </ul>
+        <p class="rm-eyebrow">Track colours</p>
+        <ul class="sg-tracks">
+          {trackTokens.map((k) => <li><span style={`background:var(--rm-track-${k})`}></span><code>--rm-track-{k}</code></li>)}
+        </ul>
+      </section>
+
+      <section class="sg-block" id="type" aria-labelledby="type-h">
+        <h2 id="type-h">Type and primitives</h2>
+        <div class="sg-type">
+          <p style="font-family:var(--rm-font-display);font-size:var(--rm-text-2xl);font-weight:var(--rm-weight-display);letter-spacing:var(--rm-tracking-display);line-height:1.1">Grammar and reading</p>
+          <p style="font-family:var(--rm-font-display);font-size:var(--rm-text-xl);font-weight:var(--rm-weight-display);letter-spacing:var(--rm-tracking-display)">Connecting ideas (N4 grammar)</p>
+          <p style="font-size:var(--rm-text-lg)">Read a graded reader at level 2 without a dictionary.</p>
+          <p class="rm-muted">Body text at 15 px. Steps, summaries and notes use this size.</p>
+          <p class="rm-mono rm-muted">G2 · 32 h · Months 5–10</p>
+        </div>
+        <div class="sg-prims">
+          <div class="sg-row">
+            <button class="rm-btn" data-variant="primary"><Icon name="play" size={14} /> Start session</button>
+            <button class="rm-btn">Mark as known</button>
+            <button class="rm-btn" data-variant="ghost">Skip</button>
+            <button class="rm-btn" data-size="sm">Small</button>
+            <button class="rm-btn" data-variant="primary" data-size="lg">Build my roadmap</button>
+          </div>
+          <div class="sg-row">
+            <span class="rm-badge">Neutral</span>
+            <span class="rm-badge" data-tone="accent" data-dot>Accent</span>
+            <span class="rm-badge" data-tone="done" data-dot>Done</span>
+            <span class="rm-badge" data-tone="doing" data-dot>In progress</span>
+            <span class="rm-badge" data-tone="warn" data-dot>Behind</span>
+            <span class="rm-badge" data-variant="outline">optional</span>
+          </div>
+          <div class="sg-row sg-row--bars">
+            <div class="rm-bar" style="--_v:24"></div>
+            <div class="rm-bar" style="--_v:58;--_c:var(--rm-doing)"></div>
+            <div class="rm-bar" style="--_v:100;--_c:var(--rm-done)"></div>
+            <label class="sg-check"><input class="rm-check" type="checkbox" checked /> Ticked</label>
+            <label class="sg-check"><input class="rm-check" type="checkbox" /> Open</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-block" id="loop" aria-labelledby="loop-h">
+        <h2 id="loop-h">The study loop</h2>
+        <p class="rm-muted">A roadmap helps when it runs a loop: plan the week, review what is due, do one concrete step, wrap up from memory, check yourself at the end of a phase. Widgets marked <span class="rm-badge" data-tone="done" data-dot>core</span> run the loop and belong on every page. <span class="rm-badge" data-tone="accent" data-dot>support</span> widgets give orientation. <span class="rm-badge" data-dot>situational</span> ones are for team, community or plan-editing pages. The research behind each choice is in <code class="rm-mono">references/learning-science.md</code>.</p>
+        <ol class="sg-recipe">
+          {pageRecipe.map((r) => (
+            <li><b>{r.section}</b><span class="rm-muted">{r.note}</span>
+              <span class="sg-recipe__w">{r.widgets.map((id) => <a class="rm-badge" data-variant="outline" href={`#${id}`}>{W[id].name}</a>)}</span></li>
+          ))}
+        </ol>
+      </section>
+
+      <Specimen meta={W['roadmap-header']} stage="surface">
+        <RoadmapHeader eyebrow="Learning roadmap" title={D.rm.title} lead="Three tracks, 7 hours a week, from kana to the December exam."
+          pct={D.stats.pct} stats={D.headerStats} actions={[{ label: 'Continue today', href: '#today-panel', primary: true }, { label: 'See the schedule', href: '#timeline' }]} />
+      </Specimen>
+
+      <Specimen meta={W['stat-tile']}>
+        <div class="sg-grid sg-grid--4">
+          <StatTile label="This week" value="6.5" unit="h" delta="+1.5 h vs last week" trend="up" series={activitySeries} />
+          <StatTile label="Topics done" value={`${D.stats.doneTopics}`} unit={`/ ${D.stats.topics}`} tone="done" delta="2 this month" trend="up" />
+          <StatTile label="Pace" value="94" unit="%" delta="of plan" tone="doing" trend="flat" />
+          <StatTile label="Exam in" value="41" unit="weeks" tone="ink" />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['progress-ring']} stage="center">
+        <ProgressRing value={D.stats.pct} label="overall" caption="Core hours done" />
+        {D.tabs.map((t) => <ProgressRing value={t.pct} label={t.label} color={t.color} size={96} thickness={8} />)}
+      </Specimen>
+
+      <Specimen meta={W['today-panel']}>
+        <div class="sg-grid sg-grid--2">
+          <TodayPanel dateLabel="Saturday, 12 December" sessions={D.todaySessions} plan={D.todayPlan} reviews={{ count: D.reviewsDue, href: '#review-queue' }} resume={D.resumeNote} />
+          <div class="sg-stack">
+            <TodayPanel dateLabel="Friday, 11 December" sessions={[]} theme={{ preset: 'playful' }} />
+            <TodayPanel dateLabel="Tuesday, 15 December" sessions={D.todaySessions.slice(0, 1)} away={12} reviews={{ count: 6, href: '#review-queue' }} theme={{ preset: 'community' }} />
+          </div>
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['path-map']} stage="surface">
+        <div class="sg-stack">
+        <div class="sg-grid sg-grid--2 sg-grid--center">
+          <PathMap label="G1" title={D.g1.title} nodes={D.pathNodes('G1')} color={D.color('core')} />
+          <PathMap label="S0" title="Kana and study setup" nodes={D.pathNodes('S0').concat(D.pathNodes('L1'))} color={D.color('ear')} theme={{ preset: 'playful' }} amplitude={56} />
+        </div>
+        <PathMap layout="graph" label="All tracks" title="Japanese to N4, by prerequisite" nodes={D.graph.nodes} edges={D.graph.edges} />
+        <PathMap layout="lanes" label="All tracks" title="Japanese to N4, by track" {...D.lanes} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['track-switcher']}>
+        <div class="sg-stack">
+          <TrackSwitcher tabs={D.tabs}>
+            {D.tabs.map((t) => (
+              <div data-rm-panel={t.id} class="sg-grid sg-grid--3">
+                {D.phaseCards.filter((p) => p.track === t.id).map((p) => <PhaseCard {...p} variant="card" />)}
+              </div>
+            ))}
+          </TrackSwitcher>
+          <TrackSwitcher variant="underline" name="Views" tabs={[{ id: 'v1', label: 'Overview' }, { id: 'v2', label: 'Map' }, { id: 'v3', label: 'Schedule' }, { id: 'v4', label: 'Goals', count: 2 }]} />
+          <TrackSwitcher variant="pills" name="Filter" tabs={D.tabs.map((t) => ({ ...t, pct: undefined }))} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['phase-card']}>
+        <div class="sg-stack">
+          <div class="sg-grid sg-grid--3">
+            {D.phaseCards.slice(0, 3).map((p) => <PhaseCard {...p} href="#phase-card" />)}
+          </div>
+          <PhaseCard {...D.phaseCards[2]} variant="row" />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['topic-card']}>
+        <div class="sg-grid sg-grid--2">
+          {g1Topics.map((t) => <TopicCard {...D.topicProps(t.id)} />)}
+        </div>
+        <div class="sg-compact">
+          {['hira', 'kata', 'setup', 'sounds'].map((id) => <TopicCard {...D.topicProps(id)} variant="compact" />)}
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['topic-drawer']} stage="center">
+        <div class="sg-drawer-demo">
+          <p class="rm-muted">Every topic, node, board card and dot opens the same drawer. Try one:</p>
+          <div class="sg-row">
+            <button type="button" class="rm-btn" data-variant="primary" data-rm-open-topic="g1a">Open “{D.rm.topics.find((t) => t.id === 'g1a')!.title}”</button>
+            <button type="button" class="rm-btn" data-rm-open-topic="tutor">Open “Weekly tutor sessions”</button>
+          </div>
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['step-checklist']}>
+        <div class="sg-grid sg-grid--2">
+          <div class="rm-card"><StepChecklist topicId="demo-g1b" steps={D.rm.topics.find((t) => t.id === 'g1b')!.steps!} done={2} doneWhen={D.rm.topics.find((t) => t.id === 'g1b')!.doneWhen} /></div>
+          <div class="rm-card" data-rm-theme="playful"><StepChecklist topicId="demo-shadow" steps={D.rm.topics.find((t) => t.id === 'shadow')!.steps!} done={1} doneWhen={D.rm.topics.find((t) => t.id === 'shadow')!.doneWhen} /></div>
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['roadmap-board']}>
+        <RoadmapBoard columns={D.boardColumns} />
+      </Specimen>
+
+      <Specimen meta={W['timeline']}>
+        <Timeline rows={D.timeline.rows} months={D.timeline.months} today={D.timeline.today} milestones={D.timeline.milestones} monthLabel={D.timeline.monthLabel} />
+      </Specimen>
+
+      <Specimen meta={W['week-rhythm']}>
+        <WeekRhythm week={D.week} today={D.TODAY_DOW} note={D.rm.schedule.note} when={D.rm.schedule.when} />
+      </Specimen>
+
+      <Specimen meta={W['activity-heatmap']}>
+        <ActivityHeatmap activity={D.progress.activity!} end={D.TODAY} weeks={22} title="Study activity" />
+      </Specimen>
+
+      <Specimen meta={W['streak-card']}>
+        <div class="sg-grid sg-grid--3">
+          <StreakCard current={D.weeksStreak.current} best={D.weeksStreak.best} week={D.streak.week} thisWeek={D.weeksStreak.thisWeek} goal={12} />
+          <StreakCard current={D.weeksStreak.current} best={D.weeksStreak.best} week={['done', 'done', 'missed', 'done', 'rest', 'today', 'future']} thisWeek={{ kept: 3, needed: 5 }}
+            makeUp="Missed Wednesday? A 20-minute session today or tomorrow keeps this week on plan." theme={{ preset: 'playful' }} />
+          <StreakCard unit="day" current={0} best={D.streak.best} week={['missed', 'rest', 'missed', 'today', 'future', 'future', 'future']} theme={{ preset: 'precision', mode: 'dark' }} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['goal-card']}>
+        <div class="sg-grid sg-grid--2">
+          {D.goals.map((g) => <GoalCard title={g.title} subtitle={g.subtitle} tag={g.tag} why={g.why} requirements={g.requirements} />)}
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['priority-matrix']}>
+        <PriorityMatrix items={D.matrixItems} />
+      </Specimen>
+
+      <Specimen meta={W['vote-list']}>
+        <div class="sg-grid sg-grid--2">
+          <VoteList title="What should the study group cover next?" ideas={[
+            { id: 'keigo', title: 'Polite speech (keigo) basics', body: 'Enough to handle a shop or an office call.', votes: 23, status: 'Planned', tone: 'accent', comments: 6, tag: 'Grammar' },
+            { id: 'anime', title: 'Listening with slice-of-life anime', votes: 31, status: 'Under review', tone: 'doing', comments: 12, tag: 'Listening' },
+            { id: 'pitch', title: 'Pitch accent drills', body: 'Ten minutes a day with minimal pairs.', votes: 9, comments: 2, tag: 'Sounds' },
+            { id: 'n3', title: 'A follow-up track to N3', votes: 17, status: 'Done', tone: 'done', comments: 4 },
+          ]} />
+          <VoteList theme={{ preset: 'community' }} ideas={[
+            { id: 'c1', title: 'Add a Sunday review session', votes: 14, status: 'Planned', tone: 'accent', comments: 3 },
+            { id: 'c2', title: 'Swap the textbook for an app', votes: 5, comments: 8 },
+            { id: 'c3', title: 'Monthly mock exam', votes: 11, status: 'In progress', tone: 'doing' },
+          ]} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['changelog']}>
+        <div class="rm-card">
+          <Changelog entries={[
+            { date: '2026-12-06', type: 'done', title: 'Finished First sentences part 1', body: 'All five steps ticked. The reading topic is open now.' },
+            { date: '2026-11-22', type: 'changed', title: 'Weekly hours from 6 to 7', items: ['Saturday block grows to 2.5 h', 'Plan shortens by three weeks'] },
+            { date: '2026-10-30', type: 'added', title: 'Added a tutor topic to Listening', body: 'Weekly 30-minute sessions from month 5.' },
+            { date: '2026-10-02', type: 'removed', title: 'Dropped the second textbook', body: 'One series is enough for N4.' },
+          ]} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['checkpoint-quiz']}>
+        <div class="sg-grid sg-grid--2">
+          <CheckpointQuiz phaseId="G1" title={`${D.g1.label}: ${D.g1.title}`} questions={D.g1.definitionOfDone!} />
+          <CheckpointQuiz phaseId="S0" title="Kana and sounds" questions={D.s0Recall.slice(0, 4)} theme={{ preset: 'playful' }} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['review-queue']}>
+        <div class="sg-grid sg-grid--2">
+          <ReviewQueue items={D.reviewItems} today={D.TODAY} storageKey="sg-demo" />
+          <ReviewQueue items={[]} today={D.TODAY} storageKey="sg-empty" theme={{ preset: 'precision', mode: 'dark' }} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['session-wrap']}>
+        <div class="sg-grid sg-grid--2">
+          <SessionWrap {...D.wrap} date={D.TODAY} storageKey="sg-demo" />
+          <SessionWrap topic="Shadowing beginner dialogues" hours={0.5} nextStep="Dialogue 4, from the second line" date={D.TODAY} storageKey="sg-demo" color={D.color('ear')} theme={{ preset: 'playful' }} />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['weekly-review']}>
+        <div class="sg-grid sg-grid--2">
+          <WeeklyReview {...D.weeklyReview} storageKey="sg-demo" />
+          <WeeklyReview weekLabel="week of 30 November" planned={7} done={3.5} sessions={{ planned: 6, kept: 3 }} reviews={6}
+            forecast={{ planned: 'December 2027', atPace: 'March 2028', pace: 5.1, weeks: 4 }} storageKey="sg-demo-2" theme={{ preset: 'community' }} />
+        </div>
+      </Specimen>
+    </main>
+
+    <div class="sg-panel"><ThemeCustomizer /></div>
+  </div>
+
+  <TopicDrawer topics={D.drawerTopics} />
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) =>
+    b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('rm:set-theme', {
+      detail: { preset: b.dataset.preset, mode: b.dataset.mode, accent: '', radius: '', density: '', font: '', depth: '' },
+    }))));
+</script>
+
+<style is:global>
+  .sg-skip { position: absolute; left: 12px; top: -48px; z-index: 50; padding: 8px 12px; border-radius: var(--rm-radius-sm); background: var(--rm-ink); color: var(--rm-surface); font-weight: 600; text-decoration: none; }
+  .sg-skip:focus { top: 12px; }
+  .sg-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--rm-space-4); height: 56px; padding: 0 24px; background: color-mix(in oklab, var(--rm-bg) 86%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--rm-line); }
+  .sg-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--rm-ink); text-decoration: none; font-weight: 700; letter-spacing: -0.01em; }
+  .sg-topnav { display: flex; gap: 4px; }
+  .sg-topnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--rm-radius-sm); color: var(--rm-ink-2); text-decoration: none; font-size: var(--rm-text-sm); font-weight: 600; }
+  .sg-topnav a:hover, .sg-topnav a[aria-current] { color: var(--rm-ink); background: var(--rm-surface-2); }
+
+  .sg-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr) 280px; grid-template-areas: "side main panel"; gap: 40px; max-width: 1480px; margin: 0 auto; padding: 0 24px; }
+  .sg-side { grid-area: side; position: sticky; top: 56px; align-self: start; max-height: calc(100dvh - 56px); overflow: auto; padding: 28px 0; display: grid; gap: 1px; }
+  .sg-side .rm-eyebrow { margin: 16px 0 6px 10px; }
+  .sg-side .rm-eyebrow:first-child { margin-top: 0; }
+  .sg-side a { display: flex; gap: 10px; align-items: baseline; padding: 5px 10px; border-radius: var(--rm-radius-sm); color: var(--rm-ink-2); text-decoration: none; font-size: var(--rm-text-sm); }
+  .sg-side a span { font-size: 11px; color: var(--rm-ink-3); }
+  .sg-side a:hover { background: var(--rm-surface-2); color: var(--rm-ink); }
+  .sg-side a[data-role="situational"] { opacity: .65; }
+  .sg-recipe { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rm-space-2); counter-reset: r; }
+  .sg-recipe li { counter-increment: r; display: grid; grid-template-columns: 2em 10em minmax(0, 1fr); gap: 4px var(--rm-space-3); align-items: baseline; padding: var(--rm-space-3); border: 1px solid var(--rm-line); border-radius: var(--rm-radius-md); background: var(--rm-surface); }
+  .sg-recipe li::before { content: counter(r); font-family: var(--rm-font-mono); font-size: var(--rm-text-sm); color: var(--rm-ink-3); }
+  .sg-recipe .rm-muted { font-size: var(--rm-text-sm); }
+  .sg-recipe__w { grid-column: 3; display: flex; flex-wrap: wrap; gap: 6px; }
+  .sg-recipe__w a { text-decoration: none; }
+  @media (max-width: 720px) { .sg-recipe li { grid-template-columns: 2em minmax(0, 1fr); } .sg-recipe li .rm-muted, .sg-recipe__w { grid-column: 2; } }
+  .sg-main { grid-area: main; min-width: 0; padding-bottom: 96px; }
+  .sg-panel { grid-area: panel; position: sticky; top: 56px; align-self: start; max-height: calc(100dvh - 56px); overflow: auto; padding: 28px 0; }
+
+  .sg-intro { display: grid; gap: var(--rm-space-4); padding: 56px 0 40px; }
+  .sg-intro h1 { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem); max-width: 18ch; }
+  .sg-lead { font-size: var(--rm-text-lg); color: var(--rm-ink-2); max-width: 60ch; }
+
+  .sg-block { display: grid; gap: var(--rm-space-4); padding-block: var(--rm-space-8); border-top: 1px solid var(--rm-line); scroll-margin-top: 64px; }
+  .sg-block h2 { font-size: var(--rm-text-xl); }
+  .sg-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--rm-space-3); }
+  .sg-preset { display: grid; gap: var(--rm-space-3); align-content: start; padding: var(--rm-space-4); border-radius: var(--rm-radius-lg); background: var(--rm-bg); border: var(--rm-border-w) solid var(--rm-line); color: var(--rm-ink); }
+  .sg-preset__demo { display: grid; gap: var(--rm-space-3); padding: var(--rm-space-4); border-radius: var(--rm-radius-md); background: var(--rm-surface); border: var(--rm-border-w) solid var(--rm-line); box-shadow: 0 var(--rm-press-depth) 0 var(--rm-line-2); }
+  .sg-preset__demo h3 { font-size: var(--rm-text-xl); }
+  .sg-preset__row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sg-preset__note { font-size: var(--rm-text-sm); color: var(--rm-ink-2); }
+  .sg-preset > .rm-btn { justify-self: start; min-height: 44px; }
+
+  .sg-swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--rm-space-3); }
+  .sg-swatches li { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; }
+  .sg-swatches span { grid-row: span 2; width: 36px; height: 36px; border-radius: var(--rm-radius-sm); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); }
+  .sg-swatches b { font-size: var(--rm-text-sm); }
+  .sg-swatches code, .sg-tracks code { font-family: var(--rm-font-mono); font-size: 11px; color: var(--rm-ink-3); }
+  .sg-tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--rm-space-4); }
+  .sg-tracks li { display: grid; gap: 6px; }
+  .sg-tracks span { width: 92px; height: 28px; border-radius: var(--rm-radius-sm); }
+
+  .sg-type { display: grid; gap: var(--rm-space-3); padding: var(--rm-space-5); border: 1px solid var(--rm-line); border-radius: var(--rm-radius-lg); background: var(--rm-surface); }
+  .sg-prims { display: grid; gap: var(--rm-space-4); }
+  .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rm-space-3); }
+  .sg-row--bars .rm-bar { width: 140px; }
+  .sg-check { display: inline-flex; gap: 8px; align-items: center; font-size: var(--rm-text-sm); }
+
+  .sg-grid { display: grid; gap: var(--rm-space-4); }
+  .sg-grid--2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .sg-grid--3 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .sg-grid--4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .sg-grid--center { justify-items: center; }
+  .sg-stack { display: grid; gap: var(--rm-space-6); }
+  .sg-compact { display: grid; gap: 6px; margin-top: var(--rm-space-4); max-width: 520px; }
+  .sg-drawer-demo { display: grid; gap: var(--rm-space-3); justify-items: center; text-align: center; padding: var(--rm-space-6) 0; }
+  .sg-drawer-demo .rm-btn { min-height: 44px; }
+
+  @media (max-width: 1240px) {
+    .sg-shell { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "side panel" "side main"; column-gap: 32px; }
+    .sg-panel { position: static; max-height: none; padding: 24px 0 0; }
+    .sg-panel .rm-custom { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); padding: 16px; border: 1px solid var(--rm-line); border-radius: var(--rm-radius-lg); background: var(--rm-surface); }
+    .sg-panel .rm-custom__head, .sg-panel .rm-custom__out { grid-column: 1 / -1; }
+  }
+  @media (max-width: 860px) {
+    .sg-shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "panel" "main"; padding: 0 16px; }
+    .sg-side { display: none; }
+    .sg-top { padding: 0 16px; }
+    .sg-topnav a:not([aria-current]):last-child { display: none; }
+  }
+</style>

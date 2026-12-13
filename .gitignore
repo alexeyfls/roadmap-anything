@@ -1,0 +1,26 @@
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Local tool state (the taste-skill folders hold a Chrome profile and screenshots)
+.taste-skill/
+.claude/settings.local.json
+
+# Node / Astro (ui-kit)
+node_modules/
+ui-kit/dist/
+ui-kit/.astro/
+ui-kit/shots/
+
+# Built pages: rebuild with `npm run build:page`
+build/
+
+# Personal roadmaps made with the skill, and local archives (keep them local)
+roadmaps/
+
+# Packaged skill and secrets
+*.skill
+.env
+.env.*
