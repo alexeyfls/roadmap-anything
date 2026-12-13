@@ -49,7 +49,7 @@ export function livePage(raw: Roadmap) {
     widget: 'roadmap-header',
     props: {
       eyebrow: 'Learning roadmap', title: rm.title,
-      lead: (rm as any).learner?.background ? `${(rm as any).learner.background} ${rm.tracks.length} tracks, ${rm.phases.length} phases, ${stats.weekly} hours a week.` : undefined,
+      lead: rm.learner?.background ? `${rm.learner.background} ${rm.tracks.length} tracks, ${rm.phases.length} phases, ${stats.weekly} hours a week.` : undefined,
       pct: 0,
       stats: [
         { label: 'Core hours', value: `0 / ${stats.total}` },
@@ -129,6 +129,7 @@ export function livePage(raw: Roadmap) {
     writeUp: rm.schedule.writeUp?.title,
     quizzes: quizPhases.map((p) => ({ id: p.id, n: p.definitionOfDone!.length })),
     studyDays,
+    startDate: rm.schedule.startDate ?? '', breaks: rm.schedule.breaks ?? [],
   };
 
   return { rm, key, views, weeklyReview, drawer, map, client, quizPhases, phaseStats: (id: string) => phaseStats(rm, id, EMPTY) };

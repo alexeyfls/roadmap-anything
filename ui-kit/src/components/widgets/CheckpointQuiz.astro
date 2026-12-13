@@ -10,11 +10,12 @@
  */
 import Icon from '../primitives/Icon.astro';
 import { scopeAttrs, type WidgetBase } from '../../lib/scope';
-import type { Recall } from '../../lib/roadmap';
+/** A question with an optional answer key (a roadmap's definitionOfDone has none; recall items have one). */
+type QuizItem = { q: string; a?: string };
 interface Props extends WidgetBase {
   phaseId: string;
   title: string;
-  questions: (string | Recall)[];
+  questions: (string | QuizItem)[];
   hint?: string;
   storageKey?: string;
   passText?: string;

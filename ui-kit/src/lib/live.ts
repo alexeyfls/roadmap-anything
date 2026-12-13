@@ -17,6 +17,7 @@ interface Data {
   week: Record<Day, { lane: string; h: number; label: string }[]>;
   hoursPerDay: Record<Day, number>; laneColor: Record<string, string>; when: Partial<Record<Day, string>>;
   writeUp?: string; quizzes: { id: string; n: number }[]; studyDays: Day[];
+  startDate: string; breaks: { from: string; to: string; label?: string }[];
 }
 
 const D: Data = JSON.parse(document.getElementById('lv-data')!.textContent!);
@@ -60,7 +61,15 @@ const totals = () => {
 };
 const weekly = DAYS.reduce((s, d) => s + (D.hoursPerDay[d] ?? 0), 0);
 const today = () => isoOf(new Date());
-const startDate = () => LS.getItem(`${K}:start`) || '';
+const startDate = () => LS.getItem(`${K}:start`) || D.startDate;
+/** The planned break that contains this day, if any. */
+const breakOn = (iso: string) => D.breaks.find((b) => b.from <= iso && iso <= b.to);
+/** Days of planned breaks from this day on: the end dates move by that much. */
+const breakDaysFrom = (iso: string) => D.breaks.reduce((n, b) => {
+  const a = b.from > iso ? b.from : iso;
+  return b.to < a ? n : n + Math.round((dateOf(b.to).getTime() - dateOf(a).getTime()) / 864e5) + 1;
+}, 0);
+const longDate = (iso: string) => dateOf(iso).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /* ---------- header ---------- */
 
@@ -153,6 +162,14 @@ function paintToday() {
   head.querySelector(':scope > .rm-badge')?.remove();
   if (total) head.insertAdjacentHTML('beforeend', `<span class="rm-badge" data-tone="accent">${glyph('clock')} ${fmtH(total)}</span>`);
   $$('.rm-today__list, :scope > .rm-muted, [data-rm-start], .rm-today__plan', card).forEach((e) => e.remove());
+  const br = breakOn(day), start = startDate();
+  if (br || (start && day < start)) {
+    head.querySelector(':scope > .rm-badge')?.remove();
+    const msg = br ? `${br.label ? esc(br.label) : 'A planned break'}: nothing is planned until ${longDate(br.to)}. The schedule already counts this time.`
+      : `Your plan starts on ${longDate(start)}. Nothing is planned before then.`;
+    card.insertAdjacentHTML('beforeend', `<p class="rm-muted">${msg}</p>`);
+    return;
+  }
   if (!ss.length) { card.insertAdjacentHTML('beforeend', '<p class="rm-muted">Rest day. Nothing is planned today.</p>'); return; }
   const plan = D.when[dowOf(day)];
   if (plan) head.insertAdjacentHTML('afterend', `<p class="rm-today__plan">${esc(plan)}</p>`);
@@ -196,11 +213,13 @@ function paintStreak() {
   if (!card) return;
   const a = activity(), day = today(), ti = DAYS.indexOf(dowOf(day)), monday = addDays(day, -ti);
   const onPlan = (ws: string) => DAYS.filter((d, i) => studyDays.includes(d) && (a[addDays(ws, i)] ?? 0) > 0).length >= studyDays.length - 1;
+  // A week whose study days all fall in a planned break neither counts nor breaks the run.
+  const offWeek = (ws: string) => DAYS.every((d, i) => !studyDays.includes(d) || !!breakOn(addDays(ws, i)));
   const any = Object.values(a).some((v) => v > 0);
   let current = 0;
-  if (any) for (let w = 1; w < 104; w++) { if (onPlan(addDays(monday, -7 * w))) current++; else break; }
+  if (any) for (let w = 1; w < 104; w++) { const ws = addDays(monday, -7 * w); if (offWeek(ws)) continue; if (onPlan(ws)) current++; else break; }
   let best = 0, run = 0;
-  if (any) for (let w = 104; w >= 1; w--) { run = onPlan(addDays(monday, -7 * w)) ? run + 1 : 0; best = Math.max(best, run); }
+  if (any) for (let w = 104; w >= 1; w--) { const ws = addDays(monday, -7 * w); if (offWeek(ws)) continue; run = onPlan(ws) ? run + 1 : 0; best = Math.max(best, run); }
   best = Math.max(best, current);
   const kept = DAYS.slice(0, ti + 1).filter((d, i) => studyDays.includes(d) && (a[addDays(monday, i)] ?? 0) > 0).length;
   const needed = Math.max(1, studyDays.length - 1), left = Math.max(0, needed - kept);
@@ -213,7 +232,7 @@ function paintStreak() {
     : left === 0 ? 'This week is on plan already.' : `${left} more session${left === 1 ? '' : 's'} keeps this week on plan.`;
   $$('.rm-streak__week li', card).forEach((li, i) => {
     const d = DAYS[i], iso = addDays(monday, i);
-    const s = i > ti ? 'future' : (a[iso] ?? 0) > 0 ? 'done' : i === ti ? 'today' : studyDays.includes(d) ? 'missed' : 'rest';
+    const s = i > ti ? 'future' : (a[iso] ?? 0) > 0 ? 'done' : i === ti ? 'today' : studyDays.includes(d) && !breakOn(iso) ? 'missed' : 'rest';
     li.dataset.s = s;
     li.querySelector('.rm-streak__dot')!.innerHTML = s === 'done' ? glyph('check') : '';
     li.querySelector('.rm-sr')!.textContent = s;
@@ -235,7 +254,8 @@ function paintWeekly() {
   const pace = Math.round((four / 4) * 10) / 10;
   const t = totals(), remaining = t.total - t.done;
   const month = (iso: string) => dateOf(iso).toLocaleDateString('en', { month: 'long', year: 'numeric' });
-  const plannedEnd = month(addDays(day, Math.round((remaining / Math.max(0.5, weekly)) * 7)));
+  const gaps = breakDaysFrom(day);
+  const plannedEnd = month(addDays(day, Math.round((remaining / Math.max(0.5, weekly)) * 7) + gaps));
   const behind = dn < weekly * 0.85, logged = Object.keys(a).length > 0;
   $('.rm-wkrev__head .rm-eyebrow', f)!.textContent = `Weekly review · week of ${dateOf(lastMon).toLocaleDateString('en', { day: 'numeric', month: 'long' })}`;
   $('.rm-wkrev__head .rm-muted', f)!.textContent = !logged ? 'No sessions logged yet. Log each one with the wrap-up, and this review fills in by itself.'
@@ -254,7 +274,7 @@ function paintWeekly() {
     const p = $$('p', fc)[1];
     if (!pace) { fc.removeAttribute('data-late'); p.innerHTML = `At ${fmtH(weekly)} a week the plan ends in <b>${plannedEnd}</b>. Log sessions to see the date your real pace points to.`; }
     else {
-      const atPace = month(addDays(day, Math.round((remaining / pace) * 7)));
+      const atPace = month(addDays(day, Math.round((remaining / pace) * 7) + gaps));
       fc.toggleAttribute('data-late', atPace !== plannedEnd);
       p.innerHTML = `At your pace of the last 4 weeks (${fmtH(pace)} a week) you finish in <b>${atPace}</b>.${atPace !== plannedEnd ? ` The plan says <b>${plannedEnd}</b>.` : ' That matches the plan.'}`;
     }
@@ -387,7 +407,7 @@ function dockReview() {
   const studiedThisWeek = Object.keys(a).some((d) => d >= monday && d < day && a[d] > 0);
   const last = Object.keys(a).filter((d) => d < day && a[d] > 0).sort().pop();
   const gap = last ? (dateOf(day).getTime() - dateOf(last).getTime()) / 864e5 : 0;
-  const due = !!begun && !doneThisWeek && (!studiedThisWeek || gap >= 3);
+  const due = !!begun && !breakOn(day) && !doneThisWeek && (!studiedThisWeek || gap >= 3);
   (due ? onToday : onPlan).prepend(form);
   $('#due-review')?.toggleAttribute('data-due', due);
   const moved = $('[data-lv-review-moved]');
@@ -421,7 +441,7 @@ window.addEventListener('popstate', route);
 const startIn = $<HTMLInputElement>('[data-lv-start]');
 if (startIn) {
   startIn.value = startDate();
-  startIn.max = today();
+  startIn.max = D.startDate > today() ? D.startDate : today();
   startIn.addEventListener('change', () => { if (startIn.value) LS.setItem(`${K}:start`, startIn.value); else LS.removeItem(`${K}:start`); paintTimeline(); });
 }
 const modeBtn = $<HTMLButtonElement>('[data-lv-mode]');

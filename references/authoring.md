@@ -1,11 +1,14 @@
 # Authoring the content
 
+The JSON must match `references/roadmap.schema.json` exactly (see SKILL.md, *Hard rule*). This page
+is about what to write in those fields, not which fields exist.
+
 The rules below follow the research in `references/learning-science.md`. When in doubt, the
 short version is: make people produce answers, space the reviews, keep goals near, and plan
 for the plan running late.
 
 The page looks good only with content written in the style of the example
-(`examples/japanese-n4.json`). Read 3–4 of its topics before you write.
+(`examples/japanese-n4/roadmap.json`). Read 3–4 of its topics before you write.
 
 ## Structure
 

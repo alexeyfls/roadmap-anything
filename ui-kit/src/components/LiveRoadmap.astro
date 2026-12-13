@@ -22,7 +22,7 @@ const logo = Astro.props.logo ?? P.rm.logo ?? P.rm.title.trim().charAt(0).toUppe
 const theme = P.rm.theme ?? { preset: 'precision', mode: 'dark' };
 const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as const;
 ---
-<Base title={P.rm.title} description={`${P.rm.title}: tracks, phases and topics with steps, a weekly plan and saved progress.`} theme={theme} persist={false}>
+<Base title={P.rm.title} description={`${P.rm.title}: tracks, phases and topics with steps, a weekly plan and saved progress.`} theme={theme} persist={false} lang={P.rm.language ?? 'en'}>
   <script is:inline define:vars={{ KEY: P.key, TOPICS: P.client.topics.map((t) => [t.id, t.s.length]) }}>
     // Runs before the widgets read localStorage: theme mode, the move from the old page's
     // storage, and a hook that announces every write so the page can repaint and sync.

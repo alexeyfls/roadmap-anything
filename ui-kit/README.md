@@ -6,9 +6,41 @@ An Astro styleguide with 23 themeable widgets for learning roadmaps. A skill use
 npm install
 npm run dev        # styleguide at /, example roadmap at /preview/, layout lab at /lab/layouts/, catalogue at /registry.json
 npm run build      # static site in dist/
-npm run check      # type check
+npm run check      # types, types vs the schema, python vs js checker
 npm run build:page -- <roadmap.json> <out.html>  # any roadmap as one self-contained page
 ```
+
+## Use it as a package
+
+The kit is also the `roadmap-ui-kit` package. An Astro project depends on it, so updating the package
+updates every roadmap page to the newest design and widgets, while the roadmaps stay the person's own.
+`../scripts/create_project.mjs` sets such a project up; by hand it is:
+
+```
+my-site/
+  astro.config.mjs        import roadmapKit from 'roadmap-ui-kit'
+                          export default defineConfig({ integrations: [roadmapKit()] })
+  roadmaps/
+    japanese-n4/roadmap.json   (+ brief.json, checked against it when present)
+    spanish-a2/roadmap.json
+  package.json            "build": "roadmap-kit check && astro build"
+```
+
+- One roadmap is served at `/`; several get an index at `/` and a page at `/<folder>/`. Folder names:
+  lowercase letters, digits and `-`. `roadmapKit({ dir: 'plans' })` reads another folder.
+- Every roadmap is checked against the schema (and its brief) when the site loads; a build stops on
+  any error, `astro dev` logs it and reloads when you fix the file. Phases without `months` get a
+  warning: run `build_roadmap.py --emit-json` to plan them.
+- `roadmap-kit check [dir]` runs the same check from the command line (the JavaScript port of
+  `../scripts/schema_check.py`; `npm run check` here proves both give the same errors).
+- Your own pages can use the parts directly: `roadmap-ui-kit/LiveRoadmap.astro`,
+  `roadmap-ui-kit/widgets/<Name>.astro`, `layout/*`, `primitives/*`, `lib/*`, `styles/*`,
+  `roadmap-ui-kit/registry`, and the schemas at `roadmap-ui-kit/schema/*.schema.json`. The loaded
+  roadmaps are in `virtual:roadmap-kit/roadmaps`.
+- Install and update from npm: `npm install roadmap-ui-kit astro`, later `npm update roadmap-ui-kit`
+  (within the same 0.x minor) or `npm install roadmap-ui-kit@latest`. To try kit changes before they
+  are published, `create_project.mjs <project> --kit local` puts a packed copy in `vendor/`.
+- `npm pack` copies the schemas from `../references/` into `schema/` first (`prepack`).
 
 ## Theme
 
@@ -116,6 +148,12 @@ Widgets talk to each other through DOM events:
 
 Progress is saved in localStorage under `<storageKey>:steps:<topic>`, `<storageKey>:dod:<phase>` (ratings per question; older boolean ticks read as "got"), `<storageKey>:review` (review schedule), `<storageKey>:review-extra`, `<storageKey>:log` (wrap-ups), `<storageKey>:activity` (hours per day), `<storageKey>:week-plan` and `<storageKey>:votes`. Pass the roadmap's `key` as `storageKey`.
 
+## Publishing
+
+Bump `version` (0.x: a new minor for changes that need a project to change, a patch otherwise), then
+`npm publish` here. `prepublishOnly` runs `npm run check` and `prepack` copies the schemas; the demo
+data and its mappers (`src/data/`, `src/lib/demo*.ts`) are not in the package. MIT licensed.
+
 ## Packaging note
 
-`ui-kit/` sits inside the skill folder. Leave out `ui-kit/node_modules`, `ui-kit/dist`, `ui-kit/.taste-skill` and `ui-kit/shots` when you zip the skill.
+`ui-kit/` sits inside the skill folder. Leave out `ui-kit/node_modules`, `ui-kit/dist`, `ui-kit/schema`, `ui-kit/shots` and `*.tgz` when you zip the skill.

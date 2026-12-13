@@ -1,11 +1,11 @@
 /**
- * Demo props built from a real roadmap file (examples/japanese-n4.json with computed months) and
+ * Demo props built from a real roadmap file (examples/japanese-n4/roadmap.json with computed months) and
  * a fixed progress state. This is also the reference for how a skill maps roadmap JSON to widgets.
  */
 import raw from '../data/japanese-n4.json';
 import {
   DAYS, overall, phaseStats, topicProgress, topicStatus, trackColor, goalReadiness, hoursOf, demoActivity,
-  type Roadmap, type Progress, type Day,
+  type Roadmap, type Progress, type Day, type Lane,
 } from './roadmap';
 
 export const rm = raw as unknown as Roadmap;
@@ -91,7 +91,7 @@ const laneColor: Record<string, string> = {
   fundamentals: 'var(--rm-track-fundamentals)',
   write: 'var(--rm-ink-3)',
 };
-const laneName = (l: string) => rm.schedule.laneNames?.[l] ?? ({ main: 'Grammar', second: 'Listening', write: 'Write-up' } as Record<string, string>)[l] ?? l;
+const laneName = (l: string) => rm.schedule.laneNames?.[l as Lane] ?? ({ main: 'Grammar', second: 'Listening', write: 'Write-up' } as Record<string, string>)[l] ?? l;
 
 export const week = Object.fromEntries(
   DAYS.map((d) => [d, (rm.schedule.week?.[d] ?? []).map((s) => ({ lane: s.lane, hours: s.hours, label: laneName(s.lane), color: laneColor[s.lane] }))]),

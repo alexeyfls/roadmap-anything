@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """roadmap-anything checker and planner: validates a roadmap JSON and plans its months.
 
+Validation has two stages. First the file must match references/roadmap.schema.json exactly
+(scripts/schema_check.py): no unknown fields, right types and values. Then the rules a schema
+cannot express: ids that refer to each other, prerequisite cycles, track-kind limits, one
+checkpoint per phase, and content warnings.
+
     python3 build_roadmap.py roadmap.json                       validate and print the plan
     python3 build_roadmap.py roadmap.json --emit-json out.json  also write the JSON with the
                                                                 computed months and week
+    python3 build_roadmap.py roadmap.json --brief brief.json    also check the brief, and that
+                                                                the roadmap agrees with it
 
 The page itself is rendered by the UI kit (ui-kit/, npm run build:page). The JSON format is
 described in references/schema.md. Exit code 1 means the file has errors; warnings never
@@ -14,6 +21,9 @@ from __future__ import annotations
 import argparse, json, math, re, sys
 from datetime import date, timedelta
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import schema_check  # noqa: E402
 
 
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -55,6 +65,10 @@ def r1(x: float) -> float:
 
 # ---------------------------------------------------------------- validation
 def validate(d: dict, rep: Report) -> None:
+    for e in schema_check.check(d):
+        rep.err(f"schema: {e}")
+    if rep.errors:
+        return  # the checks below assume the schema holds
     for k in ("title", "tracks", "phases", "topics"):
         if not d.get(k):
             rep.err(f"missing required field '{k}'")
@@ -221,9 +235,58 @@ def validate(d: dict, rep: Report) -> None:
     for day, v in (sch.get("when") or {}).items():
         if day not in DAYS or not isinstance(v, str):
             rep.err(f"schedule.when: '{day}' must be a day (mon..sun) with a text like \"19:30 at the desk\"")
+    for b in sch.get("breaks", []):
+        if b["to"] < b["from"]:
+            rep.err(f"schedule.breaks: '{b.get('label', b['from'])}' ends ({b['to']}) before it starts ({b['from']})")
+        elif sch.get("startDate") and b["to"] < sch["startDate"]:
+            rep.warn(f"schedule.breaks: '{b.get('label', b['from'])}' is over before the plan starts ({sch['startDate']})")
     for day, h in (sch.get("hoursPerDay") or {}).items():
         if day not in DAYS or not isinstance(h, (int, float)) or h < 0:
             rep.err(f"schedule.hoursPerDay: bad entry {day}={h!r}")
+
+
+# ---------------------------------------------------------------- brief
+def check_brief(b: dict, d: dict, rm: dict, rep: Report) -> None:
+    """The brief must match its schema, and the roadmap must agree with what the brief asked for."""
+    errs = schema_check.check(b, schema_check.load_schema("brief"))
+    for e in errs:
+        rep.err(f"brief schema: {e}")
+    if errs:
+        return
+    t, sch = b["time"], d["schedule"]
+    days = {k: float(v) for k, v in t["days"].items() if v > 0}
+    if abs(sum(days.values()) - t["hoursPerWeek"]) > 0.01:
+        rep.err(f"brief: time.days add up to {sum(days.values()):g} h, but time.hoursPerWeek is {t['hoursPerWeek']:g}")
+    planned = {k: float(v) for k, v in (sch.get("hoursPerDay") or {}).items() if v > 0} if sch.get("hoursPerDay") else \
+        {k: sum(s["hours"] for s in v) for k, v in (sch.get("week") or {}).items() if v}
+    if {k: round(v, 2) for k, v in planned.items()} != {k: round(v, 2) for k, v in days.items()}:
+        rep.err(f"roadmap schedule ({_days(planned)}) differs from brief time.days ({_days(days)})")
+    for key in ("when", "startDate", "breaks"):
+        if (t.get(key) or None) != (sch.get(key) or None):
+            rep.err(f"roadmap schedule.{key} differs from brief time.{key}")
+    if b.get("language", "en") != d.get("language", "en"):
+        rep.err(f"roadmap language '{d.get('language', 'en')}' differs from brief language '{b.get('language', 'en')}'")
+    if "theme" in b["output"] and b["output"]["theme"] != d.get("theme"):
+        rep.err("roadmap theme differs from brief output.theme")
+    kinds = {tr["kind"] for tr in d["tracks"]}
+    for k, on in (b.get("shape", {}).get("tracks") or {}).items():
+        if on != (k in kinds):
+            rep.err(f"brief shape.tracks.{k} is {str(on).lower()}, but the roadmap {'has no' if on else 'has a'} {k} track")
+    gtype = b["goal"]["type"]
+    if gtype == "career" and not d.get("goals"):
+        rep.warn("brief goal.type is career, but the roadmap has no goals (role cards)")
+    if gtype == "exam" and not d.get("milestones"):
+        rep.warn("brief goal.type is exam, but the roadmap has no milestone for the exam")
+    dl = b.get("deadline", "none")
+    if dl != "none" and t.get("startDate"):
+        core_end = max((p["m"][1] for p in rm["phases"] if not p.get("adv")), default=1)
+        end = date.fromisoformat(t["startDate"]) + timedelta(days=round(core_end * MONTH_DAYS))
+        if end.isoformat() > dl:
+            rep.warn(f"the core path ends about {end.isoformat()}, after the deadline {dl}: cut scope, add hours or move the date")
+
+
+def _days(h: dict) -> str:
+    return ", ".join(f"{k} {v:g}" for k, v in sorted(h.items(), key=lambda kv: DAYS.index(kv[0]))) or "none"
 
 
 # ---------------------------------------------------------------- weekly rhythm
@@ -284,7 +347,8 @@ def compile_rhythm(week: dict, lane_names: dict) -> tuple[dict, dict, float, flo
 
 
 # ---------------------------------------------------------------- planner (port of the page's simulate)
-def simulate(phases, nodes, rhythm, gated: bool):
+def simulate(phases, nodes, rhythm, gated: bool, start: date | None = None, breaks=()):
+    """Plan day by day. With a start date, days inside a break get no study time."""
     by_id = {n["id"]: n for n in nodes}
     order = [p for p in phases if not p.get("adv")]
     if gated:
@@ -325,11 +389,15 @@ def simulate(phases, nodes, rhythm, gated: bool):
 
     pS, pE = {}, {}
     left = sum(rem.values())
-    start = date(2027, 1, 4)  # any Monday; only the weekday pattern matters
+    start = start or date(2027, 1, 4)  # without a start date only the weekday pattern matters
+    off = [(date.fromisoformat(b["from"]), date.fromisoformat(b["to"])) for b in breaks]
     day = 0
     while day < 5000 and left > 1e-6:
         dt = start + timedelta(days=day)
         month = 1 + math.floor(day / MONTH_DAYS)
+        if any(a <= dt <= b for a, b in off):
+            day += 1
+            continue
         for role, kind0, h0, _ in rhythm[(dt.weekday() + 1) % 7]:
             if role == "write":
                 continue
@@ -362,17 +430,20 @@ def simulate(phases, nodes, rhythm, gated: bool):
 
 def assign_months(d, phases, nodes, rhythm, topic_hours, rep):
     given = {p["id"]: p.get("months") for p in d["phases"]}
+    sch = d["schedule"]
+    start = date.fromisoformat(sch["startDate"]) if sch.get("startDate") else None
+    breaks = sch.get("breaks", [])
     if all(given[p["id"]] for p in phases):
         for p in phases:
             p["m"] = list(given[p["id"]])
         return
-    pS, pE, end = simulate(phases, nodes, rhythm, gated=False)
+    pS, pE, end = simulate(phases, nodes, rhythm, gated=False, start=start, breaks=breaks)
     for p in phases:
         if not p.get("adv") and p["id"] in pS:
             p["m"] = [1 + math.floor(pS[p["id"]] / MONTH_DAYS), 1 + math.floor(pE.get(p["id"], end) / MONTH_DAYS)]
     for p in phases:  # second pass with the lane gating that the page itself uses
         p.setdefault("m", [1, 1])
-    pS, pE, end = simulate(phases, nodes, rhythm, gated=True)
+    pS, pE, end = simulate(phases, nodes, rhythm, gated=True, start=start, breaks=breaks)
     for p in phases:
         if given[p["id"]]:
             p["m"] = list(given[p["id"]])
@@ -524,6 +595,7 @@ def main(argv=None) -> int:
     ap.add_argument("roadmap", help="roadmap JSON file")
     ap.add_argument("--check", action="store_true", help="validate and print the plan (the default; kept for old commands)")
     ap.add_argument("--emit-json", help="write the normalized roadmap JSON, with computed months and week")
+    ap.add_argument("--brief", help="the brief.json this roadmap was made from: check it and that the roadmap agrees")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
 
@@ -535,6 +607,11 @@ def main(argv=None) -> int:
     rep = Report()
     validate(d, rep)
     rm = {} if rep.errors else compile_roadmap(d, rep)
+    if a.brief and not rep.errors:
+        try:
+            check_brief(json.loads(Path(a.brief).read_text(encoding="utf-8")), d, rm, rep)
+        except (OSError, json.JSONDecodeError) as e:
+            rep.err(f"cannot read brief {a.brief}: {e}")
     for w in rep.warnings:
         print(f"warning: {w}", file=sys.stderr)
     for e in rep.errors:

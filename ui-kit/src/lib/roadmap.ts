@@ -16,41 +16,65 @@ export type TopicKind = 'learn' | 'build' | 'study' | 'checkpoint';
 export type Tier = 'core' | 'advanced' | 'optional';
 export type Status = 'done' | 'doing' | 'todo' | 'locked';
 
+// The roadmap JSON. These types mirror ../../../references/roadmap.schema.json field for field;
+// scripts/check-schema.mjs (npm run check) fails when the two disagree.
 export interface Track { id: string; name: string; kind: TrackKind; short?: string; description?: string }
 export interface Phase {
   id: string; track: string; label: string; title: string; summary: string;
-  months?: [number, number]; advanced?: boolean; goals?: string[]; definitionOfDone?: string[];
+  months?: [number, number]; advanced?: boolean; goals?: string[]; definitionOfDone: string[];
 }
-export interface Resource { title: string; url: string; note?: string }
+export interface Resource { title: string; url?: string; note?: string }
 export interface Topic {
-  id: string; phase: string; kind?: TopicKind; title: string; hours?: number; tier?: Tier;
+  id: string; phase: string; kind: TopicKind; title: string; hours?: number; tier?: Tier;
   what?: string; why?: string; prerequisites?: string[]; steps?: string[]; outOfScope?: string;
-  doneWhen?: string; resources?: Resource[]; goals?: string[]; usedBy?: string[];
+  doneWhen: string; resources?: Resource[]; goals?: string[]; usedBy?: string[];
   /** 2-4 questions with short answers; they come back in the review queue once the topic is done. */
   recall?: Recall[];
 }
-export interface Recall { q: string; a?: string }
+export interface Recall { q: string; a: string }
+export interface GoalRequirement { label: string; topics: string[] }
+export type GoalTag = 'Bridge' | 'Primary' | 'Secondary' | 'Stretch' | 'Goal' | 'Option' | 'Longterm';
 export interface Goal {
-  id: string; title: string; subtitle?: string; tag?: string; why?: string; meta?: string; url?: string;
-  requirements?: { label: string; topics: string[] }[];
+  id: string; title: string; subtitle?: string; tag?: GoalTag; why: string; meta?: string; url?: string;
+  requirements?: GoalRequirement[];
 }
-export interface Session { lane: string; hours: number; label: string; prefer?: string; text?: string }
+export type Lane = 'main' | 'second' | 'fundamentals' | 'practice' | 'write';
+export interface Session { lane: Lane; hours: number; label: string; prefer?: 'learn' | 'build' | 'any'; text?: string }
+export interface Break { from: string; to: string; label?: string }
+export interface WriteUp { hours?: number; day?: Day; title: string; note?: string }
+export interface Schedule {
+  hoursPerDay?: Partial<Record<Day, number>>; week?: Partial<Record<Day, Session[]>>;
+  writeUp?: WriteUp; laneNames?: Partial<Record<Lane, string>>; note?: string; paceRates?: number[];
+  /** When and where each study day happens: an if-then plan ("After dinner, 19:30, at the desk"). */
+  when?: Partial<Record<Day, string>>;
+  /** The day the plan starts (YYYY-MM-DD); the page uses it until the person sets their own. */
+  startDate?: string;
+  /** Known gaps with no study; days inside them get no sessions. */
+  breaks?: Break[];
+}
+/** Answers from the intake. Not shown, except background in the header. */
+export interface Learner {
+  background?: string; outcome?: string; hoursPerWeek?: number; deadline?: string; horizon?: string;
+  learningStyle?: string; constraints?: string; notes?: string;
+}
+export interface Labels {
+  goals?: string; goal?: string; goalsAll?: string; kinds?: Partial<Record<TopicKind, string>>;
+  milestonesRow?: string; primaryPath?: string; dodBar?: string;
+}
+export interface Milestone { label: string; afterPhases: string[] }
+export interface About { summary?: string; glossaryTitle?: string; glossary?: [string, string][]; howTo?: string[] }
+export interface Notes { goals?: string; schedule?: string; footer?: string }
 export interface Roadmap {
-  schemaVersion: 1; title: string; key?: string;
-  schedule: {
-    hoursPerDay?: Partial<Record<Day, number>>; week?: Partial<Record<Day, Session[]>>;
-    writeUp?: { hours: number; day: Day; title: string; note?: string };
-    laneNames?: Record<string, string>; note?: string; paceRates?: number[];
-    /** When and where each study day happens: an if-then plan ("After dinner, 19:30, at the desk"). */
-    when?: Partial<Record<Day, string>>;
-  };
-  tracks: Track[]; phases: Phase[]; topics: Topic[]; goals?: Goal[]; primaryGoal?: string;
-  milestones?: { label: string; afterPhases: string[] }[];
-  about?: { summary?: string }; notes?: Record<string, string>;
-  /** Page look: a kit theme config (README, Theme). Default: precision, dark. */
-  theme?: ThemeScope;
+  $schema?: string; schemaVersion: 1; title: string; key?: string;
   /** One or two characters for the page bar. Default: the first letter of the title. */
   logo?: string;
+  /** Language of the content, a BCP 47 tag. Default 'en'. */
+  language?: string;
+  /** Page look: a kit theme config (README, Theme). Default: precision, dark. */
+  theme?: ThemeScope;
+  learner?: Learner; schedule: Schedule; labels?: Labels;
+  tracks: Track[]; phases: Phase[]; topics: Topic[]; goals?: Goal[]; primaryGoal?: string;
+  milestones?: Milestone[]; about?: About; notes?: Notes;
 }
 
 /** Progress state, as the page stores it: ticked steps per topic. */
@@ -102,7 +126,9 @@ export function overall(rm: Roadmap, p: Progress) {
   const core = rm.topics.filter((t) => isCore(t, rm));
   const total = core.reduce((s, t) => s + hoursOf(t), 0);
   const done = core.reduce((s, t) => s + hoursOf(t) * topicProgress(t, p), 0);
-  const weekly = Object.values(rm.schedule.hoursPerDay ?? {}).reduce((s, h) => s + (h ?? 0), 0);
+  const weekly = rm.schedule.hoursPerDay
+    ? Object.values(rm.schedule.hoursPerDay).reduce((s, h) => s + (h ?? 0), 0)
+    : Object.values(rm.schedule.week ?? {}).reduce((s, day) => s + (day ?? []).reduce((a, x) => a + x.hours, 0), 0);
   const months = Math.max(0, ...rm.phases.map((ph) => ph.months?.[1] ?? 0));
   return {
     total, done, pct: total ? Math.round((done / total) * 100) : 0,

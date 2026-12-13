@@ -1,33 +1,42 @@
 # roadmap-anything
 
-A Claude skill that builds a personal learning roadmap for any topic as one interactive page: a Today view with the next step of each session, every track as a lane of phases, a topic drawer with steps and resources, a weekly plan from the person's own hours, goals with readiness, checkpoints, and saved progress.
+A Claude skill that builds a personal learning roadmap for any topic: a Today view with the next step of each session, every track as a lane of phases, a topic drawer with steps and resources, a day-by-day plan from the person's own hours and breaks, goals with readiness, checkpoints, and saved progress. It can deliver the roadmap as one HTML page, as a Claude artifact with synced progress, or as an Astro project that depends on the UI kit as a package.
 
 ## How it works
 
-1. Claude asks the intake questions in `references/intake.md` (outcome, starting point, hours per week and days, deadline, then a few optional ones).
+1. Claude asks four short rounds of questions (`references/intake.md`): goal, time, shape, output. The answers go into `brief.json`, which must match `references/brief.schema.json`.
 2. Claude drafts an outline (tracks and phases) and gets a yes.
-3. Claude writes one roadmap JSON file following `references/schema.md` and `references/authoring.md`.
-4. `scripts/build_roadmap.py` checks it and pins the months (`--emit-json`); `ui-kit` (`npm run build:page`) renders it as a single self-contained HTML page. Every roadmap uses the same page.
-5. Claude publishes the page as a private artifact with a small database for progress.
+3. Claude writes `roadmap.json`, which must match `references/roadmap.schema.json` (explained in `references/schema.md`; content rules in `references/authoring.md`).
+4. `scripts/build_roadmap.py --brief` checks both files and that they agree, then plans the months from the start date, skipping breaks (`--emit-json`).
+5. Claude delivers it as the brief asks: a page (`npm run build:page` in `ui-kit/`), an artifact (that page, published), or an Astro project (`scripts/create_project.mjs`).
+
+Every output uses the same UI kit, so every roadmap looks and works alike. `SKILL.md` lists everything a person can ask for later (rebalance time, add a break, change the theme or language, move to an Astro project, update the kit).
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `SKILL.md` | The skill: workflow, public API, publishing steps |
-| `references/` | Intake questions, JSON schema, writing guide |
-| `scripts/build_roadmap.py` | Validator and month planner (Python 3, no dependencies) |
-| `examples/` | Japanese N4: a complete example roadmap JSON |
-| `ui-kit/` | Astro styleguide: 23 themeable roadmap widgets, each tagged core, support or situational, 4 presets, `registry.json`. Renders every roadmap page (`src/components/LiveRoadmap.astro`, `npm run build:page`). See `ui-kit/README.md` |
+| `SKILL.md` | The skill: the hard rule, workflow, public API, publishing steps |
+| `references/brief.schema.json` | The strict JSON Schema for the intake answers |
+| `references/roadmap.schema.json` | The strict JSON Schema for a roadmap: the contract every roadmap must match |
+| `references/` | Also: intake questions, the schema explained, writing guide, learning science |
+| `scripts/schema_check.py` | Checks a file against either schema (Python 3, no dependencies) |
+| `scripts/build_roadmap.py` | Checker (schema, cross-references, brief agreement) and month planner |
+| `scripts/create_project.mjs` | Creates or updates an Astro project for one or more roadmaps, with the kit as a dependency and hosting files |
+| `examples/japanese-n4/` | A complete example: `brief.json` and the `roadmap.json` made from it |
+| `ui-kit/` | The UI kit: 23 themeable widgets, 4 presets, the roadmap page (`src/components/LiveRoadmap.astro`). Also the `roadmap-ui-kit` package: an Astro integration (`integration/`, `routes/`) and the `roadmap-kit check` CLI (`bin/`). See `ui-kit/README.md` |
 | `build/`, `roadmaps/` | Built pages and personal roadmaps (not in git) |
-| `references/learning-science.md` | The research behind the content rules and the widgets: recall, spacing, if-then plans, progress records, forgiving streaks |
 
 ## Commands
 
 ```
-python3 scripts/build_roadmap.py my/roadmap.json --emit-json my/roadmap.json   # check, pin months
-cd ui-kit && npm install                                                       # once
-npm run build:page -- $PWD/../my/roadmap.json $PWD/../my/roadmap.html           # the page
+python3 scripts/schema_check.py my/brief.json --schema brief                       # check a brief
+python3 scripts/build_roadmap.py my/roadmap.json --brief my/brief.json \
+        --emit-json my/roadmap.json                                                 # check both, plan months
+cd ui-kit && npm install                                                            # once
+npm run check                                                                       # types, types vs schema, python vs js checker
+npm run build:page -- $PWD/../my/roadmap.json $PWD/../my/roadmap.html               # one page
+node scripts/create_project.mjs ~/my-site --roadmap $PWD/my --hosting github-pages # an Astro project
 ```
 
 ## Install

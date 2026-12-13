@@ -1,11 +1,14 @@
 {
+  "$schema": "../../references/roadmap.schema.json",
   "schemaVersion": 1,
   "title": "Japanese to JLPT N4",
   "key": "jpN4Roadmap",
   "learner": {
     "background": "Complete beginner. Knows no kana. Likes short daily drills and one longer weekend block.",
+    "outcome": "Pass the JLPT N4 in December",
     "hoursPerWeek": 7,
-    "deadline": "JLPT N4, about 12 months from the start"
+    "deadline": "JLPT N4, about 12 months from the start",
+    "learningStyle": "Short daily drills and one longer weekend block"
   },
   "schedule": {
     "hoursPerDay": {
