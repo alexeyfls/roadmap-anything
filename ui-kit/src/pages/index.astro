@@ -85,7 +85,7 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
       <a href="./" aria-current="page">
         Styleguide
       </a>
-      <a href="preview/">Example roadmap</a>
+      <a href="roadmap/">Example roadmap</a>
       <a href="registry.json">registry.json</a>
     </nav>
   </header>
@@ -282,12 +282,15 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
           <code class="rm-mono">references/learning-science.md</code>.
         </p>
         <ol class="sg-recipe">
-          {pageRecipe.map((r) => (
+          {pageRecipe.map((v) => (
             <li>
-              <b>{r.section}</b>
-              <span class="rm-muted">{r.note}</span>
+              <b>{v.label}</b>
+              <span class="rm-muted">
+                {v.note}
+                {v.when && ` ${v.when}`}
+              </span>
               <span class="sg-recipe__w">
-                {r.widgets.map((id) => (
+                {[...new Set(v.sections.flatMap((s) => s.widgets))].map((id) => (
                   <a class="rm-badge" data-variant="outline" href={`#${id}`}>
                     {W[id].name}
                   </a>

@@ -1,18 +1,27 @@
 ---
 /**
- * A live roadmap page built from the kit: RoadmapLayout sections in the order of pageRecipe, the
+ * A live roadmap page built from the kit: the tabbed views of pageRecipe (src/registry.ts), the
  * roadmap as PathMap layout="lanes" (as in /lab/graph/), and the client layer
- * (src/lib/live.ts) that repaints everything from the progress saved in the browser.
+ * (src/lib/live/) that repaints everything from the progress saved in the browser.
  * src/pages/roadmap/ renders it for the roadmap file that scripts/build-page.mjs points at.
  */
 import Base from '../layouts/Base.astro';
 import RoadmapLayout from './layout/RoadmapLayout.astro';
+import RoadmapHeader from './widgets/RoadmapHeader.astro';
+import TodayPanel from './widgets/TodayPanel.astro';
+import StreakCard from './widgets/StreakCard.astro';
+import SessionWrap from './widgets/SessionWrap.astro';
+import WeekRhythm from './widgets/WeekRhythm.astro';
+import Timeline from './widgets/Timeline.astro';
+import ActivityHeatmap from './widgets/ActivityHeatmap.astro';
+import GoalCard from './widgets/GoalCard.astro';
 import PathMap from './widgets/PathMap.astro';
 import TrackSwitcher from './widgets/TrackSwitcher.astro';
 import WeeklyReview from './widgets/WeeklyReview.astro';
 import TopicDrawer from './widgets/TopicDrawer.astro';
-import CheckpointQuiz from './widgets/CheckpointQuiz.astro';
-import Icon from './primitives/Icon.astro';
+import LiveBoot from './live/LiveBoot.astro';
+import LiveTopBar from './live/LiveTopBar.astro';
+import CheckpointSheet from './live/CheckpointSheet.astro';
 import { livePage } from '../lib/livePage';
 import type { Roadmap } from '../lib/roadmap';
 
@@ -23,7 +32,17 @@ interface Props {
 const P = livePage(Astro.props.roadmap);
 const logo = Astro.props.logo ?? P.rm.logo ?? P.rm.title.trim().charAt(0).toUpperCase();
 const theme = P.rm.theme ?? { preset: 'precision', mode: 'dark' };
-const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as const;
+/** Only the widgets this page renders through RoadmapLayout, so no other widget's CSS ships. */
+const widgets = {
+  'roadmap-header': RoadmapHeader,
+  'today-panel': TodayPanel,
+  'streak-card': StreakCard,
+  'session-wrap': SessionWrap,
+  'week-rhythm': WeekRhythm,
+  timeline: Timeline,
+  'activity-heatmap': ActivityHeatmap,
+  'goal-card': GoalCard,
+};
 ---
 
 <Base
@@ -33,79 +52,9 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
   persist={false}
   lang={P.rm.language ?? 'en'}
 >
-  <script is:inline define:vars={{ KEY: P.key, TOPICS: P.client.topics.map((t) => [t.id, t.steps.length]) }}>
-    // Runs before the widgets read localStorage: theme mode, the move from the old page's
-    // storage, and a hook that announces every write so the page can repaint and sync.
-    (() => {
-      const root = document.documentElement,
-        LS = localStorage;
-      try {
-        const m =
-          LS.getItem(KEY + ':mode') ||
-          (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        root.dataset.rmMode = m;
-      } catch {
-        /* storage blocked: the page's default mode stays */
-      }
-      try {
-        const old = JSON.parse(LS.getItem(KEY + '.v1') || 'null');
-        if (old && !LS.getItem(KEY + ':migrated')) {
-          TOPICS.forEach(([id, n]) => {
-            const all = old[id] === 'done' || old[id] === 'skip';
-            const arr = Array.from({ length: n }, (_, i) => all || !!old[`s:${id}:${i}`]);
-            if (arr.some(Boolean) && !LS.getItem(`${KEY}:steps:${id}`))
-              LS.setItem(`${KEY}:steps:${id}`, JSON.stringify(arr));
-          });
-          const act = JSON.parse(LS.getItem(KEY + '.activity') || '{}'),
-            out = JSON.parse(LS.getItem(KEY + ':activity') || '{}');
-          for (const [d, e] of Object.entries(act)) if (out[d] === undefined && e && e.h) out[d] = e.h;
-          LS.setItem(KEY + ':activity', JSON.stringify(out));
-          const start = LS.getItem(KEY + '.start');
-          if (start && !LS.getItem(KEY + ':start')) LS.setItem(KEY + ':start', start);
-          LS.setItem(KEY + ':migrated', new Date().toISOString());
-        }
-      } catch {
-        /* nothing to move, or storage blocked */
-      }
-      const set = Storage.prototype.setItem;
-      Storage.prototype.setItem = function (k, v) {
-        set.call(this, k, v);
-        if (this === LS && String(k).startsWith(KEY + ':') && !String(k).endsWith(':mode')) {
-          set.call(this, KEY + ':updated', new Date().toISOString());
-          document.dispatchEvent(new CustomEvent('rm:store', { detail: { key: k } }));
-        }
-      };
-    })();
-  </script>
+  <LiveBoot storageKey={P.key} topics={P.client.topics.map((t) => [t.id, t.steps.length])} />
 
-  <header class="lv-bar">
-    <div class="lv-bar__in">
-      <span class="lv-brand">
-        <span class="lv-logo" aria-hidden="true">
-          {logo}
-        </span>
-        <b>{P.rm.title}</b>
-      </span>
-      <div class="lv-bar__r">
-        <span class="lv-save rm-muted" data-lv-save role="status">
-          Saved in this browser
-        </span>
-        <label class="lv-start">
-          <span>Started on</span>
-          <input type="date" data-lv-start />
-        </label>
-        <button
-          type="button"
-          class="rm-btn"
-          data-variant="ghost"
-          data-lv-mode
-          aria-label="Switch light or dark"
-        >
-          Light
-        </button>
-      </div>
-    </div>
-  </header>
+  <LiveTopBar title={P.rm.title} logo={logo} />
 
   <main>
     <TrackSwitcher
@@ -119,7 +68,7 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
     >
       {P.views.map((v) => (
         <div data-rm-panel={v.id}>
-          <RoadmapLayout header={v.header} sections={v.sections}>
+          <RoadmapLayout widgets={widgets} header={v.header} sections={v.sections}>
             {v.id === 'today' && <div slot="review-today" data-lv-dock="today"></div>}
             {v.id === 'today' && (
               <div slot="check-today" class="rm-card lv-due" data-lv-check-card>
@@ -169,47 +118,11 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
   </main>
 
   <TopicDrawer {...P.drawer} />
-  <dialog
-    class="rm-drawer lv-quizzes"
-    data-lv-quizzes
-    aria-label="Phase checkpoint"
-    style="
+  <CheckpointSheet phases={P.quizPhases} storageKey={P.key} />
 
---_w:600px"
-  >
-    <div class="rm-drawer__sheet">
-      <button
-        type="button"
-        class="rm-btn rm-drawer__close"
-        data-variant="ghost"
-        aria-label="Close"
-        data-rm-close
-      >
-        <Icon name="x" size={18} />
-      </button>
-      {P.quizPhases.map((p) => (
-        <div data-lv-quiz={p.id} hidden>
-          <CheckpointQuiz
-            phaseId={p.id}
-            title={`${p.id}: ${p.title}`}
-            questions={p.definitionOfDone!}
-            storageKey={P.key}
-          />
-        </div>
-      ))}
-    </div>
-  </dialog>
-
-  <template id="lv-glyphs">
-    {glyphs.map((g) => (
-      <span data-g={g}>
-        <Icon name={g} size={12} stroke={2.5} />
-      </span>
-    ))}
-  </template>
   <script type="application/json" id="lv-data" set:html={JSON.stringify(P.client)} />
   <script>
-    import '../lib/live';
+    import '../lib/live/index';
   </script>
 </Base>
 
@@ -219,89 +132,6 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
     --lv-bar: 52px;
 
     scroll-padding-top: calc(var(--lv-bar) + 56px);
-  }
-
-  .lv-bar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    height: var(--lv-bar);
-    background: var(--rm-bg);
-    border-bottom: 1px solid var(--rm-line);
-  }
-
-  .lv-bar__in {
-    height: 100%;
-    max-width: var(--rm-page-max, 1200px);
-    margin: 0 auto;
-    padding: 0 clamp(16px, 4vw, 32px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--rm-space-4);
-  }
-
-  .lv-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    font-size: var(--rm-text-sm);
-  }
-
-  .lv-brand b {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .lv-logo {
-    flex: none;
-    width: 26px;
-    height: 26px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--rm-radius-sm);
-    background: var(--rm-accent);
-    color: var(--rm-accent-on, #fff);
-    font-family: var(--rm-font-mono);
-    font-weight: 700;
-    font-size: 13px;
-  }
-
-  .lv-bar__r {
-    display: flex;
-    align-items: center;
-    gap: var(--rm-space-3);
-    flex: none;
-  }
-
-  .lv-save {
-    font-size: var(--rm-text-xs);
-  }
-
-  .lv-save[data-mode='error'] {
-    color: var(--rm-warn);
-  }
-
-  .lv-start {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--rm-text-xs);
-    color: var(--rm-ink-3);
-  }
-
-  .lv-start input {
-    font: inherit;
-    font-size: var(--rm-text-sm);
-    color: var(--rm-ink);
-    background: var(--rm-surface);
-    border: 1px solid var(--rm-line-2);
-    border-radius: var(--rm-radius-sm);
-    min-height: 36px;
-    padding: 0 8px;
-    color-scheme: light dark;
   }
 
   .lv-views {
@@ -415,18 +245,5 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
     margin: 0 auto;
     padding: 0 clamp(16px, 4vw, 32px) 64px;
     font-size: var(--rm-text-sm);
-  }
-
-  @media (width <= 760px) {
-    .lv-start span,
-    .lv-save {
-      display: none;
-    }
-  }
-
-  @media (width <= 420px) {
-    .lv-brand b {
-      display: none;
-    }
   }
 </style>

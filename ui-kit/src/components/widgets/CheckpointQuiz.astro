@@ -125,8 +125,9 @@ const rates = [
 </section>
 <script>
   import { load, save } from '../../lib/store';
+  import { onMount } from '../../lib/events';
   type Rate = 'got' | 'shaky' | 'missed' | null;
-  document.querySelectorAll<HTMLElement>('[data-rm-quiz]').forEach((root) => {
+  onMount('[data-rm-quiz]', (root) => {
     const phase = root.dataset.rmQuiz!;
     const key = `${root.dataset.key}:dod:${phase}`;
     const items = [...root.querySelectorAll<HTMLElement>('.rm-quiz__item')];

@@ -1,28 +1,11 @@
 /**
- * Demo props for every widget, as layout items, plus the example page's sections.
- * The preview page and the layout lab both build from these, so any selection can be tried.
+ * Demo props for every widget, as layout items. The layout lab builds random selections from
+ * these, so any combination can be tried.
  */
 import * as D from './demo';
 import type { Item } from './layout';
-import type { Section } from '../components/layout/RoadmapLayout.astro';
 
-const current = D.phaseCards.find((p) => p.pct > 0 && p.pct < 100) ?? D.phaseCards[0];
 const g1Topics = D.rm.topics.filter((t) => t.phase === 'G1');
-
-export const header: Item = {
-  widget: 'roadmap-header',
-  props: {
-    eyebrow: 'Learning roadmap',
-    title: D.rm.title,
-    lead: `Now: ${current.label}, ${current.title} (${current.pct} % done). Three tracks, 7 hours a week, to the December exam.`,
-    pct: D.stats.pct,
-    stats: D.headerStats,
-    actions: [
-      { label: 'Continue today', href: '#today', primary: true },
-      { label: 'Plan the week', href: '#week' },
-    ],
-  },
-};
 
 /** One demo item per widget id (collections carry `items`). */
 export const demo: Record<string, Item> = {
@@ -178,20 +161,3 @@ export const drawer: Item = {
   widget: 'topic-drawer',
   props: { topics: D.drawerTopics, storageKey: D.rm.key },
 };
-
-/** The example page, in the order of pageRecipe. */
-export const sections: Section[] = [
-  {
-    id: 'today',
-    title: 'Today',
-    items: [demo['today-panel'], demo['review-queue'], demo['streak-card'], demo['session-wrap']],
-  },
-  { id: 'week', title: 'This week', items: [demo['weekly-review'], demo['week-rhythm']] },
-  { id: 'tracks', title: 'Tracks', items: [{ widget: 'track-switcher', slot: 'tracks' }] },
-  { id: 'check', title: 'Checkpoint', items: [demo['checkpoint-quiz']] },
-  {
-    id: 'schedule',
-    title: 'Schedule and goals',
-    items: [demo.timeline, demo['goal-card'], demo['activity-heatmap']],
-  },
-];

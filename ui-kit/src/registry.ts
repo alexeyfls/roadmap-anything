@@ -584,30 +584,83 @@ export const presets = [
   },
 ] as const;
 
+export interface RecipeSection {
+  /** The section's element id; never equal to a view id, so a #view link never scrolls. */
+  id: string;
+  title: string;
+  lead?: string;
+  widgets: readonly string[];
+  /** When the section shows; leave out for always. */
+  when?: string;
+}
+export interface RecipeView {
+  id: string;
+  label: string;
+  note: string;
+  when?: string;
+  sections: readonly RecipeSection[];
+}
+
 /**
- * The default page, in order. The study loop comes first; orientation second.
- * A skill starts from this and drops sections the roadmap has no data for.
+ * The default page: four tabbed views, ordered by how often they are opened. The study loop
+ * (Today) comes first, the far view (Plan, Goals) behind it (references/learning-science.md).
+ * LiveRoadmap is built from this; the topic drawer and the checkpoint sheet sit over every view.
  */
-export const pageRecipe = [
+export const pageRecipe: readonly RecipeView[] = [
   {
-    section: 'Today',
-    widgets: ['today-panel', 'review-queue', 'session-wrap', 'streak-card'],
-    note: 'The daily loop: reviews, one step per session, wrap up.',
+    id: 'today',
+    label: 'Today',
+    note: 'The daily loop: one step per session, then wrap up from memory.',
+    sections: [
+      {
+        id: 'due-review',
+        title: 'Start the week',
+        lead: 'Five minutes before the first session: how last week went, and the plan for this one.',
+        widgets: ['weekly-review'],
+        when: 'On the first study day of a week, or after a gap of three days or more.',
+      },
+      { id: 'sessions', title: 'Today', widgets: ['today-panel', 'streak-card', 'session-wrap'] },
+      {
+        id: 'due-check',
+        title: 'Checkpoint',
+        lead: 'Every topic of this phase is done. Answer its questions from memory before the next phase.',
+        widgets: ['checkpoint-quiz'],
+        when: 'When every topic of a phase is done and its checkpoint is not passed.',
+      },
+    ],
   },
   {
-    section: 'This week',
-    widgets: ['weekly-review', 'week-rhythm'],
-    note: 'Show the weekly review on the first study day of the week, or after a gap.',
-  },
-  {
-    section: 'Map',
-    widgets: ['track-switcher', 'phase-card', 'path-map', 'topic-drawer'],
+    id: 'map',
+    label: 'Roadmap',
     note: 'Where you are and what is open next.',
+    sections: [
+      {
+        id: 'lanes',
+        title: 'Roadmap',
+        lead: 'Every track as a lane, every phase as a card. Hover a phase to see what it waits on; open a topic for its steps, or a phase’s checkpoint.',
+        widgets: ['path-map'],
+      },
+    ],
   },
-  { section: 'Check', widgets: ['checkpoint-quiz'], note: 'At the end of each phase.' },
   {
-    section: 'Schedule and goals',
-    widgets: ['timeline', 'goal-card', 'activity-heatmap'],
-    note: 'The far view. Keep it below the loop.',
+    id: 'plan',
+    label: 'Plan',
+    note: 'The week and the far view.',
+    sections: [
+      { id: 'plan-week', title: 'This week', widgets: ['weekly-review', 'week-rhythm'] },
+      {
+        id: 'plan-schedule',
+        title: 'Schedule',
+        lead: 'Bars fill as you finish topics. Set “Started on” at the top to see real months and the today line.',
+        widgets: ['timeline', 'activity-heatmap'],
+      },
+    ],
   },
-] as const;
+  {
+    id: 'goals',
+    label: 'Goals',
+    note: 'Readiness for each goal.',
+    when: 'When the roadmap has goals.',
+    sections: [{ id: 'goal-cards', title: 'Goals', widgets: ['goal-card'] }],
+  },
+];

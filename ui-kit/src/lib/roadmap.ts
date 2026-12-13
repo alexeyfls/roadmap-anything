@@ -16,6 +16,15 @@ export const DAY_LABEL: Record<Day, string> = {
   sat: 'Sat',
   sun: 'Sun',
 };
+export const DAY_NAME: Record<Day, string> = {
+  mon: 'Monday',
+  tue: 'Tuesday',
+  wed: 'Wednesday',
+  thu: 'Thursday',
+  fri: 'Friday',
+  sat: 'Saturday',
+  sun: 'Sunday',
+};
 
 export type TrackKind = 'foundation' | 'main' | 'fundamentals' | 'practice';
 export type TopicKind = 'learn' | 'build' | 'study' | 'checkpoint';

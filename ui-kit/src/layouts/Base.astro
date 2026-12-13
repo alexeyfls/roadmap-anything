@@ -6,6 +6,7 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/layout.css';
 import { scopeAttrs, type ThemeScope } from '../lib/scope';
+import { SPRITE_LOCAL, iconSprite } from '../lib/icons';
 interface Props {
   title: string;
   description: string;
@@ -20,6 +21,8 @@ const {
   persist = true,
   lang = 'en',
 } = Astro.props;
+// Icons on this page reference the sprite below instead of repeating their paths.
+(Astro.locals as Record<string, unknown>)[SPRITE_LOCAL] = true;
 ---
 
 <!doctype html>
@@ -54,6 +57,7 @@ const {
   </head>
   <body>
     <slot />
+    <svg class="rm-sprite" aria-hidden="true" set:html={iconSprite()} />
   </body>
 </html>
 <style is:global>

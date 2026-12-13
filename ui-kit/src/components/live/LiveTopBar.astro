@@ -1,0 +1,137 @@
+---
+/**
+ * The live page's top bar: logo and title, the sync status (live/sync.ts writes it), the
+ * "Started on" date and the light/dark switch (live/topbar.ts wires both).
+ */
+interface Props {
+  title: string;
+  logo: string;
+}
+const { title, logo } = Astro.props;
+---
+
+<header class="lv-bar">
+  <div class="lv-bar__in">
+    <span class="lv-brand">
+      <span class="lv-logo" aria-hidden="true">
+        {logo}
+      </span>
+      <b>{title}</b>
+    </span>
+    <div class="lv-bar__r">
+      <span class="lv-save rm-muted" data-lv-save role="status">
+        Saved in this browser
+      </span>
+      <label class="lv-start">
+        <span>Started on</span>
+        <input type="date" data-lv-start />
+      </label>
+      <button
+        type="button"
+        class="rm-btn"
+        data-variant="ghost"
+        data-lv-mode
+        aria-label="Switch light or dark"
+      >
+        Light
+      </button>
+    </div>
+  </div>
+</header>
+<style is:global>
+  .lv-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: var(--lv-bar);
+    background: var(--rm-bg);
+    border-bottom: 1px solid var(--rm-line);
+  }
+
+  .lv-bar__in {
+    height: 100%;
+    max-width: var(--rm-page-max, 1200px);
+    margin: 0 auto;
+    padding: 0 clamp(16px, 4vw, 32px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rm-space-4);
+  }
+
+  .lv-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: var(--rm-text-sm);
+  }
+
+  .lv-brand b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lv-logo {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--rm-radius-sm);
+    background: var(--rm-accent);
+    color: var(--rm-accent-on, #fff);
+    font-family: var(--rm-font-mono);
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .lv-bar__r {
+    display: flex;
+    align-items: center;
+    gap: var(--rm-space-3);
+    flex: none;
+  }
+
+  .lv-save {
+    font-size: var(--rm-text-xs);
+  }
+
+  .lv-save[data-mode='error'] {
+    color: var(--rm-warn);
+  }
+
+  .lv-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--rm-text-xs);
+    color: var(--rm-ink-3);
+  }
+
+  .lv-start input {
+    font: inherit;
+    font-size: var(--rm-text-sm);
+    color: var(--rm-ink);
+    background: var(--rm-surface);
+    border: 1px solid var(--rm-line-2);
+    border-radius: var(--rm-radius-sm);
+    min-height: 36px;
+    padding: 0 8px;
+    color-scheme: light dark;
+  }
+
+  @media (width <= 760px) {
+    .lv-start span,
+    .lv-save {
+      display: none;
+    }
+  }
+
+  @media (width <= 420px) {
+    .lv-brand b {
+      display: none;
+    }
+  }
+</style>

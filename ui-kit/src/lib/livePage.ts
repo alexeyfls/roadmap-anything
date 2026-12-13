@@ -5,6 +5,7 @@
  */
 import {
   DAYS,
+  DAY_NAME,
   hoursOf,
   isCore,
   overall,
@@ -19,6 +20,7 @@ import {
   type Topic,
 } from './roadmap';
 import { today } from './dates';
+import { pageRecipe } from '../registry';
 import type { Item } from './layout';
 import type { Section } from '../components/layout/RoadmapLayout.astro';
 
@@ -114,6 +116,9 @@ export function livePage(raw: Roadmap) {
   const firstTopic = rm.topics.find((t) => t.kind !== 'checkpoint')!;
   const studyDays = DAYS.filter((d) => (hoursPerDay[d] ?? 0) > 0);
   const quizPhases = rm.phases.filter((p) => p.definitionOfDone?.length);
+  const writeUp = rm.schedule.writeUp;
+  /** The write-up's day: its own, or the day of the week that has the write lane. */
+  const writeDay = writeUp?.day ?? DAYS.find((d) => week[d]?.some((s) => s.lane === 'write'));
 
   const timeline = {
     months: stats.months,
@@ -161,129 +166,77 @@ export function livePage(raw: Roadmap) {
   };
 
   /**
-   * Four views, by how often they are opened (references/learning-science.md: the loop first, the
-   * far view behind it). Section ids never equal a view id, so a #view link never scrolls.
-   * Two Today sections show only when due (live.ts sets data-due): the weekly review, which is
-   * moved here from Plan on the first study day of a week, and the phase checkpoint.
+   * What fills each section of pageRecipe. Slot items are composite content LiveRoadmap renders
+   * itself (a docked weekly review, the due checkpoint card, the lane map).
    */
-  const views: { id: string; label: string; header?: Item; sections: Section[] }[] = [
-    {
-      id: 'today',
-      label: 'Today',
-      header,
-      sections: [
-        {
-          id: 'due-review',
-          title: 'Start the week',
-          lead: 'Five minutes before the first session: how last week went, and the plan for this one.',
-          items: [{ widget: 'weekly-review', slot: 'review-today', sizes: ['full'] }],
+  const items: Record<string, Item[]> = {
+    'due-review': [{ widget: 'weekly-review', slot: 'review-today', sizes: ['full'] }],
+    sessions: [
+      {
+        widget: 'today-panel',
+        props: { dateLabel: 'Today', sessions: [], restMessage: 'Loading today’s sessions…' },
+      },
+      {
+        widget: 'streak-card',
+        props: {
+          current: 0,
+          best: 0,
+          week: DAYS.map(() => 'future'),
+          thisWeek: { kept: 0, needed: Math.max(1, studyDays.length - 1) },
         },
-        {
-          id: 'sessions',
-          title: 'Today',
-          items: [
-            {
-              widget: 'today-panel',
-              props: { dateLabel: 'Today', sessions: [], restMessage: 'Loading today’s sessions…' },
-            },
-            {
-              widget: 'streak-card',
-              props: {
-                current: 0,
-                best: 0,
-                week: DAYS.map(() => 'future'),
-                thisWeek: { kept: 0, needed: Math.max(1, studyDays.length - 1) },
-              },
-            },
-            {
-              widget: 'session-wrap',
-              props: {
-                topic: firstTopic.title,
-                topicId: firstTopic.id,
-                hours: 1,
-                storageKey: key,
-                color: laneColor.main,
-              },
-            },
-          ],
+      },
+      {
+        widget: 'session-wrap',
+        props: {
+          topic: firstTopic.title,
+          topicId: firstTopic.id,
+          hours: 1,
+          storageKey: key,
+          color: laneColor.main,
         },
-        {
-          id: 'due-check',
-          title: 'Checkpoint',
-          lead: 'Every topic of this phase is done. Answer its questions from memory before the next phase.',
-          items: [{ widget: 'checkpoint-quiz', slot: 'check-today', sizes: ['full'] }],
-        },
-      ],
-    },
-    {
-      id: 'map',
-      label: 'Roadmap',
-      sections: [
-        {
-          id: 'lanes',
-          title: 'Roadmap',
-          lead: 'Every track as a lane, every phase as a card. Hover a phase to see what it waits on; open a topic for its steps, or a phase’s checkpoint.',
-          items: [{ widget: 'path-map', slot: 'map', sizes: ['full'] }],
-        },
-      ],
-    },
-    {
-      id: 'plan',
-      label: 'Plan',
-      sections: [
-        {
-          id: 'plan-week',
-          title: 'This week',
-          items: [
-            { widget: 'weekly-review', slot: 'review-plan', sizes: ['half'] },
-            {
-              widget: 'week-rhythm',
-              props: {
-                week: weekBlocks,
-                note: rm.schedule.writeUp ? `Sunday write-up: ${rm.schedule.writeUp.title}.` : undefined,
-                when: rm.schedule.when,
-              },
-            },
-          ],
-        },
-        {
-          id: 'plan-schedule',
-          title: 'Schedule',
-          lead: rm.notes?.schedule
-            ? 'Bars fill as you finish topics. Set “Started on” at the top to see real months and the today line.'
+      },
+    ],
+    'due-check': [{ widget: 'checkpoint-quiz', slot: 'check-today', sizes: ['full'] }],
+    lanes: [{ widget: 'path-map', slot: 'map', sizes: ['full'] }],
+    'plan-week': [
+      { widget: 'weekly-review', slot: 'review-plan', sizes: ['half'] },
+      {
+        widget: 'week-rhythm',
+        props: {
+          week: weekBlocks,
+          note: writeUp
+            ? `${writeDay ? `${DAY_NAME[writeDay]} write-up` : 'Write-up'}: ${writeUp.title}.`
             : undefined,
-          items: [
-            { widget: 'timeline', props: timeline },
-            {
-              widget: 'activity-heatmap',
-              props: {
-                activity: {},
-                end: today(),
-                weeks: 52,
-                title: 'Study activity',
-              },
-            },
-          ],
+          when: rm.schedule.when,
         },
-      ],
-    },
-    ...(goals.length
-      ? [
-          {
-            id: 'goals',
-            label: 'Goals',
-            sections: [
-              {
-                id: 'goal-cards',
-                title: 'Goals',
-                lead: rm.notes?.goals,
-                items: [{ widget: 'goal-card', items: goals }],
-              },
-            ],
-          },
-        ]
-      : []),
-  ];
+      },
+    ],
+    'plan-schedule': [
+      { widget: 'timeline', props: timeline },
+      {
+        widget: 'activity-heatmap',
+        props: { activity: {}, end: today(), weeks: 52, title: 'Study activity' },
+      },
+    ],
+    'goal-cards': [{ widget: 'goal-card', items: goals }],
+  };
+  /** Section text the roadmap can override. */
+  const leads: Record<string, string | undefined> = { 'goal-cards': rm.notes?.goals };
+
+  /** The views of pageRecipe; Goals only when the roadmap has goals. */
+  const views = pageRecipe
+    .filter((v) => v.id !== 'goals' || goals.length)
+    .map((v, i) => ({
+      id: v.id,
+      label: v.label,
+      header: i === 0 ? header : undefined,
+      sections: v.sections.map((s): Section => ({
+        id: s.id,
+        title: s.title,
+        lead: leads[s.id] ?? s.lead,
+        items: items[s.id] ?? [],
+      })),
+    }));
 
   /** Props of the one TopicDrawer that holds every topic. */
   const drawer = {

@@ -8,6 +8,7 @@ import Base from '../../layouts/Base.astro';
 import RoadmapLayout from '../../components/layout/RoadmapLayout.astro';
 import { pack } from '../../lib/layout';
 import { demo, drawer } from '../../lib/demoPage';
+import { allWidgets } from '../../components/widgets';
 
 const pick = (...ids: string[]) => ids.map((id) => demo[id]);
 const all = Object.keys(demo);
@@ -63,7 +64,7 @@ const sections = cases.map((c) => ({
 
 <Base title="Layout lab" description="Any choice of widgets, packed into aligned rows." persist={false}>
   <main>
-    <RoadmapLayout sections={sections} overlay={[drawer]} />
+    <RoadmapLayout widgets={allWidgets} sections={sections} overlay={[drawer]} />
   </main>
 </Base>
 <script>

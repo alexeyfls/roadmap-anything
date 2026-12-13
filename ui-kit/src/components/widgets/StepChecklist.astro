@@ -62,7 +62,8 @@ const {
 </div>
 <script>
   import { load, save } from '../../lib/store';
-  document.querySelectorAll<HTMLElement>('[data-rm-steps]').forEach((root) => {
+  import { onMount } from '../../lib/events';
+  onMount('[data-rm-steps]', (root) => {
     const id = root.dataset.rmSteps!;
     const key = `${root.dataset.key}:steps:${id}`;
     const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];

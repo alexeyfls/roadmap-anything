@@ -1,12 +1,13 @@
 ---
 /**
- * 09 · Topic drawer — a side sheet with everything about one topic: what, why, steps, done when,
- * resources, prerequisites. Opens on `rm:open-topic` (any [data-rm-open-topic] element), closes on
- * Esc, the close button or a click on the backdrop. One drawer per page holds all its topics.
+ * 09 · Topic drawer — a side sheet (primitives/Sheet) with everything about one topic: what, why,
+ * steps, done when, resources, prerequisites. Opens on `rm:open-topic` (any [data-rm-open-topic]
+ * element). One drawer per page holds all its topics; each is mounted the first time it opens.
  */
 import Icon from '../primitives/Icon.astro';
+import Sheet from '../primitives/Sheet.astro';
 import StepChecklist from './StepChecklist.astro';
-import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
+import type { WidgetBase } from '../../lib/scope';
 import type { Topic } from '../../lib/roadmap';
 interface Props extends WidgetBase {
   topics: (Topic & { phaseLabel?: string; color?: string; stepsDone?: number })[];
@@ -27,26 +28,20 @@ const title = (id: string) => topics.find((t) => t.id === id)?.title ?? id;
 const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 'Checkpoint' } as const;
 ---
 
-<dialog
+<Sheet
+  label="Topic details"
+  side={side}
+  width={width}
+  theme={theme}
   class:list={['rm-drawer', cls]}
-  data-side={side}
-  style={vars({ '--_w': width }, style)}
-  aria-label="Topic details"
-  {...scopeAttrs(theme)}
+  style={style}
+  data-rm-drawer
 >
-  <div class="rm-drawer__sheet">
-    <button
-      type="button"
-      class="rm-btn rm-drawer__close"
-      data-variant="ghost"
-      aria-label="Close"
-      data-rm-close
-    >
-      <Icon name="x" size={18} />
-    </button>
-    {topics.map((t) => (
+  {topics.map((t) => (
+    <template data-rm-sheet-tpl={t.id}>
       <article
         class="rm-drawer__topic"
+        data-rm-sheet-panel={t.id}
         data-rm-topic={t.id}
         hidden
         style={t.color ? `--_c:${t.color}` : undefined}
@@ -131,84 +126,17 @@ const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 
           </section>
         )}
       </article>
-    ))}
-  </div>
-</dialog>
+    </template>
+  ))}
+</Sheet>
 <script>
   import '../../lib/events';
-  document.querySelectorAll<HTMLDialogElement>('dialog.rm-drawer').forEach((dlg) => {
-    const open = (id: string) => {
-      const panels = dlg.querySelectorAll<HTMLElement>('[data-rm-topic]');
-      let found = false;
-      panels.forEach((p) => {
-        const on = p.dataset.rmTopic === id;
-        p.hidden = !on;
-        found ||= on;
-      });
-      if (!found) return;
-      dlg.querySelector('.rm-drawer__sheet')?.scrollTo(0, 0);
-      if (!dlg.open) dlg.showModal();
-    };
-    document.addEventListener('rm:open-topic', (e) => open((e as CustomEvent).detail.id));
-    dlg.addEventListener('click', (e) => {
-      if (e.target === dlg || (e.target as HTMLElement).closest('[data-rm-close]')) dlg.close();
-    });
-  });
+  import { openPanel } from '../../lib/sheet';
+  const dlg = document.querySelector<HTMLDialogElement>('dialog[data-rm-drawer]');
+  if (dlg) document.addEventListener('rm:open-topic', (e) => openPanel(dlg, (e as CustomEvent).detail.id));
 </script>
 <style is:global>
   @layer rm.components {
-    .rm-drawer {
-      --_c: var(--rm-accent);
-
-      margin: 0 0 0 auto;
-      padding: 0;
-      border: 0;
-      max-width: 100vw;
-      max-height: 100dvh;
-      height: 100dvh;
-      width: min(var(--_w), 100vw);
-      background: transparent;
-      color: var(--rm-ink);
-      overflow: visible;
-    }
-
-    .rm-drawer[data-side='left'] {
-      margin: 0 auto 0 0;
-    }
-
-    .rm-drawer::backdrop {
-      background: rgb(10 10 12 / 38%);
-      backdrop-filter: blur(2px);
-    }
-
-    .rm-drawer[open] {
-      animation: rm-drawer-in var(--rm-dur-slow) var(--rm-ease);
-    }
-
-    .rm-drawer[data-side='left'][open] {
-      animation-name: rm-drawer-in-left;
-    }
-
-    .rm-drawer__sheet {
-      position: relative;
-      height: 100%;
-      overflow: auto;
-      background: var(--rm-surface);
-      border-left: 1px solid var(--rm-line);
-      box-shadow: var(--rm-shadow-lg);
-      padding: var(--rm-space-8) var(--rm-space-6);
-      font-family: var(--rm-font-sans);
-    }
-
-    .rm-drawer__close {
-      position: absolute;
-      top: var(--rm-space-4);
-      right: var(--rm-space-4);
-      width: 40px;
-      min-height: 40px;
-      padding: 0;
-    }
-
     .rm-drawer__topic {
       --rm-badge-c: var(--_c, var(--rm-accent));
 
@@ -314,20 +242,6 @@ const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 
       font: inherit;
       font-size: var(--rm-text-xs);
       font-weight: 600;
-    }
-
-    @keyframes rm-drawer-in {
-      from {
-        transform: translateX(24px);
-        opacity: 0;
-      }
-    }
-
-    @keyframes rm-drawer-in-left {
-      from {
-        transform: translateX(-24px);
-        opacity: 0;
-      }
     }
   }
 </style>
