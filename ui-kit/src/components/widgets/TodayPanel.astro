@@ -7,7 +7,16 @@
  */
 import Icon from '../primitives/Icon.astro';
 import { scopeAttrs, fmtHours, type WidgetBase } from '../../lib/scope';
-interface TodaySession { lane: string; hours: number; topic: string; topicId?: string; step?: string; stepNo?: number; steps?: number; color?: string }
+interface TodaySession {
+  lane: string;
+  hours: number;
+  topic: string;
+  topicId?: string;
+  step?: string;
+  stepNo?: number;
+  steps?: number;
+  color?: string;
+}
 interface Props extends WidgetBase {
   dateLabel: string;
   sessions: TodaySession[];
@@ -22,37 +31,83 @@ interface Props extends WidgetBase {
   away?: number;
   startHref?: string;
 }
-const { dateLabel, sessions, restMessage = 'Rest day. Nothing is planned today.', plan, reviews, resume, away = 0, startHref = '#', theme, class: cls, style } = Astro.props;
+const {
+  dateLabel,
+  sessions,
+  restMessage = 'Rest day. Nothing is planned today.',
+  plan,
+  reviews,
+  resume,
+  away = 0,
+  startHref = '#',
+  theme,
+  class: cls,
+  style,
+} = Astro.props;
 const hasReviews = !!reviews && reviews.count > 0;
-const total = sessions.reduce((s, x) => s + x.hours, 0) + (hasReviews ? (reviews!.minutes ?? reviews!.count * 1.5) / 60 : 0);
+const total =
+  sessions.reduce((s, x) => s + x.hours, 0) +
+  (hasReviews ? (reviews!.minutes ?? reviews!.count * 1.5) / 60 : 0);
 ---
+
 <section class:list={['rm-card rm-today', cls]} style={style} aria-label="Today" {...scopeAttrs(theme)}>
   <header class="rm-today__head">
     <div>
       <p class="rm-eyebrow">Today</p>
       <h3>{dateLabel}</h3>
     </div>
-    {total > 0 && <span class="rm-badge" data-tone="accent"><Icon name="clock" size={12} /> {fmtHours(total)}</span>}
+    {total > 0 && (
+      <span class="rm-badge" data-tone="accent">
+        <Icon name="clock" size={12} /> {fmtHours(total)}
+      </span>
+    )}
   </header>
   {away >= 7 && <p class="rm-today__back">Welcome back. Start small today: the reviews and one step.</p>}
-  {plan && sessions.length > 0 && <p class="rm-today__plan"><Icon name="calendar" size={14} /> {plan}</p>}
-  {resume && sessions.length > 0 && <p class="rm-today__resume"><span class="rm-eyebrow">Last time you stopped at</span> {resume}</p>}
-  {sessions.length === 0 && !hasReviews ? <p class="rm-muted">{restMessage}</p> : (
+  {plan && sessions.length > 0 && (
+    <p class="rm-today__plan">
+      <Icon name="calendar" size={14} /> {plan}
+    </p>
+  )}
+  {resume && sessions.length > 0 && (
+    <p class="rm-today__resume">
+      <span class="rm-eyebrow">Last time you stopped at</span> {resume}
+    </p>
+  )}
+  {sessions.length === 0 && !hasReviews ? (
+    <p class="rm-muted">{restMessage}</p>
+  ) : (
     <ol class="rm-today__list">
       {hasReviews && (
-        <li class="rm-today__item" style="--_c:var(--rm-ink-2)">
-          <span class="rm-today__lane">Review · about {reviews!.minutes ?? Math.max(2, Math.round(reviews!.count * 1.5))} min</span>
-          <a class="rm-today__topic" href={reviews!.href ?? '#review'}>{reviews!.count} card{reviews!.count === 1 ? '' : 's'} due from finished topics</a>
+        <li
+          class="rm-today__item"
+          style="
+
+--_c:var(--rm-ink-2)"
+        >
+          <span class="rm-today__lane">
+            Review · about {reviews!.minutes ?? Math.max(2, Math.round(reviews!.count * 1.5))} min
+          </span>
+          <a class="rm-today__topic" href={reviews!.href ?? '#review'}>
+            {reviews!.count} card{reviews!.count === 1 ? '' : 's'} due from finished topics
+          </a>
           <p class="rm-today__step">Answer from memory first, then check.</p>
         </li>
       )}
       {sessions.map((s) => (
         <li class="rm-today__item" style={s.color ? `--_c:${s.color}` : undefined}>
-          <span class="rm-today__lane">{s.lane} · {fmtHours(s.hours)}</span>
-          <button class="rm-today__topic" type="button" data-rm-open-topic={s.topicId}>{s.topic}</button>
+          <span class="rm-today__lane">
+            {s.lane} · {fmtHours(s.hours)}
+          </span>
+          <button class="rm-today__topic" type="button" data-rm-open-topic={s.topicId}>
+            {s.topic}
+          </button>
           {s.step && (
             <p class="rm-today__step">
-              {s.stepNo && s.steps && <span class="rm-today__count rm-num">Step {s.stepNo}/{s.steps}</span>}
+              {s.stepNo && s.steps && (
+                <span class="rm-today__count rm-num">
+                  Step {s.stepNo}/{s.steps}
+                </span>
+              )}
               {s.step}
             </p>
           )}
@@ -60,29 +115,135 @@ const total = sessions.reduce((s, x) => s + x.hours, 0) + (hasReviews ? (reviews
       ))}
     </ol>
   )}
-  {(sessions.length > 0 || hasReviews) && <a class="rm-btn" data-rm-foot data-variant="primary" href={hasReviews ? (reviews!.href ?? '#review') : startHref} data-rm-start><Icon name="play" size={14} /> {hasReviews ? 'Start with the reviews' : 'Start the first session'}</a>}
+  {(sessions.length > 0 || hasReviews) && (
+    <a
+      class="rm-btn"
+      data-rm-foot
+      data-variant="primary"
+      href={hasReviews ? (reviews!.href ?? '#review') : startHref}
+      data-rm-start
+    >
+      <Icon name="play" size={14} /> {hasReviews ? 'Start with the reviews' : 'Start the first session'}
+    </a>
+  )}
 </section>
 <script>
   import '../../lib/events';
 </script>
 <style is:global>
-@layer rm.components {
-  .rm-today { display: grid; gap: var(--rm-space-4); align-content: start; }
-  .rm-today__head { display: flex; justify-content: space-between; align-items: start; gap: var(--rm-space-3); }
-  .rm-today__head h3 { font-size: var(--rm-text-lg); margin-top: 2px; }
-  .rm-today__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rm-space-3); }
-  .rm-today__item { --_c: var(--rm-accent); display: grid; gap: 2px; padding-left: var(--rm-space-3); border-left: 3px solid var(--_c); }
-  .rm-today__lane { font-size: var(--rm-text-xs); color: var(--rm-ink-3); font-weight: 600; text-transform: capitalize; }
-  .rm-today__topic { all: unset; cursor: pointer; font-weight: 650; justify-self: start; border-radius: var(--rm-radius-xs); }
-  .rm-today__topic:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .rm-today__topic:focus-visible { outline: 2px solid var(--rm-focus); outline-offset: 2px; }
-  .rm-today__step { font-size: var(--rm-text-sm); color: var(--rm-ink-2); }
-  .rm-today__count { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: var(--rm-radius-xs); background: var(--rm-surface-2); font-size: var(--rm-text-xs); font-weight: 600; color: var(--rm-ink-2); }
-  .rm-today > .rm-btn { justify-self: start; align-self: flex-start; min-height: 44px; }
-  .rm-today__plan { display: flex; align-items: center; gap: var(--rm-space-2); font-size: var(--rm-text-sm); font-weight: 600; color: var(--rm-ink-2); }
-  .rm-today__resume { font-size: var(--rm-text-sm); padding: var(--rm-space-2) var(--rm-space-3); border-radius: var(--rm-radius-sm); background: var(--rm-surface-2); }
-  .rm-today__resume .rm-eyebrow { display: block; margin-bottom: 2px; }
-  .rm-today__back { font-size: var(--rm-text-sm); padding: var(--rm-space-3); border-radius: var(--rm-radius-sm); background: var(--rm-accent-soft); }
-  a.rm-today__topic { color: inherit; text-decoration: none; }
-}
+  @layer rm.components {
+    .rm-today {
+      display: grid;
+      gap: var(--rm-space-4);
+      align-content: start;
+    }
+
+    .rm-today__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: var(--rm-space-3);
+    }
+
+    .rm-today__head h3 {
+      font-size: var(--rm-text-lg);
+      margin-top: 2px;
+    }
+
+    .rm-today__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--rm-space-3);
+    }
+
+    .rm-today__item {
+      --_c: var(--rm-accent);
+
+      display: grid;
+      gap: 2px;
+      padding-left: var(--rm-space-3);
+      border-left: 3px solid var(--_c);
+    }
+
+    .rm-today__lane {
+      font-size: var(--rm-text-xs);
+      color: var(--rm-ink-3);
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .rm-today__topic {
+      all: unset;
+      cursor: pointer;
+      font-weight: 650;
+      justify-self: start;
+      border-radius: var(--rm-radius-xs);
+    }
+
+    .rm-today__topic:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .rm-today__topic:focus-visible {
+      outline: 2px solid var(--rm-focus);
+      outline-offset: 2px;
+    }
+
+    .rm-today__step {
+      font-size: var(--rm-text-sm);
+      color: var(--rm-ink-2);
+    }
+
+    .rm-today__count {
+      display: inline-block;
+      margin-right: 6px;
+      padding: 0 6px;
+      border-radius: var(--rm-radius-xs);
+      background: var(--rm-surface-2);
+      font-size: var(--rm-text-xs);
+      font-weight: 600;
+      color: var(--rm-ink-2);
+    }
+
+    .rm-today > .rm-btn {
+      place-self: flex-start start;
+      min-height: 44px;
+    }
+
+    .rm-today__plan {
+      display: flex;
+      align-items: center;
+      gap: var(--rm-space-2);
+      font-size: var(--rm-text-sm);
+      font-weight: 600;
+      color: var(--rm-ink-2);
+    }
+
+    .rm-today__resume {
+      font-size: var(--rm-text-sm);
+      padding: var(--rm-space-2) var(--rm-space-3);
+      border-radius: var(--rm-radius-sm);
+      background: var(--rm-surface-2);
+    }
+
+    .rm-today__resume .rm-eyebrow {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .rm-today__back {
+      font-size: var(--rm-text-sm);
+      padding: var(--rm-space-3);
+      border-radius: var(--rm-radius-sm);
+      background: var(--rm-accent-soft);
+    }
+
+    a.rm-today__topic {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
 </style>

@@ -16,52 +16,179 @@ interface Props extends WidgetBase {
   color?: string;
   variant?: 'card' | 'compact';
 }
-const { id, title, kind = 'learn', hours, tier = 'core', status, stepsDone = 0, steps = 0, what, color, variant = 'card', theme, class: cls, style } = Astro.props;
+const {
+  id,
+  title,
+  kind = 'learn',
+  hours,
+  tier = 'core',
+  status,
+  stepsDone = 0,
+  steps = 0,
+  what,
+  color,
+  variant = 'card',
+  theme,
+  class: cls,
+  style,
+} = Astro.props;
 const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 'Checkpoint' }[kind];
-const statusIcon = status === 'done' ? 'check' : status === 'locked' ? 'lock' : status === 'doing' ? 'half' : 'circle';
+const statusIcon =
+  status === 'done' ? 'check' : status === 'locked' ? 'lock' : status === 'doing' ? 'half' : 'circle';
 ---
-<button type="button" class:list={['rm-card rm-topic', cls]} data-interactive data-variant={variant} data-status={status} data-kind={kind}
-  data-rm-open-topic={id} style={vars({ '--_c': color }, style)} {...scopeAttrs(theme)}>
-  <span class="rm-topic__status"><Icon name={statusIcon} size={18} label={status} /></span>
+
+<button
+  type="button"
+  class:list={['rm-card rm-topic', cls]}
+  data-interactive
+  data-variant={variant}
+  data-status={status}
+  data-kind={kind}
+  data-rm-open-topic={id}
+  style={vars({ '--_c': color }, style)}
+  {...scopeAttrs(theme)}
+>
+  <span class="rm-topic__status">
+    <Icon name={statusIcon} size={18} label={status} />
+  </span>
   <span class="rm-topic__body">
-    <span class="rm-topic__kind"><Icon name={kind} size={13} /> {kindLabel}{tier !== 'core' && <span class="rm-badge" data-variant="outline">{tier}</span>}</span>
+    <span class="rm-topic__kind">
+      <Icon name={kind} size={13} /> {kindLabel}
+      {tier !== 'core' && (
+        <span class="rm-badge" data-variant="outline">
+          {tier}
+        </span>
+      )}
+    </span>
     <span class="rm-topic__title">{title}</span>
     {what && variant === 'card' && <span class="rm-topic__what">{what}</span>}
   </span>
   <span class="rm-topic__side rm-num">
     {hours !== undefined && kind !== 'checkpoint' && <span>{hours} h</span>}
-    {steps > 0 && <span class="rm-topic__steps" aria-label={`${stepsDone} of ${steps} steps`}>
-      {Array.from({ length: steps }, (_, i) => <i data-on={i < stepsDone ? '' : undefined}></i>)}
-    </span>}
+    {steps > 0 && (
+      <span class="rm-topic__steps" aria-label={`${stepsDone} of ${steps} steps`}>
+        {Array.from({ length: steps }, (_, i) => (
+          <i data-on={i < stepsDone ? '' : undefined}></i>
+        ))}
+      </span>
+    )}
   </span>
 </button>
 <script>
   import '../../lib/events';
 </script>
 <style is:global>
-@layer rm.components {
-  .rm-topic {
-    --_c: var(--rm-accent);
-    --rm-card-pad: var(--rm-space-4);
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--rm-space-3); align-items: start;
-    width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  @layer rm.components {
+    .rm-topic {
+      --_c: var(--rm-accent);
+      --rm-card-pad: var(--rm-space-4);
+
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--rm-space-3);
+      align-items: start;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .rm-topic__status {
+      color: var(--rm-ink-3);
+      display: grid;
+      padding-top: 1px;
+    }
+
+    .rm-topic[data-status='done'] .rm-topic__status {
+      color: var(--rm-done);
+    }
+
+    .rm-topic[data-status='doing'] .rm-topic__status {
+      color: var(--rm-doing);
+    }
+
+    .rm-topic[data-status='locked'] {
+      background: var(--rm-surface-2);
+    }
+
+    .rm-topic[data-status='locked'] .rm-topic__title {
+      color: var(--rm-ink-2);
+    }
+
+    .rm-topic__body {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .rm-topic__kind {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: var(--rm-text-xs);
+      font-weight: 600;
+      color: var(--_c);
+    }
+
+    .rm-topic[data-kind='checkpoint'] .rm-topic__kind {
+      color: var(--rm-doing);
+    }
+
+    .rm-topic__kind .rm-badge {
+      height: 18px;
+      margin-left: 4px;
+      text-transform: capitalize;
+    }
+
+    .rm-topic__title {
+      font-weight: 650;
+      line-height: 1.3;
+    }
+
+    .rm-topic__what {
+      font-size: var(--rm-text-sm);
+      color: var(--rm-ink-2);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .rm-topic__side {
+      display: grid;
+      justify-items: end;
+      gap: 6px;
+      font-size: var(--rm-text-xs);
+      color: var(--rm-ink-3);
+      font-weight: 600;
+    }
+
+    .rm-topic__steps {
+      display: flex;
+      gap: 3px;
+    }
+
+    .rm-topic__steps i {
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: var(--rm-surface-3);
+    }
+
+    .rm-topic__steps i[data-on] {
+      background: var(--rm-done);
+    }
+
+    .rm-topic[data-variant='compact'] {
+      --rm-card-pad: var(--rm-space-2) var(--rm-space-3);
+
+      align-items: center;
+      box-shadow: none;
+    }
+
+    .rm-topic[data-variant='compact'] .rm-topic__kind {
+      display: none;
+    }
   }
-  .rm-topic__status { color: var(--rm-ink-3); display: grid; padding-top: 1px; }
-  .rm-topic[data-status="done"] .rm-topic__status { color: var(--rm-done); }
-  .rm-topic[data-status="doing"] .rm-topic__status { color: var(--rm-doing); }
-  .rm-topic[data-status="locked"] { background: var(--rm-surface-2); }
-  .rm-topic[data-status="locked"] .rm-topic__title { color: var(--rm-ink-2); }
-  .rm-topic__body { display: grid; gap: 2px; min-width: 0; }
-  .rm-topic__kind { display: inline-flex; align-items: center; gap: 5px; font-size: var(--rm-text-xs); font-weight: 600; color: var(--_c); }
-  .rm-topic[data-kind="checkpoint"] .rm-topic__kind { color: var(--rm-doing); }
-  .rm-topic__kind .rm-badge { height: 18px; margin-left: 4px; text-transform: capitalize; }
-  .rm-topic__title { font-weight: 650; line-height: 1.3; }
-  .rm-topic__what { font-size: var(--rm-text-sm); color: var(--rm-ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .rm-topic__side { display: grid; justify-items: end; gap: 6px; font-size: var(--rm-text-xs); color: var(--rm-ink-3); font-weight: 600; }
-  .rm-topic__steps { display: flex; gap: 3px; }
-  .rm-topic__steps i { width: 6px; height: 6px; border-radius: 2px; background: var(--rm-surface-3); }
-  .rm-topic__steps i[data-on] { background: var(--rm-done); }
-  .rm-topic[data-variant="compact"] { --rm-card-pad: var(--rm-space-2) var(--rm-space-3); align-items: center; box-shadow: none; }
-  .rm-topic[data-variant="compact"] .rm-topic__kind { display: none; }
-}
 </style>

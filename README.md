@@ -46,10 +46,23 @@ breaks, and writes them back. `page` and `project` run `check` first and stop on
 ## Develop
 
 ```
-cd ui-kit && npm install
-npm run dev        # styleguide, the example roadmap, layout lab
-npm run check      # types, types vs schema, Python vs JavaScript checker
+npm install && npm install --prefix ui-kit
+npm run dev --prefix ui-kit   # styleguide, the example roadmap, layout lab
+npm run format                # Prettier (JS, TS, Astro, CSS) and Ruff (Python)
+npm run lint                  # ESLint, Stylelint, Ruff
+npm run check                 # formatting, lint, then the kit's check: types, types vs schema, Python vs JS checker
 ```
+
+The root `package.json` holds only dev tooling; the kit's own dependencies are in `ui-kit/`.
+Ruff runs through `uvx` ([uv](https://docs.astral.sh/uv/)), so there is nothing to install for Python.
+
+Code style, enforced by the tools above:
+
+- Prettier formats everything except Markdown and roadmap JSON (`.prettierignore`).
+- CSS classes are BEM in kebab-case (`rm-card__head--active`); a widget's private custom
+  properties start with `_` (`--_c`). Kit CSS lives in `@layer rm.*`.
+- Widgets read saved progress through `ui-kit/src/lib/store.ts` and dates through `dates.ts`,
+  never `localStorage` or `toISOString()` directly.
 
 ## Install
 

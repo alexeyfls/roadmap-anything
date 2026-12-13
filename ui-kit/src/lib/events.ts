@@ -2,7 +2,11 @@
  * One delegated listener: any element with data-rm-open-topic="<id>" dispatches
  * `rm:open-topic` on document. Import this module from any widget that renders such elements.
  */
-declare global { interface Window { __rmOpenTopic?: boolean } }
+declare global {
+  interface Window {
+    __rmOpenTopic?: boolean;
+  }
+}
 if (typeof window !== 'undefined' && !window.__rmOpenTopic) {
   window.__rmOpenTopic = true;
   document.addEventListener('click', (e) => {

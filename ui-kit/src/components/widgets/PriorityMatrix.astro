@@ -1,7 +1,14 @@
 ---
 /** 17 · Priority matrix — items placed on two axes (value × effort by default) in four labelled quadrants. */
 import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
-interface Item { id: string; label: string; x: number; y: number; color?: string; size?: number }
+interface Item {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  color?: string;
+  size?: number;
+}
 interface Props extends WidgetBase {
   items: Item[];
   xLabel?: [string, string];
@@ -11,48 +18,194 @@ interface Props extends WidgetBase {
   labels?: 'hover' | 'always';
 }
 const {
-  items, xLabel = ['Less effort', 'More effort'], yLabel = ['Less value', 'More value'],
-  quadrants = ['Quick wins', 'Big bets', 'Fill-ins', 'Skip for now'], height = '380px', labels = 'hover', theme, class: cls, style,
+  items,
+  xLabel = ['Less effort', 'More effort'],
+  yLabel = ['Less value', 'More value'],
+  quadrants = ['Quick wins', 'Big bets', 'Fill-ins', 'Skip for now'],
+  height = '380px',
+  labels = 'hover',
+  theme,
+  class: cls,
+  style,
 } = Astro.props;
 ---
-<figure class:list={['rm-card rm-matrix', cls]} data-labels={labels} style={vars({ '--_h': height }, style)} {...scopeAttrs(theme)}>
-  <div class="rm-matrix__plot" role="img" aria-label={`Matrix of ${items.length} items by ${yLabel[1].toLowerCase()} and ${xLabel[1].toLowerCase()}`}>
-    <span class="rm-matrix__q" data-q="0">{quadrants[0]}</span>
-    <span class="rm-matrix__q" data-q="1">{quadrants[1]}</span>
-    <span class="rm-matrix__q" data-q="2">{quadrants[2]}</span>
-    <span class="rm-matrix__q" data-q="3">{quadrants[3]}</span>
+
+<figure
+  class:list={['rm-card rm-matrix', cls]}
+  data-labels={labels}
+  style={vars({ '--_h': height }, style)}
+  {...scopeAttrs(theme)}
+>
+  <div
+    class="rm-matrix__plot"
+    role="img"
+    aria-label={`Matrix of ${items.length} items by ${yLabel[1].toLowerCase()} and ${xLabel[1].toLowerCase()}`}
+  >
+    <span class="rm-matrix__q" data-q="0">
+      {quadrants[0]}
+    </span>
+    <span class="rm-matrix__q" data-q="1">
+      {quadrants[1]}
+    </span>
+    <span class="rm-matrix__q" data-q="2">
+      {quadrants[2]}
+    </span>
+    <span class="rm-matrix__q" data-q="3">
+      {quadrants[3]}
+    </span>
     {items.map((it) => (
-      <button type="button" class="rm-matrix__dot" data-rm-open-topic={it.id} data-flip={it.x > 70 ? '' : undefined} aria-label={it.label}
-        style={`left:${Math.max(3, Math.min(97, it.x))}%;bottom:${Math.max(4, Math.min(96, it.y))}%;${it.color ? `--_c:${it.color};` : ''}--_s:${it.size ?? 14}px`}>
+      <button
+        type="button"
+        class="rm-matrix__dot"
+        data-rm-open-topic={it.id}
+        data-flip={it.x > 70 ? '' : undefined}
+        aria-label={it.label}
+        style={`left:${Math.max(3, Math.min(97, it.x))}%;bottom:${Math.max(4, Math.min(96, it.y))}%;${it.color ? `--_c:${it.color};` : ''}--_s:${it.size ?? 14}px`}
+      >
         <span>{it.label}</span>
       </button>
     ))}
   </div>
-  <span class="rm-matrix__y" aria-hidden="true"><span>{yLabel[0]}</span><span>{yLabel[1]}</span></span>
-  <span class="rm-matrix__x" aria-hidden="true"><span>{xLabel[0]}</span><span>{xLabel[1]}</span></span>
+  <span class="rm-matrix__y" aria-hidden="true">
+    <span>{yLabel[0]}</span>
+    <span>{yLabel[1]}</span>
+  </span>
+  <span class="rm-matrix__x" aria-hidden="true">
+    <span>{xLabel[0]}</span>
+    <span>{xLabel[1]}</span>
+  </span>
 </figure>
 <script>
   import '../../lib/events';
 </script>
 <style is:global>
-@layer rm.components {
-  .rm-matrix { margin: 0; display: grid; grid-template-columns: auto 1fr; grid-template-rows: var(--_h) auto; gap: var(--rm-space-2); }
-  .rm-matrix__plot { grid-column: 2; position: relative; border-radius: var(--rm-radius-md); overflow: hidden;
-    background:
-      linear-gradient(var(--rm-line-2), var(--rm-line-2)) 50% 0 / 1px 100% no-repeat,
-      linear-gradient(var(--rm-line-2), var(--rm-line-2)) 0 50% / 100% 1px no-repeat,
-      var(--rm-surface-2); }
-  .rm-matrix__q { position: absolute; font-size: var(--rm-text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--rm-ink-3); padding: var(--rm-space-3); }
-  .rm-matrix__q[data-q="0"] { top: 0; left: 0; color: var(--rm-done); }
-  .rm-matrix__q[data-q="1"] { top: 0; right: 0; }
-  .rm-matrix__q[data-q="2"] { bottom: 0; left: 0; }
-  .rm-matrix__q[data-q="3"] { bottom: 0; right: 0; }
-  .rm-matrix__dot { --_c: var(--rm-accent); position: absolute; translate: -50% 50%; width: var(--_s); height: var(--_s); padding: 0; border-radius: 50%; border: 2px solid var(--rm-surface); background: var(--_c); cursor: pointer; box-shadow: 0 0 0 1px color-mix(in oklab, var(--_c) 40%, transparent), var(--rm-shadow-sm); transition: scale var(--rm-dur-fast) var(--rm-ease); }
-  .rm-matrix__dot:hover, .rm-matrix__dot:focus-visible { scale: 1.25; z-index: 2; }
-  .rm-matrix__dot span { position: absolute; left: calc(100% + 6px); top: 50%; translate: 0 -50%; scale: .8; transform-origin: left; white-space: nowrap; font-size: var(--rm-text-xs); font-weight: 600; color: var(--rm-ink); background: color-mix(in oklab, var(--rm-surface) 85%, transparent); padding: 1px 4px; border-radius: 4px; pointer-events: none; opacity: 0; transition: opacity var(--rm-dur-fast), scale var(--rm-dur-fast); }
-  .rm-matrix[data-labels="always"] .rm-matrix__dot span, .rm-matrix__dot:hover span, .rm-matrix__dot:focus-visible span { opacity: 1; scale: 1; }
-  .rm-matrix__dot[data-flip] span { left: auto; right: calc(100% + 6px); transform-origin: right; }
-  .rm-matrix__y { grid-row: 1; writing-mode: vertical-rl; rotate: 180deg; display: flex; justify-content: space-between; font-size: var(--rm-text-xs); color: var(--rm-ink-3); font-weight: 600; }
-  .rm-matrix__x { grid-column: 2; display: flex; justify-content: space-between; font-size: var(--rm-text-xs); color: var(--rm-ink-3); font-weight: 600; }
-}
+  @layer rm.components {
+    .rm-matrix {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: var(--_h) auto;
+      gap: var(--rm-space-2);
+    }
+
+    .rm-matrix__plot {
+      grid-column: 2;
+      position: relative;
+      border-radius: var(--rm-radius-md);
+      overflow: hidden;
+      background:
+        linear-gradient(var(--rm-line-2), var(--rm-line-2)) 50% 0 / 1px 100% no-repeat,
+        linear-gradient(var(--rm-line-2), var(--rm-line-2)) 0 50% / 100% 1px no-repeat,
+        var(--rm-surface-2);
+    }
+
+    .rm-matrix__q {
+      position: absolute;
+      font-size: var(--rm-text-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--rm-ink-3);
+      padding: var(--rm-space-3);
+    }
+
+    .rm-matrix__q[data-q='0'] {
+      top: 0;
+      left: 0;
+      color: var(--rm-done);
+    }
+
+    .rm-matrix__q[data-q='1'] {
+      top: 0;
+      right: 0;
+    }
+
+    .rm-matrix__q[data-q='2'] {
+      bottom: 0;
+      left: 0;
+    }
+
+    .rm-matrix__q[data-q='3'] {
+      bottom: 0;
+      right: 0;
+    }
+
+    .rm-matrix__dot {
+      --_c: var(--rm-accent);
+
+      position: absolute;
+      translate: -50% 50%;
+      width: var(--_s);
+      height: var(--_s);
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid var(--rm-surface);
+      background: var(--_c);
+      cursor: pointer;
+      box-shadow:
+        0 0 0 1px color-mix(in oklab, var(--_c) 40%, transparent),
+        var(--rm-shadow-sm);
+      transition: scale var(--rm-dur-fast) var(--rm-ease);
+    }
+
+    .rm-matrix__dot:hover,
+    .rm-matrix__dot:focus-visible {
+      scale: 1.25;
+      z-index: 2;
+    }
+
+    .rm-matrix__dot span {
+      position: absolute;
+      left: calc(100% + 6px);
+      top: 50%;
+      translate: 0 -50%;
+      scale: 0.8;
+      transform-origin: left;
+      white-space: nowrap;
+      font-size: var(--rm-text-xs);
+      font-weight: 600;
+      color: var(--rm-ink);
+      background: color-mix(in oklab, var(--rm-surface) 85%, transparent);
+      padding: 1px 4px;
+      border-radius: 4px;
+      pointer-events: none;
+      opacity: 0;
+      transition:
+        opacity var(--rm-dur-fast),
+        scale var(--rm-dur-fast);
+    }
+
+    .rm-matrix[data-labels='always'] .rm-matrix__dot span,
+    .rm-matrix__dot:hover span,
+    .rm-matrix__dot:focus-visible span {
+      opacity: 1;
+      scale: 1;
+    }
+
+    .rm-matrix__dot[data-flip] span {
+      left: auto;
+      right: calc(100% + 6px);
+      transform-origin: right;
+    }
+
+    .rm-matrix__y {
+      grid-row: 1;
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--rm-text-xs);
+      color: var(--rm-ink-3);
+      font-weight: 600;
+    }
+
+    .rm-matrix__x {
+      grid-column: 2;
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--rm-text-xs);
+      color: var(--rm-ink-3);
+      font-weight: 600;
+    }
+  }
 </style>

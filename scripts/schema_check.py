@@ -5,26 +5,52 @@ It supports the keywords that schema uses and refuses any other keyword, so the 
 silently grow a rule that is not checked: $ref (local, with sibling keywords), type, enum, const,
 required, properties, additionalProperties (false or a schema), items, prefixItems, minItems,
 maxItems, uniqueItems, minLength, maxLength, pattern, minimum, maximum, exclusiveMinimum, anyOf,
-allOf, not, if/then/else, dependentRequired, minProperties. Annotations ($schema, $id, $defs, title, description) are ignored.
+allOf, not, if/then/else, dependentRequired, minProperties.
+Annotations ($schema, $id, $defs, title, description) are ignored.
 
     errors = check(data, load_schema())           # roadmap; list of "path: message", empty when valid
     errors = check(data, load_schema("brief"))    # brief
 
     python3 schema_check.py FILE.json [--schema roadmap|brief]   exit 0 when valid
 """
+
 from __future__ import annotations
 
-import difflib, json, re
+import difflib
+import json
+import re
 from pathlib import Path
 
 REFERENCES = Path(__file__).resolve().parent.parent / "references"
 
 ANNOTATIONS = {"$schema", "$id", "$defs", "title", "description"}
 KEYWORDS = {
-    "$ref", "type", "enum", "const", "required", "properties", "additionalProperties", "items",
-    "prefixItems", "minItems", "maxItems", "uniqueItems", "minLength", "maxLength", "pattern",
-    "minimum", "maximum", "exclusiveMinimum", "anyOf", "allOf", "not", "if", "then", "else",
-    "dependentRequired", "minProperties",
+    "$ref",
+    "type",
+    "enum",
+    "const",
+    "required",
+    "properties",
+    "additionalProperties",
+    "items",
+    "prefixItems",
+    "minItems",
+    "maxItems",
+    "uniqueItems",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "anyOf",
+    "allOf",
+    "not",
+    "if",
+    "then",
+    "else",
+    "dependentRequired",
+    "minProperties",
 } | ANNOTATIONS
 
 
@@ -33,13 +59,20 @@ def load_schema(name: str = "roadmap") -> dict:
 
 
 def _type_ok(v, t: str) -> bool:
-    if t == "object": return isinstance(v, dict)
-    if t == "array": return isinstance(v, list)
-    if t == "string": return isinstance(v, str)
-    if t == "boolean": return isinstance(v, bool)
-    if t == "integer": return isinstance(v, int) and not isinstance(v, bool) or (isinstance(v, float) and v.is_integer())
-    if t == "number": return isinstance(v, (int, float)) and not isinstance(v, bool)
-    if t == "null": return v is None
+    if t == "object":
+        return isinstance(v, dict)
+    if t == "array":
+        return isinstance(v, list)
+    if t == "string":
+        return isinstance(v, str)
+    if t == "boolean":
+        return isinstance(v, bool)
+    if t == "integer":
+        return isinstance(v, int) and not isinstance(v, bool) or (isinstance(v, float) and v.is_integer())
+    if t == "number":
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    if t == "null":
+        return v is None
     raise ValueError(f"schema uses unsupported type {t!r}")
 
 
@@ -81,7 +114,11 @@ class _Checker:
             errs.append(f"{path}: must be one of {', '.join(map(str, s['enum']))}; got {_show(v)}")
         if isinstance(v, str):
             if "minLength" in s and len(v) < s["minLength"]:
-                errs.append(f"{path}: must not be empty" if s["minLength"] == 1 else f"{path}: at least {s['minLength']} characters")
+                errs.append(
+                    f"{path}: must not be empty"
+                    if s["minLength"] == 1
+                    else f"{path}: at least {s['minLength']} characters"
+                )
             if "maxLength" in s and len(v) > s["maxLength"]:
                 errs.append(f"{path}: at most {s['maxLength']} characters (has {len(v)})")
             if "pattern" in s and not re.search(s["pattern"], v):
@@ -159,7 +196,9 @@ def check(data, schema: dict | None = None) -> list[str]:
 
 
 if __name__ == "__main__":
-    import argparse, sys
+    import argparse
+    import sys
+
     ap = argparse.ArgumentParser(description="Check a JSON file against one of the skill's schemas.")
     ap.add_argument("file")
     ap.add_argument("--schema", default="roadmap", choices=["roadmap", "brief"])

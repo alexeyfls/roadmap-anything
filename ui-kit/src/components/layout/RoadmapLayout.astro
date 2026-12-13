@@ -37,30 +37,67 @@ import ReviewQueue from '../widgets/ReviewQueue.astro';
 import SessionWrap from '../widgets/SessionWrap.astro';
 import WeeklyReview from '../widgets/WeeklyReview.astro';
 
-export interface Section { id: string; title?: string; lead?: string; items: Item[] }
-interface Props { header?: Item; sections: Section[]; overlay?: Item[]; class?: string }
+export interface Section {
+  id: string;
+  title?: string;
+  lead?: string;
+  items: Item[];
+}
+interface Props {
+  header?: Item;
+  sections: Section[];
+  overlay?: Item[];
+  class?: string;
+}
 const { header, sections, overlay = [], class: cls } = Astro.props;
 
-const C: Record<string, any> = {
-  'roadmap-header': RoadmapHeader, 'stat-tile': StatTile, 'progress-ring': ProgressRing, 'today-panel': TodayPanel,
-  'path-map': PathMap, 'track-switcher': TrackSwitcher, 'phase-card': PhaseCard, 'topic-card': TopicCard,
-  'topic-drawer': TopicDrawer, 'step-checklist': StepChecklist, 'roadmap-board': RoadmapBoard, timeline: Timeline,
-  'week-rhythm': WeekRhythm, 'activity-heatmap': ActivityHeatmap, 'streak-card': StreakCard, 'goal-card': GoalCard,
-  'priority-matrix': PriorityMatrix, 'vote-list': VoteList, changelog: Changelog, 'checkpoint-quiz': CheckpointQuiz,
-  'review-queue': ReviewQueue, 'session-wrap': SessionWrap, 'weekly-review': WeeklyReview,
+// Each widget takes its own props; items carry them untyped, so the map is loosely typed.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const C: Record<string, (props: any) => any> = {
+  'roadmap-header': RoadmapHeader,
+  'stat-tile': StatTile,
+  'progress-ring': ProgressRing,
+  'today-panel': TodayPanel,
+  'path-map': PathMap,
+  'track-switcher': TrackSwitcher,
+  'phase-card': PhaseCard,
+  'topic-card': TopicCard,
+  'topic-drawer': TopicDrawer,
+  'step-checklist': StepChecklist,
+  'roadmap-board': RoadmapBoard,
+  timeline: Timeline,
+  'week-rhythm': WeekRhythm,
+  'activity-heatmap': ActivityHeatmap,
+  'streak-card': StreakCard,
+  'goal-card': GoalCard,
+  'priority-matrix': PriorityMatrix,
+  'vote-list': VoteList,
+  changelog: Changelog,
+  'checkpoint-quiz': CheckpointQuiz,
+  'review-queue': ReviewQueue,
+  'session-wrap': SessionWrap,
+  'weekly-review': WeeklyReview,
 };
 const packed = sections.map((s) => ({ ...s, rows: pack(s.items) }));
 // Named slots used by items, rendered once each.
-const slotNames = [...new Set(sections.flatMap((s) => s.items.map((i) => i.slot).filter(Boolean)))] as string[];
+const slotNames = [
+  ...new Set(sections.flatMap((s) => s.items.map((i) => i.slot).filter(Boolean))),
+] as string[];
 const slots: Record<string, string> = {};
 for (const n of slotNames) slots[n] = Astro.slots.has(n) ? await Astro.slots.render(n) : '';
 const cellClass = (main: boolean) => ['rm-cell', main && 'rm-cell--main'];
 const Header = header ? C[header.widget] : null;
 ---
+
 <div class:list={['rm-page', cls]}>
   {Header && <Header {...header!.props} />}
   {packed.map((s) => (
-    <section class="rm-section" id={s.id} aria-labelledby={s.title ? `${s.id}-h` : undefined} aria-label={s.title ? undefined : s.id}>
+    <section
+      class="rm-section"
+      id={s.id}
+      aria-labelledby={s.title ? `${s.id}-h` : undefined}
+      aria-label={s.title ? undefined : s.id}
+    >
       {s.title && (
         <header class="rm-section__head">
           <h2 id={`${s.id}-h`}>{s.title}</h2>
@@ -70,16 +107,26 @@ const Header = header ? C[header.widget] : null;
       <div class="rm-rows">
         {s.rows.map((r) => {
           const render = (c: Cell, main = false) => {
-            if (c.item.slot) return <div class:list={cellClass(main)} data-surface="own" set:html={slots[c.item.slot]} />;
+            if (c.item.slot)
+              return <div class:list={cellClass(main)} data-surface="own" set:html={slots[c.item.slot]} />;
             const W = C[c.item.widget];
-            return <div class:list={cellClass(main)} data-surface={c.surface} data-widget={c.item.widget}><W {...c.item.props} /></div>;
+            return (
+              <div class:list={cellClass(main)} data-surface={c.surface} data-widget={c.item.widget}>
+                <W {...c.item.props} />
+              </div>
+            );
           };
           if (r.pattern === 'collection') {
-            const it = r.cells[0].item, W = C[it.widget];
+            const it = r.cells[0].item,
+              W = C[it.widget];
             return (
               <div class="rm-row" data-pattern="collection">
                 <div class="rm-collection" style={`--_cols:${r.cols}`}>
-                  {(it.items ?? [it.props ?? {}]).map((p) => <div class="rm-cell" data-surface={r.cells[0].surface} data-widget={it.widget}><W {...p} /></div>)}
+                  {(it.items ?? [it.props ?? {}]).map((p) => (
+                    <div class="rm-cell" data-surface={r.cells[0].surface} data-widget={it.widget}>
+                      <W {...p} />
+                    </div>
+                  ))}
                 </div>
               </div>
             );
@@ -99,4 +146,7 @@ const Header = header ? C[header.widget] : null;
     </section>
   ))}
 </div>
-{overlay.map((o) => { const W = C[o.widget]; return <W {...o.props} />; })}
+{overlay.map((o) => {
+  const W = C[o.widget];
+  return <W {...o.props} />;
+})}

@@ -10,31 +10,117 @@ interface Props extends WidgetBase {
   tone?: 'accent' | 'done' | 'doing' | 'track';
   color?: string;
 }
-const { value, label, caption, size = 112, thickness = 10, tone = 'accent', color, theme, class: cls, style } = Astro.props;
+const {
+  value,
+  label,
+  caption,
+  size = 112,
+  thickness = 10,
+  tone = 'accent',
+  color,
+  theme,
+  class: cls,
+  style,
+} = Astro.props;
 const r = (size - thickness) / 2;
 const c = 2 * Math.PI * r;
 const v = Math.max(0, Math.min(100, value));
 ---
-<figure class:list={['rm-ring', cls]} data-tone={tone} style={vars({ '--_size': `${size}px`, '--_c': color }, style)} {...scopeAttrs(theme)}>
-  <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${label ?? 'Progress'}: ${v}%`}>
+
+<figure
+  class:list={['rm-ring', cls]}
+  data-tone={tone}
+  style={vars({ '--_size': `${size}px`, '--_c': color }, style)}
+  {...scopeAttrs(theme)}
+>
+  <svg
+    width={size}
+    height={size}
+    viewBox={`0 0 ${size} ${size}`}
+    role="img"
+    aria-label={`${label ?? 'Progress'}: ${v}%`}
+  >
     <circle class="rm-ring__track" cx={size / 2} cy={size / 2} r={r} stroke-width={thickness} />
-    <circle class="rm-ring__fill" cx={size / 2} cy={size / 2} r={r} stroke-width={thickness}
-      stroke-dasharray={c} stroke-dashoffset={c * (1 - v / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+    <circle
+      class="rm-ring__fill"
+      cx={size / 2}
+      cy={size / 2}
+      r={r}
+      stroke-width={thickness}
+      stroke-dasharray={c}
+      stroke-dashoffset={c * (1 - v / 100)}
+      transform={`rotate(-90 ${size / 2} ${size / 2})`}
+    />
   </svg>
-  <span class="rm-ring__center"><b class="rm-num">{v}%</b>{label && <span>{label}</span>}</span>
+  <span class="rm-ring__center">
+    <b class="rm-num">{v}%</b>
+    {label && <span>{label}</span>}
+  </span>
   {caption && <figcaption class="rm-muted">{caption}</figcaption>}
 </figure>
 <style is:global>
-@layer rm.components {
-  .rm-ring { --_c: var(--rm-accent); position: relative; display: inline-grid; justify-items: center; gap: var(--rm-space-2); margin: 0; }
-  .rm-ring[data-tone="done"] { --_c: var(--rm-done); }
-  .rm-ring[data-tone="doing"] { --_c: var(--rm-doing); }
-  .rm-ring svg { display: block; }
-  .rm-ring__track { fill: none; stroke: var(--rm-surface-3); }
-  .rm-ring__fill { fill: none; stroke: var(--_c); stroke-linecap: round; transition: stroke-dashoffset var(--rm-dur-slow) var(--rm-ease); }
-  .rm-ring__center { position: absolute; top: 0; height: var(--_size); width: var(--_size); display: grid; place-content: center; text-align: center; line-height: 1.1; }
-  .rm-ring__center b { font-family: var(--rm-font-display); font-size: calc(var(--_size) * 0.22); font-weight: var(--rm-weight-display); letter-spacing: -0.03em; }
-  .rm-ring__center span { font-size: var(--rm-text-xs); color: var(--rm-ink-3); }
-  .rm-ring figcaption { font-size: var(--rm-text-sm); max-width: calc(var(--_size) + 40px); text-align: center; }
-}
+  @layer rm.components {
+    .rm-ring {
+      --_c: var(--rm-accent);
+
+      position: relative;
+      display: inline-grid;
+      justify-items: center;
+      gap: var(--rm-space-2);
+      margin: 0;
+    }
+
+    .rm-ring[data-tone='done'] {
+      --_c: var(--rm-done);
+    }
+
+    .rm-ring[data-tone='doing'] {
+      --_c: var(--rm-doing);
+    }
+
+    .rm-ring svg {
+      display: block;
+    }
+
+    .rm-ring__track {
+      fill: none;
+      stroke: var(--rm-surface-3);
+    }
+
+    .rm-ring__fill {
+      fill: none;
+      stroke: var(--_c);
+      stroke-linecap: round;
+      transition: stroke-dashoffset var(--rm-dur-slow) var(--rm-ease);
+    }
+
+    .rm-ring__center {
+      position: absolute;
+      top: 0;
+      height: var(--_size);
+      width: var(--_size);
+      display: grid;
+      place-content: center;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .rm-ring__center b {
+      font-family: var(--rm-font-display);
+      font-size: calc(var(--_size) * 0.22);
+      font-weight: var(--rm-weight-display);
+      letter-spacing: -0.03em;
+    }
+
+    .rm-ring__center span {
+      font-size: var(--rm-text-xs);
+      color: var(--rm-ink-3);
+    }
+
+    .rm-ring figcaption {
+      font-size: var(--rm-text-sm);
+      max-width: calc(var(--_size) + 40px);
+      text-align: center;
+    }
+  }
 </style>

@@ -8,8 +8,21 @@
 import Icon from '../primitives/Icon.astro';
 import type { Status, TopicKind } from '../../lib/roadmap';
 
-export interface GraphNode { id: string; title: string; kind?: TopicKind; status: Status; hours?: number; color?: string }
-interface Props { nodes: GraphNode[]; edges: [string, string][]; colWidth?: number; rowHeight?: number; showStart?: boolean }
+export interface GraphNode {
+  id: string;
+  title: string;
+  kind?: TopicKind;
+  status: Status;
+  hours?: number;
+  color?: string;
+}
+interface Props {
+  nodes: GraphNode[];
+  edges: [string, string][];
+  colWidth?: number;
+  rowHeight?: number;
+  showStart?: boolean;
+}
 const { nodes, edges: rawEdges, colWidth = 160, rowHeight = 180, showStart = true } = Astro.props;
 
 const ids = new Set(nodes.map((n) => n.id));
@@ -47,34 +60,52 @@ edges.forEach(([a, b]) => {
   keys.push(b);
   chains.push({ from: a, to: b, keys });
 });
-const up = new Map<string, string[]>(), down = new Map<string, string[]>();
-chains.forEach((c) => c.keys.forEach((k, i) => {
-  if (i) (up.get(k) ?? up.set(k, []).get(k)!).push(c.keys[i - 1]);
-  if (i < c.keys.length - 1) (down.get(k) ?? down.set(k, []).get(k)!).push(c.keys[i + 1]);
-}));
+const up = new Map<string, string[]>(),
+  down = new Map<string, string[]>();
+chains.forEach((c) =>
+  c.keys.forEach((k, i) => {
+    if (i) (up.get(k) ?? up.set(k, []).get(k)!).push(c.keys[i - 1]);
+    if (i < c.keys.length - 1) (down.get(k) ?? down.set(k, []).get(k)!).push(c.keys[i + 1]);
+  }),
+);
 
 // 3. order rows by barycenter, sweeping down and up
 const idx = () => new Map(rows.flatMap((r) => r.map((it, i) => [it.key, i] as const)));
 for (let pass = 0; pass < 6; pass++) {
   const goingDown = pass % 2 === 0;
   const at = idx();
-  const order = goingDown ? rows.map((_, i) => i).slice(1) : rows.map((_, i) => i).reverse().slice(1);
+  const order = goingDown
+    ? rows.map((_, i) => i).slice(1)
+    : rows
+        .map((_, i) => i)
+        .reverse()
+        .slice(1);
   order.forEach((l) => {
     const nb = goingDown ? up : down;
-    const score = (it: Item) => { const s = (nb.get(it.key) ?? []).map((k) => at.get(k)!); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : at.get(it.key)!; };
-    rows[l] = rows[l].map((it) => ({ it, s: score(it) })).sort((a, b) => a.s - b.s).map((x) => x.it);
+    const score = (it: Item) => {
+      const s = (nb.get(it.key) ?? []).map((k) => at.get(k)!);
+      return s.length ? s.reduce((a, b) => a + b, 0) / s.length : at.get(it.key)!;
+    };
+    rows[l] = rows[l]
+      .map((it) => ({ it, s: score(it) }))
+      .sort((a, b) => a.s - b.s)
+      .map((x) => x.it);
     rows[l].forEach((it, i) => at.set(it.key, i));
   });
 }
 
 // 4. coordinates: each row centred
-const R = 30, LAB = 70; // node radius, label block under a node
+const R = 30,
+  LAB = 70; // node radius, label block under a node
 const rowW = rows.map((r) => r.reduce((s, it) => s + it.w, 0));
 const W = Math.max(colWidth * 2, ...rowW);
 const pos = new Map<string, [number, number]>();
 rows.forEach((r, l) => {
   let x = (W - rowW[l]) / 2;
-  r.forEach((it) => { pos.set(it.key, [x + it.w / 2, 44 + l * rowHeight]); x += it.w; });
+  r.forEach((it) => {
+    pos.set(it.key, [x + it.w / 2, 44 + l * rowHeight]);
+    x += it.w;
+  });
 });
 const H = 44 + (depth - 1) * rowHeight + R + LAB + 16;
 
@@ -88,32 +119,80 @@ const paths = chains.map((c) => {
     const my = (y0 + y1) / 2;
     d += ` C${x0},${my} ${x1},${my} ${x1},${y1}`;
   }
-  const a = byId.get(c.from)!, b = byId.get(c.to)!;
+  const a = byId.get(c.from)!,
+    b = byId.get(c.to)!;
   const state = a.status === 'done' ? (b.status === 'done' ? 'done' : 'open') : 'todo';
   return { d, state, color: a.color };
 });
 
 const open = (n: GraphNode) => n.status === 'doing' || n.status === 'todo';
 const first = nodes.find((n) => n.status === 'doing') ?? nodes.find((n) => n.status === 'todo');
-const icon = (n: GraphNode) => n.status === 'done' ? 'check' : n.status === 'locked' ? 'lock' : n.kind === 'checkpoint' ? 'trophy' : n.kind === 'build' ? 'build' : n.kind === 'study' ? 'study' : 'learn';
+const icon = (n: GraphNode) =>
+  n.status === 'done'
+    ? 'check'
+    : n.status === 'locked'
+      ? 'lock'
+      : n.kind === 'checkpoint'
+        ? 'trophy'
+        : n.kind === 'build'
+          ? 'build'
+          : n.kind === 'study'
+            ? 'study'
+            : 'learn';
 ---
+
 <div class="rm-graph" style={`--_cw:${colWidth}px`}>
-  <div class="rm-graph__canvas" style={`width:${W}px;height:${H}px`} role="group" aria-label={`${nodes.length} topics and ${edges.length} prerequisite links`}>
+  <div
+    class="rm-graph__canvas"
+    style={`width:${W}px;height:${H}px`}
+    role="group"
+    aria-label={`${nodes.length} topics and ${edges.length} prerequisite links`}
+  >
     <svg width={W} height={H} aria-hidden="true">
       <defs>
-        <marker id="rm-graph-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <marker
+          id="rm-graph-arrow"
+          viewBox="0 0 10 10"
+          refX="5"
+          refY="5"
+          markerWidth="5"
+          markerHeight="5"
+          orient="auto-start-reverse"
+        >
           <path d="M1 1 9 5 1 9z" fill="context-stroke" />
         </marker>
       </defs>
-      {paths.map((p) => <path d={p.d} class="rm-graph__edge" data-state={p.state} style={p.color ? `--_c:${p.color}` : undefined} marker-end="url(#rm-graph-arrow)" />)}
+      {paths.map((p) => (
+        <path
+          d={p.d}
+          class="rm-graph__edge"
+          data-state={p.state}
+          style={p.color ? `--_c:${p.color}` : undefined}
+          marker-end="url(#rm-graph-arrow)"
+        />
+      ))}
     </svg>
     {nodes.map((n) => {
       const [x, y] = pos.get(n.id)!;
       return (
-        <button type="button" class="rm-path__node rm-graph__node" data-status={n.status} data-kind={n.kind ?? 'learn'} data-current={open(n) ? '' : undefined}
-          style={`left:${x}px;top:${y}px;${n.color ? `--_c:${n.color};` : ''}`} data-rm-open-topic={n.id} aria-label={`${n.title}, ${n.status}`}>
+        <button
+          type="button"
+          class="rm-path__node rm-graph__node"
+          data-status={n.status}
+          data-kind={n.kind ?? 'learn'}
+          data-current={open(n) ? '' : undefined}
+          style={`left:${x}px;top:${y}px;${n.color ? `--_c:${n.color};` : ''}`}
+          data-rm-open-topic={n.id}
+          aria-label={`${n.title}, ${n.status}`}
+        >
           <Icon name={icon(n)} size={n.kind === 'checkpoint' ? 24 : 22} stroke={2.25} />
-          <span class="rm-graph__label">{n.title}{n.hours ? <small>{n.hours} h</small> : null}{showStart && first?.id === n.id && <b class="rm-graph__start">{n.status === 'doing' ? 'Continue' : 'Start'}</b>}</span>
+          <span class="rm-graph__label">
+            {n.title}
+            {n.hours ? <small>{n.hours} h</small> : null}
+            {showStart && first?.id === n.id && (
+              <b class="rm-graph__start">{n.status === 'doing' ? 'Continue' : 'Start'}</b>
+            )}
+          </span>
         </button>
       );
     })}
@@ -121,36 +200,107 @@ const icon = (n: GraphNode) => n.status === 'done' ? 'check' : n.status === 'loc
 </div>
 <script>
   // a graph wider than its box scrolls; start it centred on the first open topic
-  const centre = () => document.querySelectorAll<HTMLElement>('.rm-graph').forEach((g) => {
-    if (g.scrollWidth <= g.clientWidth || g.dataset.centred) return;
-    const n = g.querySelector<HTMLElement>('.rm-graph__start')?.closest<HTMLElement>('.rm-graph__node');
-    if (n) g.scrollLeft = n.offsetLeft - g.clientWidth / 2;
-    g.dataset.centred = '';
-  });
+  const centre = () =>
+    document.querySelectorAll<HTMLElement>('.rm-graph').forEach((g) => {
+      if (g.scrollWidth <= g.clientWidth || g.dataset.centred) return;
+      const n = g.querySelector<HTMLElement>('.rm-graph__start')?.closest<HTMLElement>('.rm-graph__node');
+      if (n) g.scrollLeft = n.offsetLeft - g.clientWidth / 2;
+      g.dataset.centred = '';
+    });
   centre();
   document.addEventListener('astro:page-load', centre);
 </script>
 <style is:global>
-@layer rm.components {
-  .rm-graph { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: var(--rm-space-2); }
-  .rm-graph__canvas { position: relative; margin-inline: auto; }
-  .rm-graph__canvas > svg { position: absolute; inset: 0; overflow: visible; }
-  .rm-graph__edge { --_c: var(--rm-accent); fill: none; stroke: var(--rm-line-2); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 7; }
-  .rm-graph__edge[data-state="done"] { stroke: var(--_c); stroke-dasharray: none; opacity: .55; }
-  .rm-graph__edge[data-state="open"] { stroke: var(--_c); stroke-dasharray: none; stroke-width: 3; }
-  .rm-graph__node { width: 56px; height: 54px; }
-  .rm-graph__node[data-kind="checkpoint"] { width: 62px; height: 58px; }
-  .rm-graph__node[data-current]:not([data-status="doing"])::before { animation: none; opacity: .6; }
-  .rm-graph__label {
-    position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0;
-    width: calc(var(--_cw) - 14px); text-align: center;
-    font-size: var(--rm-text-xs); font-weight: 650; color: var(--rm-ink); line-height: 1.25;
+  @layer rm.components {
+    .rm-graph {
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      padding-bottom: var(--rm-space-2);
+    }
+
+    .rm-graph__canvas {
+      position: relative;
+      margin-inline: auto;
+    }
+
+    .rm-graph__canvas > svg {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+
+    .rm-graph__edge {
+      --_c: var(--rm-accent);
+
+      fill: none;
+      stroke: var(--rm-line-2);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: 2 7;
+    }
+
+    .rm-graph__edge[data-state='done'] {
+      stroke: var(--_c);
+      stroke-dasharray: none;
+      opacity: 0.55;
+    }
+
+    .rm-graph__edge[data-state='open'] {
+      stroke: var(--_c);
+      stroke-dasharray: none;
+      stroke-width: 3;
+    }
+
+    .rm-graph__node {
+      width: 56px;
+      height: 54px;
+    }
+
+    .rm-graph__node[data-kind='checkpoint'] {
+      width: 62px;
+      height: 58px;
+    }
+
+    .rm-graph__node[data-current]:not([data-status='doing'])::before {
+      animation: none;
+      opacity: 0.6;
+    }
+
+    .rm-graph__label {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      translate: -50% 0;
+      width: calc(var(--_cw) - 14px);
+      text-align: center;
+      font-size: var(--rm-text-xs);
+      font-weight: 650;
+      color: var(--rm-ink);
+      line-height: 1.25;
+    }
+
+    .rm-graph__start {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: var(--rm-radius-sm);
+      background: var(--_c);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .rm-graph__label small {
+      display: block;
+      color: var(--rm-ink-3);
+      font-weight: 500;
+    }
+
+    .rm-graph__node[data-status='locked'] .rm-graph__label {
+      color: var(--rm-ink-3);
+    }
   }
-  .rm-graph__start {
-    display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: var(--rm-radius-sm); background: var(--_c); color: #fff;
-    font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em;
-  }
-  .rm-graph__label small { display: block; color: var(--rm-ink-3); font-weight: 500; }
-  .rm-graph__node[data-status="locked"] .rm-graph__label { color: var(--rm-ink-3); }
-}
 </style>

@@ -10,10 +10,21 @@ interface Props extends WidgetBase {
   title?: string;
   unit?: string;
 }
-const { activity, end, weeks = 20, thresholds = [0.01, 1, 2, 3], title = 'Activity', unit = 'h', theme, class: cls, style } = Astro.props;
+const {
+  activity,
+  end,
+  weeks = 20,
+  thresholds = [0.01, 1, 2, 3],
+  title = 'Activity',
+  unit = 'h',
+  theme,
+  class: cls,
+  style,
+} = Astro.props;
 const start = addDays(mondayOf(end), -(weeks - 1) * 7);
 const cells = Array.from({ length: weeks * 7 }, (_, i) => {
-  const date = addDays(start, i), v = activity[date] ?? 0;
+  const date = addDays(start, i),
+    v = activity[date] ?? 0;
   return { date, v, lvl: thresholds.reduce((a, t, k) => (v >= t ? k + 1 : a), 0), future: date > end };
 });
 const total = cells.reduce((s, c) => s + c.v, 0);
@@ -23,37 +34,149 @@ const monthMarks = Array.from({ length: weeks }, (_, w) => {
   return d.getDate() <= 7 ? d.toLocaleString('en', { month: 'short' }) : '';
 });
 ---
-<section class:list={['rm-card rm-heat', cls]} style={vars({ '--_weeks': weeks }, style)} aria-label={title} {...scopeAttrs(theme)}>
+
+<section
+  class:list={['rm-card rm-heat', cls]}
+  style={vars({ '--_weeks': weeks }, style)}
+  aria-label={title}
+  {...scopeAttrs(theme)}
+>
   <header class="rm-heat__head">
     <h3>{title}</h3>
-    <p class="rm-muted rm-num">{Math.round(total)} {unit} over {active} days</p>
+    <p class="rm-muted rm-num">
+      {Math.round(total)} {unit} over {active} days
+    </p>
   </header>
   <div class="rm-heat__wrap">
-    <div class="rm-heat__months" aria-hidden="true">{monthMarks.map((m) => <span>{m}</span>)}</div>
-    <div class="rm-heat__days" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
-    <div class="rm-heat__grid" role="img" aria-label={`${Math.round(total)} ${unit} studied on ${active} of the last ${weeks * 7} days`}>
-      {cells.map((c) => <i data-l={c.lvl} data-future={c.future ? '' : undefined} title={`${c.date}: ${c.v} ${unit}`}></i>)}
+    <div class="rm-heat__months" aria-hidden="true">
+      {monthMarks.map((m) => (
+        <span>{m}</span>
+      ))}
+    </div>
+    <div class="rm-heat__days" aria-hidden="true">
+      <span>Mon</span>
+      <span></span>
+      <span>Wed</span>
+      <span></span>
+      <span>Fri</span>
+      <span></span>
+      <span></span>
+    </div>
+    <div
+      class="rm-heat__grid"
+      role="img"
+      aria-label={`${Math.round(total)} ${unit} studied on ${active} of the last ${weeks * 7} days`}
+    >
+      {cells.map((c) => (
+        <i data-l={c.lvl} data-future={c.future ? '' : undefined} title={`${c.date}: ${c.v} ${unit}`}></i>
+      ))}
     </div>
   </div>
-  <footer class="rm-heat__legend" aria-hidden="true" data-rm-foot>Less {[0, 1, 2, 3, 4].map((l) => <i data-l={l}></i>)} More</footer>
+  <footer class="rm-heat__legend" aria-hidden="true" data-rm-foot>
+    Less{' '}
+    {[0, 1, 2, 3, 4].map((l) => (
+      <i data-l={l}></i>
+    ))}{' '}
+    More
+  </footer>
 </section>
 <style is:global>
-@layer rm.components {
-  .rm-heat { display: grid; gap: var(--rm-space-4); }
-  .rm-heat__head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--rm-space-2); }
-  .rm-heat__head h3 { font-size: var(--rm-text-lg); }
-  .rm-heat__head p { font-size: var(--rm-text-sm); }
-  .rm-heat__wrap { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 4px 6px; overflow-x: auto; }
-  .rm-heat__months { grid-column: 2; display: grid; grid-template-columns: repeat(var(--_weeks), minmax(10px, 1fr)); gap: 3px; font-size: 10px; color: var(--rm-ink-3); }
-  .rm-heat__days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; font-size: 10px; color: var(--rm-ink-3); line-height: 1; align-items: center; }
-  .rm-heat__grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--_weeks), minmax(10px, 1fr)); gap: 3px; }
-  .rm-heat i { display: block; aspect-ratio: 1; border-radius: max(2px, calc(var(--rm-radius-xs) - 1px)); background: var(--rm-heat-0); }
-  .rm-heat i[data-l="1"] { background: var(--rm-heat-1); }
-  .rm-heat i[data-l="2"] { background: var(--rm-heat-2); }
-  .rm-heat i[data-l="3"] { background: var(--rm-heat-3); }
-  .rm-heat i[data-l="4"] { background: var(--rm-heat-4); }
-  .rm-heat i[data-future] { background: transparent; box-shadow: inset 0 0 0 1px var(--rm-line); }
-  .rm-heat__legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: var(--rm-text-xs); color: var(--rm-ink-3); }
-  .rm-heat__legend i { width: 11px; }
-}
+  @layer rm.components {
+    .rm-heat {
+      display: grid;
+      gap: var(--rm-space-4);
+    }
+
+    .rm-heat__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--rm-space-2);
+    }
+
+    .rm-heat__head h3 {
+      font-size: var(--rm-text-lg);
+    }
+
+    .rm-heat__head p {
+      font-size: var(--rm-text-sm);
+    }
+
+    .rm-heat__wrap {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto auto;
+      gap: 4px 6px;
+      overflow-x: auto;
+    }
+
+    .rm-heat__months {
+      grid-column: 2;
+      display: grid;
+      grid-template-columns: repeat(var(--_weeks), minmax(10px, 1fr));
+      gap: 3px;
+      font-size: 10px;
+      color: var(--rm-ink-3);
+    }
+
+    .rm-heat__days {
+      display: grid;
+      grid-template-rows: repeat(7, 1fr);
+      gap: 3px;
+      font-size: 10px;
+      color: var(--rm-ink-3);
+      line-height: 1;
+      align-items: center;
+    }
+
+    .rm-heat__grid {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, auto);
+      grid-template-columns: repeat(var(--_weeks), minmax(10px, 1fr));
+      gap: 3px;
+    }
+
+    .rm-heat i {
+      display: block;
+      aspect-ratio: 1;
+      border-radius: max(2px, calc(var(--rm-radius-xs) - 1px));
+      background: var(--rm-heat-0);
+    }
+
+    .rm-heat i[data-l='1'] {
+      background: var(--rm-heat-1);
+    }
+
+    .rm-heat i[data-l='2'] {
+      background: var(--rm-heat-2);
+    }
+
+    .rm-heat i[data-l='3'] {
+      background: var(--rm-heat-3);
+    }
+
+    .rm-heat i[data-l='4'] {
+      background: var(--rm-heat-4);
+    }
+
+    .rm-heat i[data-future] {
+      background: transparent;
+      box-shadow: inset 0 0 0 1px var(--rm-line);
+    }
+
+    .rm-heat__legend {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      font-size: var(--rm-text-xs);
+      color: var(--rm-ink-3);
+    }
+
+    .rm-heat__legend i {
+      width: 11px;
+    }
+  }
 </style>

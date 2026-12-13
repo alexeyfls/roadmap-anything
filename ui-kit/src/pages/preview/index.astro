@@ -15,9 +15,16 @@ import { header, sections, drawer } from '../../lib/demoPage';
 
 const mainTracks = D.rm.tracks.filter((t) => t.kind !== 'foundation');
 ---
-<Base title={`${D.rm.title} — roadmap`} description="An example roadmap built from the UI kit: today, the week, tracks, checkpoints, schedule and goals." theme={{ preset: 'board', mode: 'light' }}>
+
+<Base
+  title={`${D.rm.title} — roadmap`}
+  description="An example roadmap built from the UI kit: today, the week, tracks, checkpoints, schedule and goals."
+  theme={{ preset: 'board', mode: 'light' }}
+>
   <header class="pv-top">
-    <a href="../" class="pv-back">← Styleguide</a>
+    <a href="../" class="pv-back">
+      ← Styleguide
+    </a>
     <span class="rm-muted">Example roadmap · themed with the styleguide’s current settings</span>
   </header>
   <main>
@@ -29,8 +36,26 @@ const mainTracks = D.rm.tracks.filter((t) => t.kind !== 'foundation');
             return (
               <div data-rm-panel={t.id} class="rm-row" data-pattern="halves">
                 <div class="rm-row__grid">
-                  <div class="rm-cell"><div class="pv-stack">{phases.map((p) => <PhaseCard {...p} />)}</div></div>
-                  <div class="rm-cell" data-surface="panel"><div class="pv-paths">{phases.map((p) => <PathMap label={p.label} title={p.title} nodes={D.pathNodes(p.id)} color={p.color} amplitude={52} />)}</div></div>
+                  <div class="rm-cell">
+                    <div class="pv-stack">
+                      {phases.map((p) => (
+                        <PhaseCard {...p} />
+                      ))}
+                    </div>
+                  </div>
+                  <div class="rm-cell" data-surface="panel">
+                    <div class="pv-paths">
+                      {phases.map((p) => (
+                        <PathMap
+                          label={p.label}
+                          title={p.title}
+                          nodes={D.pathNodes(p.id)}
+                          color={p.color}
+                          amplitude={52}
+                        />
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             );
@@ -42,8 +67,36 @@ const mainTracks = D.rm.tracks.filter((t) => t.kind !== 'foundation');
 </Base>
 
 <style is:global>
-  .pv-top { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; max-width: calc(1200px + 2 * clamp(16px, 4vw, 32px)); margin: 0 auto; padding: 16px clamp(16px, 4vw, 32px) 0; font-size: var(--rm-text-sm); }
-  .pv-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--rm-ink); text-decoration: none; }
-  .pv-stack { display: grid; gap: var(--rm-gutter); align-content: start; }
-  .pv-paths { display: grid; gap: var(--rm-space-8); justify-items: center; }
+  .pv-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    align-items: center;
+    justify-content: space-between;
+    max-width: calc(1200px + 2 * clamp(16px, 4vw, 32px));
+    margin: 0 auto;
+    padding: 16px clamp(16px, 4vw, 32px) 0;
+    font-size: var(--rm-text-sm);
+  }
+
+  .pv-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--rm-ink);
+    text-decoration: none;
+  }
+
+  .pv-stack {
+    display: grid;
+    gap: var(--rm-gutter);
+    align-content: start;
+  }
+
+  .pv-paths {
+    display: grid;
+    gap: var(--rm-space-8);
+    justify-items: center;
+  }
 </style>

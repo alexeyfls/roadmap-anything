@@ -17,9 +17,13 @@ and `schedule.week`; it may be the input file itself.
 Exit 1 on any error (nothing is written); warnings never stop it. Standard library only.
 The skill's CLI (scripts/roadmap.mjs) runs this; you rarely need to call it yourself.
 """
+
 from __future__ import annotations
 
-import argparse, json, math, sys
+import argparse
+import json
+import math
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -50,7 +54,12 @@ def reference_errors(d: dict) -> list[str]:
             seen.add(x["id"])
         return seen
 
-    tracks, phases, topics, goals = ids(d["tracks"], "track"), ids(d["phases"], "phase"), ids(d["topics"], "topic"), ids(d.get("goals"), "goal")
+    tracks, phases, topics, goals = (
+        ids(d["tracks"], "track"),
+        ids(d["phases"], "phase"),
+        ids(d["topics"], "topic"),
+        ids(d.get("goals"), "goal"),
+    )
     kinds = [t["kind"] for t in d["tracks"]]
     for k, mx in KIND_LIMITS:
         if kinds.count(k) > mx:
@@ -91,7 +100,7 @@ def reference_errors(d: dict) -> list[str]:
         if state.get(n) == 2:
             return False
         if state.get(n) == 1:
-            errs.append("prerequisite cycle: " + " -> ".join(path[path.index(n):] + [n]))
+            errs.append("prerequisite cycle: " + " -> ".join(path[path.index(n) :] + [n]))
             return True
         state[n] = 1
         if any(x in pre and visit(x, path + [n]) for x in pre.get(n, [])):
@@ -113,7 +122,9 @@ def reference_errors(d: dict) -> list[str]:
                 errs.append(f"milestone '{m['label']}': unknown phase '{x}'")
     for b in d["schedule"].get("breaks", []):
         if b["to"] < b["from"]:
-            errs.append(f"schedule.breaks: '{b.get('label', b['from'])}' ends ({b['to']}) before it starts ({b['from']})")
+            errs.append(
+                f"schedule.breaks: '{b.get('label', b['from'])}' ends ({b['to']}) before it starts ({b['from']})"
+            )
     return errs
 
 
@@ -138,13 +149,17 @@ def content_warnings(d: dict) -> list[str]:
                 run.append(t["id"])
                 continue
             if len(run) >= STUDY_RUN_MAX:
-                out.append(f"phase '{p['id']}': {len(run)} study topics in a row ({', '.join(run)}); "
-                           "put a build topic between them so study and practice alternate")
+                out.append(
+                    f"phase '{p['id']}': {len(run)} study topics in a row ({', '.join(run)}); "
+                    "put a build topic between them so study and practice alternate"
+                )
             run = []
     sch = d["schedule"]
     for b in sch.get("breaks", []):
         if sch.get("startDate") and b["from"] <= b["to"] < sch["startDate"]:
-            out.append(f"schedule.breaks: '{b.get('label', b['from'])}' is over before the plan starts ({sch['startDate']})")
+            out.append(
+                f"schedule.breaks: '{b.get('label', b['from'])}' is over before the plan starts ({sch['startDate']})"
+            )
     return out
 
 
@@ -156,7 +171,9 @@ def brief_errors(b: dict, d: dict) -> list[str]:
     t, sch = b["time"], d["schedule"]
     days = {k: float(v) for k, v in t["days"].items() if v > 0}
     if abs(sum(days.values()) - t["hoursPerWeek"]) > 0.01:
-        errs.append(f"brief: time.days add up to {sum(days.values()):g} h, but time.hoursPerWeek is {t['hoursPerWeek']:g}")
+        errs.append(
+            f"brief: time.days add up to {sum(days.values()):g} h, but time.hoursPerWeek is {t['hoursPerWeek']:g}"
+        )
     planned = day_hours(sch)
     if {k: round(v, 2) for k, v in planned.items()} != {k: round(v, 2) for k, v in days.items()}:
         errs.append(f"roadmap schedule ({_days(planned)}) differs from brief time.days ({_days(days)})")
@@ -164,13 +181,17 @@ def brief_errors(b: dict, d: dict) -> list[str]:
         if (t.get(key) or None) != (sch.get(key) or None):
             errs.append(f"roadmap schedule.{key} differs from brief time.{key}")
     if b.get("language", "en") != d.get("language", "en"):
-        errs.append(f"roadmap language '{d.get('language', 'en')}' differs from brief language '{b.get('language', 'en')}'")
+        errs.append(
+            f"roadmap language '{d.get('language', 'en')}' differs from brief language '{b.get('language', 'en')}'"
+        )
     if "theme" in b["output"] and b["output"]["theme"] != d.get("theme"):
         errs.append("roadmap theme differs from brief output.theme")
     kinds = {tr["kind"] for tr in d["tracks"]}
     for k, on in (b.get("shape", {}).get("tracks") or {}).items():
         if on != (k in kinds):
-            errs.append(f"brief shape.tracks.{k} is {str(on).lower()}, but the roadmap {'has no' if on else 'has a'} {k} track")
+            errs.append(
+                f"brief shape.tracks.{k} is {str(on).lower()}, but the roadmap {'has no' if on else 'has a'} {k} track"
+            )
     return errs
 
 
@@ -185,7 +206,10 @@ def brief_warnings(b: dict, d: dict, months: dict[str, list[int]]) -> list[str]:
     if deadline != "none" and start:
         end = date.fromisoformat(start) + timedelta(days=round(core_end(d, months) * MONTH_DAYS))
         if end.isoformat() > deadline:
-            out.append(f"the core path ends about {end.isoformat()}, after the deadline {deadline}: cut scope, add hours or move the date")
+            out.append(
+                f"the core path ends about {end.isoformat()}, after the deadline {deadline}: "
+                "cut scope, add hours or move the date"
+            )
     return out
 
 
@@ -213,19 +237,24 @@ def auto_week(d: dict) -> dict:
         if per_day.get(wday, 0) >= wu["hours"]:
             week[wday].append({"lane": "write", "hours": wu["hours"], "label": "Write-up"})
             per_day[wday] -= wu["hours"]
-    share = {"main": 0.45, "second": 0.2 if kinds.count("main") > 1 else 0.0,
-             "fundamentals": 0.2 if "fundamentals" in kinds else 0.0,
-             "practice": 0.15 if "practice" in kinds else 0.0}
+    share = {
+        "main": 0.45,
+        "second": 0.2 if kinds.count("main") > 1 else 0.0,
+        "fundamentals": 0.2 if "fundamentals" in kinds else 0.0,
+        "practice": 0.15 if "practice" in kinds else 0.0,
+    }
     total, parts = sum(per_day.values()), sum(share.values())
     budget = {k: total * v / parts for k, v in share.items() if v > 0}
     for day in sorted((k for k in per_day if per_day[k] > 0), key=lambda k: (-per_day[k], DAYS.index(k))):
         lane = max(budget, key=lambda k: (budget[k], k == "main"))
         h = per_day[day]
         budget[lane] -= h
-        prefer, label = {"main": ("build", "Long build block") if h >= 3 else ("learn", "Reading and exercises"),
-                         "second": ("build", "Build session"),
-                         "fundamentals": ("any", "Fundamentals"),
-                         "practice": ("any", "Practice")}[lane]
+        prefer, label = {
+            "main": ("build", "Long build block") if h >= 3 else ("learn", "Reading and exercises"),
+            "second": ("build", "Build session"),
+            "fundamentals": ("any", "Fundamentals"),
+            "practice": ("any", "Practice"),
+        }[lane]
         week[day].insert(0, {"lane": lane, "hours": h, "label": label, "prefer": prefer})
     return {k: v for k, v in week.items() if v}
 
@@ -245,22 +274,40 @@ def simulate(d: dict, week: dict, months: dict, gated: bool):
     if gated:
         order.sort(key=lambda p: (months[p["id"]][0], months[p["id"]][1], d["phases"].index(p)))
     by_id = {t["id"]: t for t in d["topics"]}
-    in_plan = {t["id"] for t in d["topics"] if t["kind"] != "checkpoint" and t["hours"] > 0
-               and is_core(t, phase[t["phase"]]) and not phase[t["phase"]].get("advanced")}
+    in_plan = {
+        t["id"]
+        for t in d["topics"]
+        if t["kind"] != "checkpoint"
+        and t["hours"] > 0
+        and is_core(t, phase[t["phase"]])
+        and not phase[t["phase"]].get("advanced")
+    }
     rem = {i: by_id[i]["hours"] for i in in_plan}
     topics = {p["id"]: [t for t in d["topics"] if t["phase"] == p["id"] and t["id"] in in_plan] for p in order}
-    track_kind = lambda p: kind_of[p["track"]]
-    is_open = lambda t: rem.get(t["id"], 0) > 1e-6
-    ph_open = lambda p: any(is_open(t) for t in topics[p["id"]])
-    pre_ok = lambda t: all(x not in in_plan or not is_open(by_id[x]) for x in t.get("prerequisites", []))
-    fits = lambda t, k: k == "any" or t["kind"] == k or (k == "learn" and t["kind"] == "study")
+
+    def track_kind(p):
+        return kind_of[p["track"]]
+
+    def is_open(t):
+        return rem.get(t["id"], 0) > 1e-6
+
+    def ph_open(p):
+        return any(is_open(t) for t in topics[p["id"]])
+
+    def pre_ok(t):
+        return all(x not in in_plan or not is_open(by_id[x]) for x in t.get("prerequisites", []))
+
+    def fits(t, kind):
+        return kind == "any" or t["kind"] == kind or (kind == "learn" and t["kind"] == "study")
 
     def lanes(month):
         non = [p for p in order if track_kind(p) not in ("fundamentals", "practice") and ph_open(p)]
         main = non[0] if non else None
         second = None
         if main:
-            second = next((p for p in non if p["track"] != main["track"] and (not gated or months[p["id"]][0] <= month)), main)
+            second = next(
+                (p for p in non if p["track"] != main["track"] and (not gated or months[p["id"]][0] <= month)), main
+            )
         fund = next((p for p in order if track_kind(p) == "fundamentals" and ph_open(p)), None)
         prac = next((p for p in order if track_kind(p) == "practice" and ph_open(p)), None)
         return {"main": main, "second": second, "fundamentals": fund, "practice": prac}
@@ -276,8 +323,11 @@ def simulate(d: dict, week: dict, months: dict, gated: bool):
         o = [t for t in pool if is_open(t)]
         if not o:
             return None
-        return (next((t for t in o if pre_ok(t) and fits(t, kind)), None)
-                or next((t for t in o if pre_ok(t)), None) or first_open_prerequisite(o[0], set()))
+        return (
+            next((t for t in o if pre_ok(t) and fits(t, kind)), None)
+            or next((t for t in o if pre_ok(t)), None)
+            or first_open_prerequisite(o[0], set())
+        )
 
     sch = d["schedule"]
     start = date.fromisoformat(sch["startDate"]) if sch.get("startDate") else date(2027, 1, 4)  # a Monday
@@ -312,7 +362,9 @@ def simulate(d: dict, week: dict, months: dict, gated: bool):
                 if not t:
                     break
                 x = min(h, rem[t["id"]])
-                rem[t["id"]] -= x; h -= x; left -= x
+                rem[t["id"]] -= x
+                h -= x
+                left -= x
                 first.setdefault(t["phase"], day)
                 if not ph_open(phase[t["phase"]]):
                     last[t["phase"]] = day
@@ -325,7 +377,10 @@ def plan_months(d: dict, week: dict, topic_hours: float) -> tuple[dict[str, list
     given = {p["id"]: p.get("months") for p in d["phases"]}
     if all(given.values()):
         return {k: list(v) for k, v in given.items()}, []
-    to_month = lambda day: 1 + math.floor(day / MONTH_DAYS)
+
+    def to_month(day):
+        return 1 + math.floor(day / MONTH_DAYS)
+
     core = [p for p in d["phases"] if not p.get("advanced")]
     # pass 1 without gating gives every phase a start month; pass 2 gates the second lane on it
     months = {p["id"]: [1, 1] for p in d["phases"]}
@@ -349,8 +404,11 @@ def plan_months(d: dict, week: dict, topic_hours: float) -> tuple[dict[str, list
             s = cursor.get(p["track"], end_month + 1)
             months[p["id"]] = [s, s + length - 1]
             cursor[p["track"]] = s + length
-    warns = [f"phase '{p['id']}': no core hours, so it has no place in the schedule"
-             for p in core if p["id"] not in first and not given[p["id"]]]
+    warns = [
+        f"phase '{p['id']}': no core hours, so it has no place in the schedule"
+        for p in core
+        if p["id"] not in first and not given[p["id"]]
+    ]
     return months, warns
 
 
@@ -361,10 +419,16 @@ def core_end(d: dict, months: dict) -> int:
 def schedule_warnings(d: dict, week: dict) -> list[str]:
     have = {t["kind"] for t in d["tracks"]}
     used = {s["lane"] for ss in week.values() for s in ss}
-    out = [f"week has {k} sessions but no {k} track; they go to the main track"
-           for k in ("fundamentals", "practice") if k in used and k not in have]
-    out += [f"there is a {k} track but no {k} session in the week; its topics will never be scheduled"
-            for k in ("fundamentals", "practice") if k in have and k not in used]
+    out = [
+        f"week has {k} sessions but no {k} track; they go to the main track"
+        for k in ("fundamentals", "practice")
+        if k in used and k not in have
+    ]
+    out += [
+        f"there is a {k} track but no {k} session in the week; its topics will never be scheduled"
+        for k in ("fundamentals", "practice")
+        if k in have and k not in used
+    ]
     return out
 
 
@@ -373,14 +437,18 @@ def summary(d: dict, months: dict, weekly: float) -> str:
     phase = {p["id"]: p for p in d["phases"]}
     track_of = {p["id"]: p["track"] for p in d["phases"]}
     core = [t for t in d["topics"] if t["kind"] != "checkpoint" and is_core(t, phase[t["phase"]])]
-    lines = [f"{d['title']}: {len(d['phases'])} phases, {sum(t['kind'] != 'checkpoint' for t in d['topics'])} topics, "
-             f"{sum(t['hours'] for t in core):g} core hours, about {core_end(d, months)} months at {weekly:g} h/week"]
+    lines = [
+        f"{d['title']}: {len(d['phases'])} phases, {sum(t['kind'] != 'checkpoint' for t in d['topics'])} topics, "
+        f"{sum(t['hours'] for t in core):g} core hours, about {core_end(d, months)} months at {weekly:g} h/week"
+    ]
     for tr in sorted(d["tracks"], key=lambda t: KIND_ORDER[t["kind"]]):
         lines.append(f"  {tr['name']:<28} {sum(t['hours'] for t in core if track_of[t['phase']] == tr['id']):>6g} h")
     lines.append("  phases:")
     for p in d["phases"]:
         m = months[p["id"]]
-        lines.append(f"    {p['id']:<6} M{m[0]}-{m[1]:<3} {p['label']}: {p['title']}{' (advanced)' if p.get('advanced') else ''}")
+        lines.append(
+            f"    {p['id']:<6} M{m[0]}-{m[1]:<3} {p['label']}: {p['title']}{' (advanced)' if p.get('advanced') else ''}"
+        )
     return "\n".join(lines)
 
 
@@ -390,7 +458,11 @@ def run(d: dict, b: dict | None) -> tuple[list[str], list[str], dict | None]:
     if not errs:
         errs = reference_errors(d)
     if b is not None:
-        errs += brief_errors(b, d) if not errs else [f"brief schema: {e}" for e in schema_check.check(b, schema_check.load_schema("brief"))]
+        errs += (
+            brief_errors(b, d)
+            if not errs
+            else [f"brief schema: {e}" for e in schema_check.check(b, schema_check.load_schema("brief"))]
+        )
     if errs:
         return errs, [], None
     warns = content_warnings(d)
@@ -422,6 +494,7 @@ def main(argv=None) -> int:
 
     def load(path):
         return json.loads(Path(path).read_text(encoding="utf-8"))
+
     try:
         d = load(a.roadmap)
         b = load(a.brief) if a.brief else None

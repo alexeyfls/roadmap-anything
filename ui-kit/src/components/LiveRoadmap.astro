@@ -16,38 +16,57 @@ import Icon from './primitives/Icon.astro';
 import { livePage } from '../lib/livePage';
 import type { Roadmap } from '../lib/roadmap';
 
-interface Props { roadmap: Roadmap; logo?: string }
+interface Props {
+  roadmap: Roadmap;
+  logo?: string;
+}
 const P = livePage(Astro.props.roadmap);
 const logo = Astro.props.logo ?? P.rm.logo ?? P.rm.title.trim().charAt(0).toUpperCase();
 const theme = P.rm.theme ?? { preset: 'precision', mode: 'dark' };
 const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as const;
 ---
-<Base title={P.rm.title} description={`${P.rm.title}: tracks, phases and topics with steps, a weekly plan and saved progress.`} theme={theme} persist={false} lang={P.rm.language ?? 'en'}>
-  <script is:inline define:vars={{ KEY: P.key, TOPICS: P.client.topics.map((t) => [t.id, t.s.length]) }}>
+
+<Base
+  title={P.rm.title}
+  description={`${P.rm.title}: tracks, phases and topics with steps, a weekly plan and saved progress.`}
+  theme={theme}
+  persist={false}
+  lang={P.rm.language ?? 'en'}
+>
+  <script is:inline define:vars={{ KEY: P.key, TOPICS: P.client.topics.map((t) => [t.id, t.steps.length]) }}>
     // Runs before the widgets read localStorage: theme mode, the move from the old page's
     // storage, and a hook that announces every write so the page can repaint and sync.
     (() => {
-      const root = document.documentElement, LS = localStorage;
+      const root = document.documentElement,
+        LS = localStorage;
       try {
-        const m = LS.getItem(KEY + ':mode') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        const m =
+          LS.getItem(KEY + ':mode') ||
+          (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         root.dataset.rmMode = m;
-      } catch {}
+      } catch {
+        /* storage blocked: the page's default mode stays */
+      }
       try {
         const old = JSON.parse(LS.getItem(KEY + '.v1') || 'null');
         if (old && !LS.getItem(KEY + ':migrated')) {
           TOPICS.forEach(([id, n]) => {
             const all = old[id] === 'done' || old[id] === 'skip';
             const arr = Array.from({ length: n }, (_, i) => all || !!old[`s:${id}:${i}`]);
-            if (arr.some(Boolean) && !LS.getItem(`${KEY}:steps:${id}`)) LS.setItem(`${KEY}:steps:${id}`, JSON.stringify(arr));
+            if (arr.some(Boolean) && !LS.getItem(`${KEY}:steps:${id}`))
+              LS.setItem(`${KEY}:steps:${id}`, JSON.stringify(arr));
           });
-          const act = JSON.parse(LS.getItem(KEY + '.activity') || '{}'), out = JSON.parse(LS.getItem(KEY + ':activity') || '{}');
+          const act = JSON.parse(LS.getItem(KEY + '.activity') || '{}'),
+            out = JSON.parse(LS.getItem(KEY + ':activity') || '{}');
           for (const [d, e] of Object.entries(act)) if (out[d] === undefined && e && e.h) out[d] = e.h;
           LS.setItem(KEY + ':activity', JSON.stringify(out));
           const start = LS.getItem(KEY + '.start');
           if (start && !LS.getItem(KEY + ':start')) LS.setItem(KEY + ':start', start);
           LS.setItem(KEY + ':migrated', new Date().toISOString());
         }
-      } catch {}
+      } catch {
+        /* nothing to move, or storage blocked */
+      }
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k, v) {
         set.call(this, k, v);
@@ -61,32 +80,72 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
 
   <header class="lv-bar">
     <div class="lv-bar__in">
-      <span class="lv-brand"><span class="lv-logo" aria-hidden="true">{logo}</span><b>{P.rm.title}</b></span>
+      <span class="lv-brand">
+        <span class="lv-logo" aria-hidden="true">
+          {logo}
+        </span>
+        <b>{P.rm.title}</b>
+      </span>
       <div class="lv-bar__r">
-        <span class="lv-save rm-muted" data-lv-save role="status">Saved in this browser</span>
-        <label class="lv-start"><span>Started on</span><input type="date" data-lv-start /></label>
-        <button type="button" class="rm-btn" data-variant="ghost" data-lv-mode aria-label="Switch light or dark">Light</button>
+        <span class="lv-save rm-muted" data-lv-save role="status">
+          Saved in this browser
+        </span>
+        <label class="lv-start">
+          <span>Started on</span>
+          <input type="date" data-lv-start />
+        </label>
+        <button
+          type="button"
+          class="rm-btn"
+          data-variant="ghost"
+          data-lv-mode
+          aria-label="Switch light or dark"
+        >
+          Light
+        </button>
       </div>
     </div>
   </header>
 
   <main>
-    <TrackSwitcher class="lv-views" variant="underline" name="Views" active="today"
-      tabs={P.views.map((v) => (v.id === 'map' ? { id: v.id, label: v.label, pct: 0 } : { id: v.id, label: v.label }))}>
+    <TrackSwitcher
+      class="lv-views"
+      variant="underline"
+      name="Views"
+      active="today"
+      tabs={P.views.map((v) =>
+        v.id === 'map' ? { id: v.id, label: v.label, pct: 0 } : { id: v.id, label: v.label },
+      )}
+    >
       {P.views.map((v) => (
         <div data-rm-panel={v.id}>
           <RoadmapLayout header={v.header} sections={v.sections}>
             {v.id === 'today' && <div slot="review-today" data-lv-dock="today"></div>}
             {v.id === 'today' && (
               <div slot="check-today" class="rm-card lv-due" data-lv-check-card>
-                <div><p class="rm-eyebrow" data-lv-check-label>Checkpoint</p><h3 data-lv-check-title></h3></div>
+                <div>
+                  <p class="rm-eyebrow" data-lv-check-label>
+                    Checkpoint
+                  </p>
+                  <h3 data-lv-check-title></h3>
+                </div>
                 <p class="rm-muted" data-lv-check-text></p>
-                <button type="button" class="rm-btn" data-variant="primary" data-rm-foot data-lv-open-quiz="">Start the checkpoint</button>
+                <button type="button" class="rm-btn" data-variant="primary" data-rm-foot data-lv-open-quiz="">
+                  Start the checkpoint
+                </button>
               </div>
             )}
             {v.id === 'map' && (
               <div slot="map" class="lv-map">
-                <PathMap layout="lanes" label="All tracks" title={`${P.rm.title}, by prerequisite`} nodes={P.map.nodes} edges={P.map.edges} lanes={P.map.lanes} groups={P.map.groups} />
+                <PathMap
+                  layout="lanes"
+                  label="All tracks"
+                  title={`${P.rm.title}, by prerequisite`}
+                  nodes={P.map.nodes}
+                  edges={P.map.edges}
+                  lanes={P.map.lanes}
+                  groups={P.map.groups}
+                />
               </div>
             )}
             {v.id === 'plan' && (
@@ -96,7 +155,9 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
                   <p class="rm-eyebrow">Weekly review</p>
                   <h3>This week’s review is on Today</h3>
                   <p class="rm-muted">It sits above today’s sessions until you start the week.</p>
-                  <a class="rm-btn" data-rm-foot href="#today">Go to Today</a>
+                  <a class="rm-btn" data-rm-foot href="#today">
+                    Go to Today
+                  </a>
                 </div>
               </div>
             )}
@@ -107,20 +168,44 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
     <footer class="lv-foot rm-muted">{P.rm.notes?.footer}</footer>
   </main>
 
-  <TopicDrawer {...(P.drawer.props as any)} />
-  <dialog class="rm-drawer lv-quizzes" data-lv-quizzes aria-label="Phase checkpoint" style="--_w:600px">
+  <TopicDrawer {...P.drawer} />
+  <dialog
+    class="rm-drawer lv-quizzes"
+    data-lv-quizzes
+    aria-label="Phase checkpoint"
+    style="
+
+--_w:600px"
+  >
     <div class="rm-drawer__sheet">
-      <button type="button" class="rm-btn rm-drawer__close" data-variant="ghost" aria-label="Close" data-rm-close><Icon name="x" size={18} /></button>
+      <button
+        type="button"
+        class="rm-btn rm-drawer__close"
+        data-variant="ghost"
+        aria-label="Close"
+        data-rm-close
+      >
+        <Icon name="x" size={18} />
+      </button>
       {P.quizPhases.map((p) => (
         <div data-lv-quiz={p.id} hidden>
-          <CheckpointQuiz phaseId={p.id} title={`${p.id}: ${p.title}`} questions={p.definitionOfDone!} storageKey={P.key} />
+          <CheckpointQuiz
+            phaseId={p.id}
+            title={`${p.id}: ${p.title}`}
+            questions={p.definitionOfDone!}
+            storageKey={P.key}
+          />
         </div>
       ))}
     </div>
   </dialog>
 
   <template id="lv-glyphs">
-    {glyphs.map((g) => <span data-g={g}><Icon name={g} size={12} stroke={2.5} /></span>)}
+    {glyphs.map((g) => (
+      <span data-g={g}>
+        <Icon name={g} size={12} stroke={2.5} />
+      </span>
+    ))}
   </template>
   <script type="application/json" id="lv-data" set:html={JSON.stringify(P.client)} />
   <script>
@@ -130,41 +215,218 @@ const glyphs = ['check', 'lock', 'half', 'circle', 'trophy', 'clock', 'play'] as
 
 <style is:global>
   /* Two sticky rows: the bar (fixed height) and the view tabs under it. */
-  :root { --lv-bar: 52px; scroll-padding-top: calc(var(--lv-bar) + 56px); }
-  .lv-bar { position: sticky; top: 0; z-index: 20; height: var(--lv-bar); background: var(--rm-bg); border-bottom: 1px solid var(--rm-line); }
-  .lv-bar__in { height: 100%; max-width: var(--rm-page-max, 1200px); margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); display: flex; align-items: center; justify-content: space-between; gap: var(--rm-space-4); }
-  .lv-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; font-size: var(--rm-text-sm); }
-  .lv-brand b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lv-logo { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--rm-radius-sm); background: var(--rm-accent); color: var(--rm-accent-on, #fff); font-family: var(--rm-font-mono); font-weight: 700; font-size: 13px; }
-  .lv-bar__r { display: flex; align-items: center; gap: var(--rm-space-3); flex: none; }
-  .lv-save { font-size: var(--rm-text-xs); }
-  .lv-save[data-mode="error"] { color: var(--rm-warn); }
-  .lv-start { display: inline-flex; align-items: center; gap: 8px; font-size: var(--rm-text-xs); color: var(--rm-ink-3); }
-  .lv-start input { font: inherit; font-size: var(--rm-text-sm); color: var(--rm-ink); background: var(--rm-surface); border: 1px solid var(--rm-line-2); border-radius: var(--rm-radius-sm); min-height: 36px; padding: 0 8px; color-scheme: light dark; }
-  .lv-views { gap: 0; }
-  .lv-views > .rm-tabs__list {
-    position: sticky; top: var(--lv-bar); z-index: 19; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-    justify-self: stretch; max-width: none; padding: 0 max(clamp(16px, 4vw, 32px), calc((100% - var(--rm-page-max, 1200px)) / 2));
-    gap: var(--rm-space-5); background: var(--rm-bg);
+  :root {
+    --lv-bar: 52px;
+
+    scroll-padding-top: calc(var(--lv-bar) + 56px);
   }
-  .lv-views > .rm-tabs__list .rm-tabs__tab { min-height: 48px; flex: none; font-size: var(--rm-text-md); }
-  .lv-views > .rm-tabs__panels > [data-rm-panel] > .rm-page { padding-top: var(--rm-space-6); }
+
+  .lv-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: var(--lv-bar);
+    background: var(--rm-bg);
+    border-bottom: 1px solid var(--rm-line);
+  }
+
+  .lv-bar__in {
+    height: 100%;
+    max-width: var(--rm-page-max, 1200px);
+    margin: 0 auto;
+    padding: 0 clamp(16px, 4vw, 32px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rm-space-4);
+  }
+
+  .lv-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: var(--rm-text-sm);
+  }
+
+  .lv-brand b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lv-logo {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--rm-radius-sm);
+    background: var(--rm-accent);
+    color: var(--rm-accent-on, #fff);
+    font-family: var(--rm-font-mono);
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .lv-bar__r {
+    display: flex;
+    align-items: center;
+    gap: var(--rm-space-3);
+    flex: none;
+  }
+
+  .lv-save {
+    font-size: var(--rm-text-xs);
+  }
+
+  .lv-save[data-mode='error'] {
+    color: var(--rm-warn);
+  }
+
+  .lv-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--rm-text-xs);
+    color: var(--rm-ink-3);
+  }
+
+  .lv-start input {
+    font: inherit;
+    font-size: var(--rm-text-sm);
+    color: var(--rm-ink);
+    background: var(--rm-surface);
+    border: 1px solid var(--rm-line-2);
+    border-radius: var(--rm-radius-sm);
+    min-height: 36px;
+    padding: 0 8px;
+    color-scheme: light dark;
+  }
+
+  .lv-views {
+    gap: 0;
+  }
+
+  .lv-views > .rm-tabs__list {
+    position: sticky;
+    top: var(--lv-bar);
+    z-index: 19;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-self: stretch;
+    max-width: none;
+    padding: 0 max(clamp(16px, 4vw, 32px), calc((100% - var(--rm-page-max, 1200px)) / 2));
+    gap: var(--rm-space-5);
+    background: var(--rm-bg);
+  }
+
+  .lv-views > .rm-tabs__list .rm-tabs__tab {
+    min-height: 48px;
+    flex: none;
+    font-size: var(--rm-text-md);
+  }
+
+  .lv-views > .rm-tabs__panels > [data-rm-panel] > .rm-page {
+    padding-top: var(--rm-space-6);
+  }
+
   /* Today's two cards that only show when due. */
-  .rm-section:is(#due-review, #due-check):not([data-due]) { display: none; }
-  .lv-due { display: grid; gap: var(--rm-space-3); justify-items: start; }
-  .lv-due h3, .lv-moved h3 { font-size: var(--rm-text-lg); }
-  .lv-dock, .lv-dock > * { height: 100%; }
-  .lv-moved { display: grid; gap: var(--rm-space-3); align-content: start; justify-items: start; }
-  .lv-moved[hidden] { display: none; }
+  .rm-section:is(#due-review, #due-check):not([data-due]) {
+    display: none;
+  }
+
+  .lv-due {
+    display: grid;
+    gap: var(--rm-space-3);
+    justify-items: start;
+  }
+
+  .lv-due h3,
+  .lv-moved h3 {
+    font-size: var(--rm-text-lg);
+  }
+
+  .lv-dock,
+  .lv-dock > * {
+    height: 100%;
+  }
+
+  .lv-moved {
+    display: grid;
+    gap: var(--rm-space-3);
+    align-content: start;
+    justify-items: start;
+  }
+
+  .lv-moved[hidden] {
+    display: none;
+  }
+
   /* The checkpoint button on a phase card of the map. */
-  .lv-cp { all: unset; cursor: pointer; justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; padding: 2px 8px; border-radius: var(--rm-radius-xs); font-size: var(--rm-text-xs); font-weight: 650; color: var(--rm-ink-2); border: 1px solid var(--rm-line-2); }
-  .lv-cp:hover { color: var(--rm-ink); border-color: var(--rm-ink-3); }
-  .lv-cp:focus-visible { outline: 2px solid var(--rm-focus); outline-offset: 2px; }
-  .lv-cp[data-passed] { color: var(--rm-done); border-color: color-mix(in oklab, var(--rm-done) 45%, transparent); }
-  .lv-cp[data-due] { color: var(--rm-doing); border-color: var(--rm-doing); }
+  .lv-cp {
+    all: unset;
+    cursor: pointer;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: var(--rm-radius-xs);
+    font-size: var(--rm-text-xs);
+    font-weight: 650;
+    color: var(--rm-ink-2);
+    border: 1px solid var(--rm-line-2);
+  }
+
+  .lv-cp:hover {
+    color: var(--rm-ink);
+    border-color: var(--rm-ink-3);
+  }
+
+  .lv-cp:focus-visible {
+    outline: 2px solid var(--rm-focus);
+    outline-offset: 2px;
+  }
+
+  .lv-cp[data-passed] {
+    color: var(--rm-done);
+    border-color: color-mix(in oklab, var(--rm-done) 45%, transparent);
+  }
+
+  .lv-cp[data-due] {
+    color: var(--rm-doing);
+    border-color: var(--rm-doing);
+  }
+
   /* seven lanes need ~1900px: the map widens past the page column up to the window, then scrolls */
-  .lv-map { --_w: min(calc(100vw - 2 * clamp(16px, 4vw, 32px) - 16px), 1960px); width: max(100%, var(--_w)); margin-inline: min(0px, calc((100% - var(--_w)) / 2)); }
-  .lv-foot { max-width: var(--rm-page-max, 1200px); margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px) 64px; font-size: var(--rm-text-sm); }
-  @media (max-width: 760px) { .lv-start span, .lv-save { display: none; } }
-  @media (max-width: 420px) { .lv-brand b { display: none; } }
+  .lv-map {
+    --_w: min(calc(100vw - 2 * clamp(16px, 4vw, 32px) - 16px), 1960px);
+
+    width: max(100%, var(--_w));
+    margin-inline: min(0px, calc((100% - var(--_w)) / 2));
+  }
+
+  .lv-foot {
+    max-width: var(--rm-page-max, 1200px);
+    margin: 0 auto;
+    padding: 0 clamp(16px, 4vw, 32px) 64px;
+    font-size: var(--rm-text-sm);
+  }
+
+  @media (width <= 760px) {
+    .lv-start span,
+    .lv-save {
+      display: none;
+    }
+  }
+
+  @media (width <= 420px) {
+    .lv-brand b {
+      display: none;
+    }
+  }
 </style>

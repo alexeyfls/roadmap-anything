@@ -30,8 +30,13 @@ const USAGE = `usage:
   roadmap.mjs project <project dir> [<folder> ...] [--hosting ${HOSTING.join('|')}] [--kit <spec>|local]`;
 
 class Failure extends Error {}
-const fail = (msg) => { throw new Failure(msg); };
-const show = (p) => { const r = relative(process.cwd(), p); return r.startsWith('..') ? p : r || '.'; };
+const fail = (msg) => {
+  throw new Failure(msg);
+};
+const show = (p) => {
+  const r = relative(process.cwd(), p);
+  return r.startsWith('..') ? p : r || '.';
+};
 
 /** Run a command with its output shown; returns true when it exits 0. */
 function run(cmd, args, opts = {}) {
@@ -46,7 +51,8 @@ function folderOf(arg) {
   const p = resolve(arg);
   if (!existsSync(p)) fail(`no such folder: ${arg}`);
   const dir = statSync(p).isDirectory() ? p : dirname(p);
-  const brief = join(dir, 'brief.json'), roadmap = join(dir, 'roadmap.json');
+  const brief = join(dir, 'brief.json'),
+    roadmap = join(dir, 'roadmap.json');
   if (!existsSync(brief) && !existsSync(roadmap)) fail(`${show(dir)} has no brief.json or roadmap.json`);
   return { dir, brief: existsSync(brief) ? brief : null, roadmap: existsSync(roadmap) ? roadmap : null };
 }
@@ -63,7 +69,8 @@ function check(arg, { keepMonths = false, quiet = false } = {}) {
   if (!keepMonths) args.push('--replan');
   if (quiet) args.push('--quiet');
   if (!py('build_roadmap.py', ...args)) fail(`${show(f.dir)} does not pass the check; nothing was written`);
-  if (!f.brief) console.warn(`warning: ${show(f.dir)} has no brief.json, so the roadmap was not checked against one`);
+  if (!f.brief)
+    console.warn(`warning: ${show(f.dir)} has no brief.json, so the roadmap was not checked against one`);
   return f;
 }
 
@@ -72,7 +79,8 @@ function page(arg, { out } = {}) {
   if (!f.roadmap) fail(`${show(f.dir)} has no roadmap.json yet`);
   if (!existsSync(join(KIT, 'node_modules'))) {
     console.log('installing the ui-kit (once)…');
-    if (!run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: KIT })) fail('npm install in ui-kit/ failed');
+    if (!run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: KIT }))
+      fail('npm install in ui-kit/ failed');
   }
   const file = resolve(out ?? join(f.dir, 'roadmap.html'));
   if (!run('node', ['scripts/build-page.mjs', f.roadmap, file], { cwd: KIT })) fail('the page build failed');
@@ -90,16 +98,22 @@ function project(dirArg, folderArgs, { hosting = 'github-pages', kit } = {}) {
     if (!slugOf(basename(f.dir))) fail(`cannot make a URL name from the folder name ${basename(f.dir)}`);
   }
   const r = createProject({ dir, folders: folders.map((f) => f.dir), hosting, kit, kitDir: KIT });
-  console.log(`${show(dir)}: ${r.roadmaps.length} roadmap${r.roadmaps.length === 1 ? '' : 's'} (${r.roadmaps.join(', ')}), roadmap-ui-kit ${r.version} (${r.spec}), hosting ${hosting}`);
+  console.log(
+    `${show(dir)}: ${r.roadmaps.length} roadmap${r.roadmaps.length === 1 ? '' : 's'} (${r.roadmaps.join(', ')}), roadmap-ui-kit ${r.version} (${r.spec}), hosting ${hosting}`,
+  );
   console.log('next: npm install && npm run build, then npm run dev');
 }
 
 /** Split argv into positional arguments and --name value options. */
 function parse(argv, flags = []) {
-  const pos = [], opt = {};
+  const pos = [],
+    opt = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (!a.startsWith('--')) { pos.push(a); continue; }
+    if (!a.startsWith('--')) {
+      pos.push(a);
+      continue;
+    }
     const name = a.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase());
     if (flags.includes(a)) opt[name] = true;
     else if (argv[i + 1] === undefined) fail(`${a} needs a value`);
@@ -110,10 +124,16 @@ function parse(argv, flags = []) {
 
 try {
   const [cmd, ...rest] = process.argv.slice(2);
-  if (cmd === 'check') { const { pos, opt } = parse(rest, ['--keep-months']); check(pos[0], opt); }
-  else if (cmd === 'page') { const { pos, opt } = parse(rest); page(pos[0], opt); }
-  else if (cmd === 'project') { const { pos, opt } = parse(rest); project(pos[0], pos.slice(1), opt); }
-  else fail(USAGE);
+  if (cmd === 'check') {
+    const { pos, opt } = parse(rest, ['--keep-months']);
+    check(pos[0], opt);
+  } else if (cmd === 'page') {
+    const { pos, opt } = parse(rest);
+    page(pos[0], opt);
+  } else if (cmd === 'project') {
+    const { pos, opt } = parse(rest);
+    project(pos[0], pos.slice(1), opt);
+  } else fail(USAGE);
 } catch (e) {
   if (!(e instanceof Failure)) throw e;
   console.error(e.message.startsWith('usage') ? e.message : `error: ${e.message}`);

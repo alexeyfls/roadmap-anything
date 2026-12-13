@@ -30,7 +30,9 @@ export function scopeAttrs(theme?: ThemeScope): Record<string, string> {
 
 /** Inline style from CSS variables (skipping empty ones), then the widget's own `style`. */
 export function vars(values: Record<string, string | number | undefined | null>, style?: string): string {
-  const own = Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${k}:${v};`);
+  const own = Object.entries(values)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${k}:${v};`);
   return own.join('') + (style ?? '');
 }
 

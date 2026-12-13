@@ -13,16 +13,34 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [json, out] = process.argv.slice(2);
-if (!json || !out) { console.error('usage: node scripts/build-page.mjs <roadmap.json> <out.html>'); process.exit(1); }
+if (!json || !out) {
+  console.error('usage: node scripts/build-page.mjs <roadmap.json> <out.html>');
+  process.exit(1);
+}
 const file = resolve(json);
-if (!existsSync(file)) { console.error(`error: no such file: ${file}`); process.exit(1); }
-if (!existsSync('node_modules')) { console.error('error: run `npm install` in ui-kit/ first'); process.exit(1); }
+if (!existsSync(file)) {
+  console.error(`error: no such file: ${file}`);
+  process.exit(1);
+}
+if (!existsSync('node_modules')) {
+  console.error('error: run `npm install` in ui-kit/ first');
+  process.exit(1);
+}
 const checker = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'build_roadmap.py');
 
 const run = (cmd, args, env = {}, quiet = true) => {
-  const r = spawnSync(cmd, args, { stdio: ['ignore', quiet ? 'pipe' : 'inherit', 'inherit'], env: { ...process.env, ...env } });
-  if (r.error) { console.error(`error: cannot run ${cmd}: ${r.error.message}`); process.exit(1); }
-  if (r.status !== 0) { if (r.stdout) process.stdout.write(r.stdout); return null; }
+  const r = spawnSync(cmd, args, {
+    stdio: ['ignore', quiet ? 'pipe' : 'inherit', 'inherit'],
+    env: { ...process.env, ...env },
+  });
+  if (r.error) {
+    console.error(`error: cannot run ${cmd}: ${r.error.message}`);
+    process.exit(1);
+  }
+  if (r.status !== 0) {
+    if (r.stdout) process.stdout.write(r.stdout);
+    return null;
+  }
   return String(r.stdout ?? '');
 };
 
@@ -41,6 +59,8 @@ const build = () => {
   process.stdout.write(done);
   return 0;
 };
-let code = 1;
-try { code = build(); } finally { rmSync(tmp, { recursive: true, force: true }); }
-process.exit(code);
+try {
+  process.exitCode = build();
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}

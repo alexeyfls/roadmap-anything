@@ -2,13 +2,17 @@
 // package, so `npm update` brings new designs and widgets while the roadmaps stay the person's own.
 // Used by `roadmap.mjs project`; the folders are checked and planned before this runs.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 export const HOSTING = ['github-pages', 'netlify', 'vercel', 'none'];
 
 /** A folder name as a URL segment: lowercase letters, digits and '-'. */
-export const slugOf = (name) => name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+export const slugOf = (name) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 const readJSON = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const writeJSON = (f, d) => writeFileSync(f, JSON.stringify(d, null, 2) + '\n');
@@ -25,8 +29,16 @@ export function createProject({ dir, folders = [], hosting = 'github-pages', kit
   const spec = kitDependency(dir, kitDir, kit ?? `^${kitPkg.version}`);
 
   const pkgFile = join(dir, 'package.json');
-  const pkg = existsSync(pkgFile) ? readJSON(pkgFile) : { name: slugOf(basename(dir)) || 'roadmaps', private: true, type: 'module' };
-  pkg.scripts = { dev: 'astro dev', check: 'roadmap-kit check', build: 'roadmap-kit check && astro build', preview: 'astro preview', ...pkg.scripts };
+  const pkg = existsSync(pkgFile)
+    ? readJSON(pkgFile)
+    : { name: slugOf(basename(dir)) || 'roadmaps', private: true, type: 'module' };
+  pkg.scripts = {
+    dev: 'astro dev',
+    check: 'roadmap-kit check',
+    build: 'roadmap-kit check && astro build',
+    preview: 'astro preview',
+    ...pkg.scripts,
+  };
   pkg.dependencies = { ...pkg.dependencies, astro: kitPkg.peerDependencies.astro, 'roadmap-ui-kit': spec };
   writeJSON(pkgFile, pkg);
 
@@ -49,11 +61,17 @@ export function createProject({ dir, folders = [], hosting = 'github-pages', kit
     for (const name of ['roadmap', 'brief']) {
       const src = join(folder, `${name}.json`);
       if (!existsSync(src)) continue;
-      const { $schema, ...data } = readJSON(src);
-      writeJSON(join(dest, `${name}.json`), { $schema: `../../node_modules/roadmap-ui-kit/schema/${name}.schema.json`, ...data });
+      const { $schema: _old, ...data } = readJSON(src);
+      writeJSON(join(dest, `${name}.json`), {
+        $schema: `../../node_modules/roadmap-ui-kit/schema/${name}.schema.json`,
+        ...data,
+      });
     }
   }
-  const roadmaps = readdirSync(join(dir, 'roadmaps'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  const roadmaps = readdirSync(join(dir, 'roadmaps'), { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
   write('README.md', readme(basename(dir), roadmaps, hosting, spec), { replace: true });
   return { roadmaps, spec, version: kitPkg.version };
 }
@@ -64,13 +82,17 @@ function kitDependency(dir, kitDir, spec) {
   let keep = null;
   if (spec === 'local') {
     mkdirSync(vendor, { recursive: true });
-    const r = spawnSync('npm', ['pack', '--silent', '--pack-destination', vendor], { cwd: kitDir, encoding: 'utf8' });
+    const r = spawnSync('npm', ['pack', '--silent', '--pack-destination', vendor], {
+      cwd: kitDir,
+      encoding: 'utf8',
+    });
     if (r.status !== 0) throw new Error(`npm pack of the ui-kit failed\n${r.stderr}`);
     keep = r.stdout.trim().split('\n').pop();
     spec = `file:vendor/${keep}`;
   }
   if (existsSync(vendor)) {
-    for (const f of readdirSync(vendor)) if (/^roadmap-ui-kit-.*\.tgz$/.test(f) && f !== keep) rmSync(join(vendor, f));
+    for (const f of readdirSync(vendor))
+      if (/^roadmap-ui-kit-.*\.tgz$/.test(f) && f !== keep) rmSync(join(vendor, f));
     if (!readdirSync(vendor).length) rmSync(vendor, { recursive: true });
   }
   return spec;
@@ -88,7 +110,9 @@ export default defineConfig({
 `;
 
 const HOST_FILES = {
-  'github-pages': ['.github/workflows/deploy.yml', `# Builds the site and publishes it to GitHub Pages on every push to main.
+  'github-pages': [
+    '.github/workflows/deploy.yml',
+    `# Builds the site and publishes it to GitHub Pages on every push to main.
 # In the repository settings, set Pages > Source to "GitHub Actions".
 name: Deploy to GitHub Pages
 on:
@@ -116,13 +140,19 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-`],
+`,
+  ],
   netlify: ['netlify.toml', '[build]\n  command = "npm run build"\n  publish = "dist"\n'],
-  vercel: ['vercel.json', JSON.stringify({ buildCommand: 'npm run build', outputDirectory: 'dist', framework: 'astro' }, null, 2) + '\n'],
+  vercel: [
+    'vercel.json',
+    JSON.stringify({ buildCommand: 'npm run build', outputDirectory: 'dist', framework: 'astro' }, null, 2) +
+      '\n',
+  ],
 };
 
 const HOSTING_HOWTO = {
-  'github-pages': 'Push to `main` on GitHub. In the repository settings, set Pages > Source to "GitHub Actions". `.github/workflows/deploy.yml` builds and publishes the site.',
+  'github-pages':
+    'Push to `main` on GitHub. In the repository settings, set Pages > Source to "GitHub Actions". `.github/workflows/deploy.yml` builds and publishes the site.',
   netlify: 'Connect the repository in Netlify. `netlify.toml` has the build settings.',
   vercel: 'Import the repository in Vercel. `vercel.json` has the build settings.',
   none: 'Run `npm run build` and serve `dist/` with any static host.',
@@ -156,9 +186,11 @@ Progress is saved in your browser, per roadmap.
 
 ## Update the design and get new widgets
 
-${vendored
+${
+  vendored
     ? 'The kit is a file in `vendor/` (a version that is not on npm yet). Ask the roadmap skill to update the\nproject: it puts the newest kit there, or switches back to npm. Then run `npm install`.'
-    : `Run \`npm update roadmap-ui-kit\` for the newest version within \`${spec}\`, or \`npm install roadmap-ui-kit@latest\` for a new minor (0.x) or major version.`}
+    : `Run \`npm update roadmap-ui-kit\` for the newest version within \`${spec}\`, or \`npm install roadmap-ui-kit@latest\` for a new minor (0.x) or major version.`
+}
 
 Every widget is yours to use in your own pages in \`src/pages/\`:
 
