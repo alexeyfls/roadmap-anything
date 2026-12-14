@@ -1,6 +1,6 @@
 ---
 /**
- * 22 · Session wrap-up — one minute at the end of a session:
+ * 17 · Session wrap-up — one minute at the end of a session:
  *   1. write from memory what you did or learned (recall, not rereading),
  *   2. log the time you really spent (progress monitoring; feeds the pace forecast),
  *   3. say how hard it was (too easy: skip ahead; too hard: go back a step),
@@ -9,6 +9,8 @@
  *
  * Saves to `<storageKey>:log` (array of entries) and adds the hours to `<storageKey>:activity`
  * (ISO date → hours, the heatmap and streak source). Emits `rm:session` with the entry.
+ * Local first: there is no server to correct a slip, so a logged session can be undone right
+ * after (removes the entry and its hours; emits `rm:session-undone` with the entry).
  */
 import Icon from '../primitives/Icon.astro';
 import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
@@ -130,7 +132,12 @@ const feels = [
     <button type="submit" class="rm-btn" data-variant="primary">
       <Icon name="check" size={14} stroke={2.5} /> Log the session
     </button>
-    <p class="rm-wrap__saved" role="status" data-rm-wrap-saved></p>
+    <p class="rm-wrap__saved" role="status">
+      <span data-rm-wrap-saved></span>
+      <button type="button" class="rm-wrap__link" data-rm-wrap-undo hidden>
+        <Icon name="undo" size={12} /> Undo
+      </button>
+    </p>
   </div>
 </form>
 <script>
@@ -142,12 +149,16 @@ const feels = [
     const feel = () => form.querySelector<HTMLInputElement>('input[name=feel]:checked')?.value ?? 'right';
     const showTip = () => tips.forEach((t) => (t.hidden = t.dataset.tip !== feel()));
     form.querySelectorAll('input[name=feel]').forEach((r) => r.addEventListener('change', showTip));
+    const saved = form.querySelector<HTMLElement>('[data-rm-wrap-saved]')!;
+    const undo = form.querySelector<HTMLButtonElement>('[data-rm-wrap-undo]')!;
+    type Entry = { date: string; topic?: string; hours: number; recall: string; feel: string; next: string };
+    let last: Entry | null = null;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const fd = new FormData(form);
       const date = form.dataset.date || today();
       const hours = Math.max(0, Number(fd.get('hours')) || 0);
-      const entry = {
+      const entry: Entry = {
         date,
         topic: form.dataset.topic,
         hours,
@@ -160,10 +171,31 @@ const feels = [
       const act = load<Record<string, number>>(`${k}:activity`, {});
       act[date] = Math.round(((act[date] ?? 0) + hours) * 100) / 100;
       save(`${k}:activity`, act);
+      last = entry;
       document.dispatchEvent(new CustomEvent('rm:session', { detail: entry }));
-      form.querySelector('[data-rm-wrap-saved]')!.textContent =
-        `Logged ${hours} h.${entry.next ? ` Next time: ${entry.next}` : ''}`;
+      saved.textContent = `Logged ${hours} h on this device.${entry.next ? ` Next time: ${entry.next}` : ''}`;
+      undo.hidden = false;
       form.toggleAttribute('data-saved', true);
+    });
+    undo.addEventListener('click', () => {
+      if (!last) return;
+      const k = form.dataset.key,
+        e = last,
+        same = JSON.stringify(e);
+      const log = load<unknown[]>(`${k}:log`, []);
+      const i = log.map((x) => JSON.stringify(x)).lastIndexOf(same);
+      if (i >= 0) log.splice(i, 1);
+      save(`${k}:log`, log);
+      const act = load<Record<string, number>>(`${k}:activity`, {});
+      const h = Math.round(((act[e.date] ?? 0) - e.hours) * 100) / 100;
+      if (h > 0) act[e.date] = h;
+      else delete act[e.date];
+      save(`${k}:activity`, act);
+      last = null;
+      document.dispatchEvent(new CustomEvent('rm:session-undone', { detail: e }));
+      saved.textContent = 'Undone. Nothing was logged.';
+      undo.hidden = true;
+      form.toggleAttribute('data-saved', false);
     });
   });
 </script>
@@ -175,7 +207,6 @@ const feels = [
       display: grid;
       gap: var(--rm-space-4);
       align-content: start;
-      border-top: 3px solid var(--_c);
     }
 
     .rm-wrap__head {
@@ -264,12 +295,27 @@ const feels = [
       font-weight: 600;
       color: var(--rm-ink-2);
       text-align: center;
+      transition:
+        background-color var(--rm-dur-fast),
+        color var(--rm-dur-fast),
+        box-shadow var(--rm-dur) var(--rm-ease-out);
+    }
+
+    .rm-wrap__seg input:hover + span {
+      color: var(--rm-ink);
+    }
+
+    .rm-wrap__seg input:active + span {
+      scale: 0.98;
     }
 
     .rm-wrap__seg input:checked + span {
-      background: var(--rm-surface);
+      background: var(--rm-raised);
       color: var(--rm-ink);
-      box-shadow: var(--rm-shadow-sm);
+      box-shadow:
+        var(--rm-highlight),
+        0 0 0 1px var(--rm-line),
+        var(--rm-shadow-sm);
     }
 
     .rm-wrap__seg input:focus-visible + span {
@@ -279,8 +325,7 @@ const feels = [
 
     .rm-wrap__tip {
       font-size: var(--rm-text-sm);
-      padding-left: var(--rm-space-3);
-      border-left: 2px solid var(--rm-line-2);
+      color: var(--rm-ink-2);
     }
 
     .rm-wrap__link {
@@ -289,6 +334,20 @@ const feels = [
       color: var(--rm-accent-ink);
       text-decoration: underline;
       text-underline-offset: 3px;
+    }
+
+    .rm-wrap__link[hidden] {
+      display: none;
+    }
+
+    .rm-wrap__link:focus-visible {
+      outline: 2px solid var(--rm-focus);
+      outline-offset: 2px;
+    }
+
+    .rm-wrap__saved [data-rm-wrap-undo] {
+      margin-inline-start: var(--rm-space-2);
+      font-weight: 500;
     }
 
     .rm-wrap__foot {

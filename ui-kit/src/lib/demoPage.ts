@@ -9,15 +9,6 @@ const g1Topics = D.rm.topics.filter((t) => t.phase === 'G1');
 
 /** One demo item per widget id (collections carry `items`). */
 export const demo: Record<string, Item> = {
-  'stat-tile': {
-    widget: 'stat-tile',
-    items: [
-      { label: 'This week', value: '6.5', unit: 'h', delta: '+1.5 h vs last week', trend: 'up' },
-      { label: 'Topics done', value: `${D.stats.doneTopics}`, unit: `/ ${D.stats.topics}`, tone: 'done' },
-      { label: 'Reviews due', value: `${D.reviewsDue}`, tone: 'doing' },
-      { label: 'Exam in', value: '41', unit: 'weeks', tone: 'ink' },
-    ],
-  },
   'progress-ring': {
     widget: 'progress-ring',
     items: D.tabs.map((t) => ({ value: t.pct, label: t.label, color: t.color, size: 96, thickness: 8 })),
@@ -56,7 +47,6 @@ export const demo: Record<string, Item> = {
       doneWhen: D.rm.topics.find((t) => t.id === 'g1b')!.doneWhen,
     },
   },
-  'roadmap-board': { widget: 'roadmap-board', props: { columns: D.boardColumns } },
   timeline: {
     widget: 'timeline',
     props: {
@@ -93,52 +83,6 @@ export const demo: Record<string, Item> = {
       why: g.why,
       requirements: g.requirements,
     })),
-  },
-  'priority-matrix': { widget: 'priority-matrix', props: { items: D.matrixItems } },
-  'vote-list': {
-    widget: 'vote-list',
-    props: {
-      title: 'What should the study group cover next?',
-      ideas: [
-        {
-          id: 'keigo',
-          title: 'Polite speech (keigo) basics',
-          votes: 23,
-          status: 'Planned',
-          tone: 'accent',
-          comments: 6,
-        },
-        {
-          id: 'anime',
-          title: 'Listening with slice-of-life anime',
-          votes: 31,
-          status: 'Under review',
-          tone: 'doing',
-          comments: 12,
-        },
-        { id: 'pitch', title: 'Pitch accent drills', votes: 9, comments: 2 },
-      ],
-    },
-  },
-  changelog: {
-    widget: 'changelog',
-    props: {
-      title: 'Plan changes',
-      entries: [
-        {
-          date: '2026-12-06',
-          type: 'done',
-          title: 'Finished First sentences part 1',
-          body: 'The reading topic is open now.',
-        },
-        {
-          date: '2026-11-22',
-          type: 'changed',
-          title: 'Weekly hours from 6 to 7',
-          items: ['Saturday block grows to 2.5 h'],
-        },
-      ],
-    },
   },
   'checkpoint-quiz': {
     widget: 'checkpoint-quiz',

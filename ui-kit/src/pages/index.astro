@@ -6,7 +6,6 @@ import Icon from '../components/primitives/Icon.astro';
 import { widgets, presets, pageRecipe } from '../registry';
 
 import RoadmapHeader from '../components/widgets/RoadmapHeader.astro';
-import StatTile from '../components/widgets/StatTile.astro';
 import ProgressRing from '../components/widgets/ProgressRing.astro';
 import TodayPanel from '../components/widgets/TodayPanel.astro';
 import PathMap from '../components/widgets/PathMap.astro';
@@ -15,15 +14,11 @@ import PhaseCard from '../components/widgets/PhaseCard.astro';
 import TopicCard from '../components/widgets/TopicCard.astro';
 import TopicDrawer from '../components/widgets/TopicDrawer.astro';
 import StepChecklist from '../components/widgets/StepChecklist.astro';
-import RoadmapBoard from '../components/widgets/RoadmapBoard.astro';
 import Timeline from '../components/widgets/Timeline.astro';
 import WeekRhythm from '../components/widgets/WeekRhythm.astro';
 import ActivityHeatmap from '../components/widgets/ActivityHeatmap.astro';
 import StreakCard from '../components/widgets/StreakCard.astro';
 import GoalCard from '../components/widgets/GoalCard.astro';
-import PriorityMatrix from '../components/widgets/PriorityMatrix.astro';
-import VoteList from '../components/widgets/VoteList.astro';
-import Changelog from '../components/widgets/Changelog.astro';
 import CheckpointQuiz from '../components/widgets/CheckpointQuiz.astro';
 import ReviewQueue from '../components/widgets/ReviewQueue.astro';
 import SessionWrap from '../components/widgets/SessionWrap.astro';
@@ -33,13 +28,6 @@ import * as D from '../lib/demo';
 
 const W = Object.fromEntries(widgets.map((w) => [w.id, w]));
 const g1Topics = D.rm.topics.filter((t) => t.phase === 'G1');
-const activitySeries = Object.entries(D.progress.activity!)
-  .sort()
-  .slice(-56)
-  .reduce<number[]>((acc, [, h], i) => {
-    acc[Math.floor(i / 7)] = (acc[Math.floor(i / 7)] ?? 0) + h;
-    return acc;
-  }, []);
 const colors = [
   ['bg', 'Page'],
   ['surface', 'Surface'],
@@ -108,12 +96,12 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
 
     <main id="main" class="sg-main">
       <section class="sg-intro">
-        <p class="rm-eyebrow">Styleguide · {widgets.length} widgets · 4 presets</p>
-        <h1>Roadmap widgets that take on any person’s look</h1>
+        <p class="rm-eyebrow">Roadmap UI kit, styleguide</p>
+        <h1>Widgets for learning roadmaps, in&nbsp;any&nbsp;look</h1>
         <p class="sg-lead">
-          Every widget reads the same tokens. Pick a preset, then change mode, accent, corners, density,
-          typeface and depth on the right. A skill stores the result as one small config and builds the
-          roadmap with it.
+          {widgets.length} Astro widgets built around one study loop: plan the week, review what is due, do
+          one step, wrap up from memory, check yourself. They all read one set of tokens, so a preset or the
+          panel on the right restyles every one of them at once.
         </p>
       </section>
 
@@ -266,21 +254,23 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
         <h2 id="loop-h">The study loop</h2>
         <p class="rm-muted">
           A roadmap helps when it runs a loop: plan the week, review what is due, do one concrete step, wrap
-          up from memory, check yourself at the end of a phase. Widgets marked{' '}
-          <span class="rm-badge" data-tone="done" data-dot>
-            core
-          </span>{' '}
-          run the loop and belong on every page.{' '}
-          <span class="rm-badge" data-tone="accent" data-dot>
-            support
-          </span>{' '}
-          widgets give orientation.{' '}
-          <span class="rm-badge" data-dot>
-            situational
-          </span>{' '}
-          ones are for team, community or plan-editing pages. The research behind each choice is in{' '}
+          up from memory, check yourself at the end of a phase. The research behind each choice is in{' '}
           <code class="rm-mono">references/learning-science.md</code>.
         </p>
+        <ul class="sg-roles">
+          <li>
+            <span class="sg-spec__role" data-role="core">
+              Core
+            </span>{' '}
+            runs the loop. On every page.
+          </li>
+          <li>
+            <span class="sg-spec__role" data-role="support">
+              Support
+            </span>{' '}
+            gives orientation.
+          </li>
+        </ul>
         <ol class="sg-recipe">
           {pageRecipe.map((v) => (
             <li>
@@ -291,9 +281,7 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
               </span>
               <span class="sg-recipe__w">
                 {[...new Set(v.sections.flatMap((s) => s.widgets))].map((id) => (
-                  <a class="rm-badge" data-variant="outline" href={`#${id}`}>
-                    {W[id].name}
-                  </a>
+                  <a href={`#${id}`}>{W[id].name}</a>
                 ))}
               </span>
             </li>
@@ -313,29 +301,6 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
             { label: 'See the schedule', href: '#timeline' },
           ]}
         />
-      </Specimen>
-
-      <Specimen meta={W['stat-tile']}>
-        <div class="sg-grid sg-grid--4">
-          <StatTile
-            label="This week"
-            value="6.5"
-            unit="h"
-            delta="+1.5 h vs last week"
-            trend="up"
-            series={activitySeries}
-          />
-          <StatTile
-            label="Topics done"
-            value={`${D.stats.doneTopics}`}
-            unit={`/ ${D.stats.topics}`}
-            tone="done"
-            delta="2 this month"
-            trend="up"
-          />
-          <StatTile label="Pace" value="94" unit="%" delta="of plan" tone="doing" trend="flat" />
-          <StatTile label="Exam in" value="41" unit="weeks" tone="ink" />
-        </div>
       </Specimen>
 
       <Specimen meta={W['progress-ring']} stage="center">
@@ -477,10 +442,6 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
         </div>
       </Specimen>
 
-      <Specimen meta={W['roadmap-board']}>
-        <RoadmapBoard columns={D.boardColumns} />
-      </Specimen>
-
       <Specimen meta={W['timeline']}>
         <Timeline
           rows={D.timeline.rows}
@@ -537,103 +498,6 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
               requirements={g.requirements}
             />
           ))}
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['priority-matrix']}>
-        <PriorityMatrix items={D.matrixItems} />
-      </Specimen>
-
-      <Specimen meta={W['vote-list']}>
-        <div class="sg-grid sg-grid--2">
-          <VoteList
-            title="What should the study group cover next?"
-            ideas={[
-              {
-                id: 'keigo',
-                title: 'Polite speech (keigo) basics',
-                body: 'Enough to handle a shop or an office call.',
-                votes: 23,
-                status: 'Planned',
-                tone: 'accent',
-                comments: 6,
-                tag: 'Grammar',
-              },
-              {
-                id: 'anime',
-                title: 'Listening with slice-of-life anime',
-                votes: 31,
-                status: 'Under review',
-                tone: 'doing',
-                comments: 12,
-                tag: 'Listening',
-              },
-              {
-                id: 'pitch',
-                title: 'Pitch accent drills',
-                body: 'Ten minutes a day with minimal pairs.',
-                votes: 9,
-                comments: 2,
-                tag: 'Sounds',
-              },
-              {
-                id: 'n3',
-                title: 'A follow-up track to N3',
-                votes: 17,
-                status: 'Done',
-                tone: 'done',
-                comments: 4,
-              },
-            ]}
-          />
-          <VoteList
-            theme={{ preset: 'community' }}
-            ideas={[
-              {
-                id: 'c1',
-                title: 'Add a Sunday review session',
-                votes: 14,
-                status: 'Planned',
-                tone: 'accent',
-                comments: 3,
-              },
-              { id: 'c2', title: 'Swap the textbook for an app', votes: 5, comments: 8 },
-              { id: 'c3', title: 'Monthly mock exam', votes: 11, status: 'In progress', tone: 'doing' },
-            ]}
-          />
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['changelog']}>
-        <div class="rm-card">
-          <Changelog
-            entries={[
-              {
-                date: '2026-12-06',
-                type: 'done',
-                title: 'Finished First sentences part 1',
-                body: 'All five steps ticked. The reading topic is open now.',
-              },
-              {
-                date: '2026-11-22',
-                type: 'changed',
-                title: 'Weekly hours from 6 to 7',
-                items: ['Saturday block grows to 2.5 h', 'Plan shortens by three weeks'],
-              },
-              {
-                date: '2026-10-30',
-                type: 'added',
-                title: 'Added a tutor topic to Listening',
-                body: 'Weekly 30-minute sessions from month 5.',
-              },
-              {
-                date: '2026-10-02',
-                type: 'removed',
-                title: 'Dropped the second textbook',
-                body: 'One series is enough for N4.',
-              },
-            ]}
-          />
         </div>
       </Specimen>
 
@@ -706,6 +570,32 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
 </Base>
 
 <script>
+  // The sidebar marks the section on screen.
+  const links = new Map(
+    [...document.querySelectorAll<HTMLAnchorElement>('.sg-side a[href^="#"]')].map((a) => [
+      a.hash.slice(1),
+      a,
+    ]),
+  );
+  let current: HTMLAnchorElement | undefined;
+  const spy = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const a = links.get(e.target.id);
+        if (!a || a === current) continue;
+        current?.removeAttribute('aria-current');
+        a.setAttribute('aria-current', 'location');
+        current = a;
+      }
+    },
+    { rootMargin: '-20% 0px -70% 0px' },
+  );
+  links.forEach((_, id) => {
+    const el = document.getElementById(id);
+    if (el) spy.observe(el);
+  });
+
   document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) =>
     b.addEventListener('click', () =>
       document.dispatchEvent(
@@ -830,6 +720,10 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
     color: var(--rm-ink-2);
     text-decoration: none;
     font-size: var(--rm-text-sm);
+    position: relative;
+    transition:
+      color var(--rm-dur-fast),
+      background-color var(--rm-dur-fast);
   }
 
   .sg-side a span {
@@ -837,13 +731,33 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
     color: var(--rm-ink-3);
   }
 
+  .sg-side a::before {
+    content: '';
+    position: absolute;
+    inset: 7px auto 7px -2px;
+    inline-size: 2px;
+    border-radius: 2px;
+    background: var(--rm-accent);
+    scale: 1 0;
+    transition: scale var(--rm-dur) var(--rm-ease-out);
+  }
+
   .sg-side a:hover {
     background: var(--rm-surface-2);
     color: var(--rm-ink);
   }
 
-  .sg-side a[data-role='situational'] {
-    opacity: 0.65;
+  .sg-side a[aria-current] {
+    color: var(--rm-ink);
+    font-weight: 600;
+  }
+
+  .sg-side a[aria-current]::before {
+    scale: 1;
+  }
+
+  .sg-side a[aria-current] span {
+    color: var(--rm-accent-ink);
   }
 
   .sg-recipe {
@@ -851,7 +765,6 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
     margin: 0;
     padding: 0;
     display: grid;
-    gap: var(--rm-space-2);
     counter-reset: r;
   }
 
@@ -861,10 +774,19 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
     grid-template-columns: 2em 10em minmax(0, 1fr);
     gap: 4px var(--rm-space-3);
     align-items: baseline;
-    padding: var(--rm-space-3);
-    border: 1px solid var(--rm-line);
-    border-radius: var(--rm-radius-md);
-    background: var(--rm-surface);
+    padding: var(--rm-space-4) 0;
+    border-top: 1px solid var(--rm-line);
+  }
+
+  .sg-recipe li:last-child {
+    border-bottom: 1px solid var(--rm-line);
+  }
+
+  .sg-recipe li b {
+    font-family: var(--rm-font-display);
+    font-size: var(--rm-text-lg);
+    font-weight: var(--rm-weight-display);
+    letter-spacing: var(--rm-tracking-display);
   }
 
   .sg-recipe li::before {
@@ -882,11 +804,28 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
     grid-column: 3;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 2px 14px;
+    font-size: var(--rm-text-sm);
   }
 
   .sg-recipe__w a {
-    text-decoration: none;
+    color: var(--rm-ink);
+    font-weight: 550;
+  }
+
+  .sg-roles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rm-space-2) var(--rm-space-6);
+    font-size: var(--rm-text-sm);
+    color: var(--rm-ink-2);
+  }
+
+  .sg-roles .sg-spec__role {
+    margin-right: 4px;
   }
 
   @media (width <= 720px) {
@@ -917,14 +856,15 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
   }
 
   .sg-intro {
+    animation: rm-rise 640ms var(--rm-ease-out) backwards;
     display: grid;
     gap: var(--rm-space-4);
     padding: 56px 0 40px;
   }
 
   .sg-intro h1 {
-    font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem);
-    max-width: 18ch;
+    font-size: clamp(2.25rem, 1.2rem + 3vw, 3.75rem);
+    max-width: 16ch;
   }
 
   .sg-lead {

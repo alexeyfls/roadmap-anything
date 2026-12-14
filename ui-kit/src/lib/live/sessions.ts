@@ -1,6 +1,6 @@
 /** The sessions planned on a day, each with the topic it should work on now. */
 import { dayOf } from '../dates';
-import { ordered, roadmap, trackOf, type CTopic } from './data';
+import { ordered, quarter, roadmap, trackOf, weekScale, type CTopic } from './data';
 import { prog, status } from './progress';
 
 export interface Sess {
@@ -10,7 +10,8 @@ export interface Sess {
   topic?: CTopic;
   color: string;
 }
-/** Lanes map to tracks: main and second to the first open main tracks, practice and fundamentals
+/** Hours are the plan's, shorter in a week set to "lighter" (data.ts weekScale).
+ * Lanes map to tracks: main and second to the first open main tracks, practice and fundamentals
  * to their own when open, else main; the write lane has no topic. */
 export function sessionsFor(day: string): Sess[] {
   const open = (tracks: string[]) => {
@@ -26,7 +27,9 @@ export function sessionsFor(day: string): Sess[] {
   const mainTrack = mainOrder.find((tr) => open([tr]));
   const secondTrack = ids('main').find((tr) => tr !== mainTrack && open([tr]));
   const color = (tr?: string) => roadmap.tracks.find((t) => t.id === tr)?.color ?? 'var(--rm-ink-3)';
-  return (roadmap.week[dayOf(day)] ?? []).map((s) => {
+  const k = weekScale(day);
+  return (roadmap.week[dayOf(day)] ?? []).map((s0) => {
+    const s = k === 1 ? s0 : { ...s0, hours: quarter(s0.hours * k) };
     let tr: string | undefined;
     if (s.lane === 'main') tr = mainTrack;
     else if (s.lane === 'second') tr = secondTrack ?? mainTrack;

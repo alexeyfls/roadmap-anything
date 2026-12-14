@@ -9,12 +9,9 @@ export function startTopBar() {
     startIn.value = startDate();
     startIn.max = roadmap.startDate > today() ? roadmap.startDate : today();
     startIn.addEventListener('change', () => {
+      // the storage hook (LiveBoot) stamps and announces both
       if (startIn.value) localStorage.setItem(`${KEY}:start`, startIn.value);
-      else {
-        // removing is not a write the storage hook sees: announce it so the page repaints
-        localStorage.removeItem(`${KEY}:start`);
-        document.dispatchEvent(new CustomEvent('rm:store', { detail: { key: `${KEY}:start` } }));
-      }
+      else localStorage.removeItem(`${KEY}:start`);
     });
   }
   const modeBtn = $<HTMLButtonElement>('[data-lv-mode]');

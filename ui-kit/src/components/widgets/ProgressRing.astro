@@ -1,5 +1,5 @@
 ---
-/** 03 · Progress ring — a percentage as a ring, with a label inside or beside it. */
+/** 02 · Progress ring — a percentage as a ring, with a label inside or beside it. */
 import { scopeAttrs, vars, type WidgetBase } from '../../lib/scope';
 interface Props extends WidgetBase {
   value: number;
@@ -30,7 +30,7 @@ const v = Math.max(0, Math.min(100, value));
 <figure
   class:list={['rm-ring', cls]}
   data-tone={tone}
-  style={vars({ '--_size': `${size}px`, '--_c': color }, style)}
+  style={vars({ '--_size': `${size}px`, '--_c': color, '--_len': `${c}` }, style)}
   {...scopeAttrs(theme)}
 >
   <svg
@@ -91,7 +91,12 @@ const v = Math.max(0, Math.min(100, value));
       fill: none;
       stroke: var(--_c);
       stroke-linecap: round;
-      transition: stroke-dashoffset var(--rm-dur-slow) var(--rm-ease);
+      transition: stroke-dashoffset 1100ms var(--rm-ease-out);
+
+      /* draws from empty when it first appears */
+      @starting-style {
+        stroke-dashoffset: var(--_len);
+      }
     }
 
     .rm-ring__center {

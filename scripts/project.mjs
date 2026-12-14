@@ -197,9 +197,9 @@ Every widget is yours to use in your own pages in \`src/pages/\`:
 \`\`\`astro
 ---
 import Base from 'roadmap-ui-kit/layouts/Base.astro';
-import StatTile from 'roadmap-ui-kit/widgets/StatTile.astro';
+import ProgressRing from 'roadmap-ui-kit/widgets/ProgressRing.astro';
 ---
-<Base title="Notes" description="My notes"><StatTile label="Hours" value="42" /></Base>
+<Base title="Notes" description="My notes"><ProgressRing value={42} label="done" /></Base>
 \`\`\`
 
 The widget catalogue, with props, is \`node_modules/roadmap-ui-kit/src/registry.ts\`.

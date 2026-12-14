@@ -15,23 +15,26 @@ const { meta, stage = 'plain' } = Astro.props;
       <h2 id={`${meta.id}-h`}>{meta.name}</h2>
       <p>{meta.summary}</p>
     </div>
-    <ul class="sg-spec__use">
-      <li
-        class="rm-badge"
-        data-tone={meta.role === 'core' ? 'done' : meta.role === 'support' ? 'accent' : undefined}
-        data-dot
-      >
-        {meta.role}
-      </li>
-      {meta.use.map((u) => (
-        <li class="rm-badge" data-variant="outline">
-          {u}
-        </li>
-      ))}
-    </ul>
-    <p class="sg-spec__why">
-      <b>Why it matters:</b> {meta.evidence}
-    </p>
+    <dl class="sg-spec__meta">
+      <div>
+        <dt>Role</dt>
+        <dd class="sg-spec__role" data-role={meta.role}>
+          {meta.role}
+        </dd>
+      </div>
+      <div>
+        <dt>Use for</dt>
+        <dd>{meta.use.join(', ')}</dd>
+      </div>
+      <div class="sg-spec__why">
+        <dt>Why it helps</dt>
+        <dd>{meta.evidence}</dd>
+      </div>
+      <div class="sg-spec__why">
+        <dt>On this device</dt>
+        <dd>{meta.local}</dd>
+      </div>
+    </dl>
   </header>
   <div class="sg-spec__stage" data-stage={stage}>
     <slot />
@@ -126,32 +129,93 @@ const { meta, stage = 'plain' } = Astro.props;
     color: var(--rm-ink-2);
   }
 
-  .sg-spec__use {
+  .sg-spec__meta {
     grid-column: 2;
-    list-style: none;
-    margin: var(--rm-space-2) 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: 9rem 14rem minmax(0, 1fr);
+    gap: var(--rm-space-4);
+    margin: var(--rm-space-3) 0 0;
+    padding-top: var(--rm-space-3);
+    border-top: 1px dashed var(--rm-line-2);
+    font-size: var(--rm-text-sm);
   }
 
-  .sg-spec__why {
-    grid-column: 2;
-    font-size: var(--rm-text-sm);
+  .sg-spec__meta dt {
+    font-size: var(--rm-text-xs);
+    color: var(--rm-ink-3);
+    margin-bottom: 2px;
+  }
+
+  .sg-spec__meta dd {
+    margin: 0;
     color: var(--rm-ink-2);
-    max-width: 75ch;
+  }
+
+  .sg-spec__meta dd::first-letter {
+    text-transform: uppercase;
+  }
+
+  .sg-spec__role {
+    --_c: var(--rm-ink-3);
+
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    text-transform: capitalize;
+    color: var(--rm-ink) !important;
+  }
+
+  .sg-spec__role::before {
+    content: '';
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--_c);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--_c) 18%, transparent);
+  }
+
+  .sg-spec__role[data-role='core'] {
+    --_c: var(--rm-done);
+  }
+
+  .sg-spec__role[data-role='support'] {
+    --_c: var(--rm-accent);
+  }
+
+  .sg-spec__why dd {
+    max-width: 62ch;
+  }
+
+  @media (width <= 720px) {
+    .sg-spec__meta {
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .sg-spec__why {
+      grid-column: 1 / -1;
+    }
   }
 
   .sg-spec__stage {
     min-width: 0;
   }
 
-  .sg-spec__stage[data-stage='surface'] {
+  /* demo stages read as a canvas: a faint dot grid under the widget */
+  .sg-spec__stage[data-stage='surface'],
+  .sg-spec__stage[data-stage='center'] {
     padding: var(--rm-space-6);
     border-radius: var(--rm-radius-lg);
-    background: var(--rm-surface-2);
     border: 1px solid var(--rm-line);
+    background:
+      radial-gradient(
+          circle at 1px 1px,
+          color-mix(in oklab, var(--rm-ink) 11%, transparent) 1px,
+          transparent 0
+        )
+        0 0 / 14px 14px,
+      var(--rm-surface-2);
   }
 
   .sg-spec__stage[data-stage='center'] {
@@ -159,10 +223,6 @@ const { meta, stage = 'plain' } = Astro.props;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--rm-space-6);
-    padding: var(--rm-space-6);
-    border-radius: var(--rm-radius-lg);
-    background: var(--rm-surface-2);
-    border: 1px solid var(--rm-line);
   }
 
   .sg-spec__props {
@@ -188,13 +248,21 @@ const { meta, stage = 'plain' } = Astro.props;
   }
 
   .sg-spec__props summary::before {
-    content: '▸';
-    color: var(--rm-ink-3);
-    transition: rotate var(--rm-dur-fast);
+    content: '';
+    inline-size: 6px;
+    block-size: 6px;
+    border: solid var(--rm-ink-3);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: -45deg;
+    transition: rotate var(--rm-dur) var(--rm-ease-out);
+  }
+
+  .sg-spec__props summary:hover::before {
+    border-color: var(--rm-ink);
   }
 
   .sg-spec__props[open] summary::before {
-    rotate: 90deg;
+    rotate: 45deg;
   }
 
   .sg-spec__props summary code {

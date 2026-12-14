@@ -1,6 +1,6 @@
 ---
 /**
- * 05 · Path map — topics as nodes: done, current, next, locked. Two layouts:
+ * 04 · Path map — topics as nodes: done, current, next, locked. Two layouts:
  *   layout="path"  (default) one phase as a winding single path, in list order;
  *   layout="graph" a prerequisite graph: rows by depth, an arrow per prerequisite (`edges`),
  *                  every open topic ringed. Nodes may carry their own `color` (cross-track maps).
@@ -426,8 +426,6 @@ const studyPct = Math.round((studyH / Math.max(1, studyH + practiceH)) * 100);
       color: #fff;
       font-size: var(--rm-text-xs);
       font-weight: 750;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
       animation: rm-path-bob 3s var(--rm-ease) infinite;
     }
 

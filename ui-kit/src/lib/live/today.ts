@@ -1,7 +1,7 @@
 /** Today: the day's sessions with the next step of each, or why nothing is planned. */
 import { fmtHours as fmtH } from '../scope';
 import { dateOf, dayOf, longDate, today } from '../dates';
-import { breakOn, roadmap, startDate } from './data';
+import { breakOn, roadmap, startDate, weekScale } from './data';
 import { $, $$, esc, glyph } from './dom';
 import { stepsDone } from './progress';
 import { sessionsFor } from './sessions';
@@ -41,8 +41,11 @@ export function paintToday() {
     card.insertAdjacentHTML('beforeend', '<p class="rm-muted">Rest day. Nothing is planned today.</p>');
     return;
   }
-  const plan = roadmap.when[dayOf(day)];
-  if (plan) head.insertAdjacentHTML('afterend', `<p class="rm-today__plan">${esc(plan)}</p>`);
+  const plan = [
+    roadmap.when[dayOf(day)],
+    weekScale(day) < 1 && 'A lighter week, as you chose in the weekly review: sessions are shorter.',
+  ].filter(Boolean) as string[];
+  head.insertAdjacentHTML('afterend', plan.map((t) => `<p class="rm-today__plan">${esc(t)}</p>`).join(''));
   const items = ss
     .map((s) => {
       const t = s.topic;

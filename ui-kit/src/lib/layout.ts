@@ -7,7 +7,7 @@
  *   rail-main   [4 | 8]
  *   halves      [6 | 6]
  *   thirds      [4 | 4 | 4]
- *   collection  [12] holding N cards of one widget in equal columns (stat tiles, phase cards, goals)
+ *   collection  [12] holding N cards of one widget in equal columns (rings, phase cards, goals)
  * Every row fills the full width, so no row ends short of the right edge. The packer keeps the
  * author's order; it only decides which neighbours share a row.
  */

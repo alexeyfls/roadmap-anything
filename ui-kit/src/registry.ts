@@ -5,8 +5,8 @@
  * `role` says how much a widget matters for learning (references/learning-science.md):
  *   core        part of the study loop (plan, today, review, wrap up, check). Every page has these.
  *   support     orientation or motivation. Add when there is room.
- *   situational for one kind of roadmap (team, community, plan editing). Off by default.
  * `evidence` is the one-line reason, with the principle number from learning-science.md.
+ * `local` is what it saves on the person's device and what it leaves to the plan file (README, Local first).
  */
 export interface WidgetMeta {
   n: number;
@@ -16,7 +16,13 @@ export interface WidgetMeta {
   summary: string;
   use: string[];
   data: string;
-  role: 'core' | 'support' | 'situational';
+  role: 'core' | 'support';
+  /**
+   * Local first: what it saves on this device, and what it cannot do from the page. The page
+   * changes progress (in the browser, synced when published as an artifact); the plan is the
+   * roadmap file, which only the skill changes.
+   */
+  local: string;
   /** How the page layout may place it (src/lib/layout.ts, LAYOUT.md). */
   layout: WidgetLayout;
   evidence: string;
@@ -48,6 +54,7 @@ export const widgets: WidgetMeta[] = [
     data: 'title, overall() → pct, hours, months',
     layout: { sizes: ['full'], surface: 'own' },
     role: 'support',
+    local: 'Read-only. Shows the plan and progress from this device.',
     evidence:
       'Orientation. Lead with this phase and the next step; a lone overall % on a long plan does not motivate (6).',
     props: [
@@ -61,27 +68,6 @@ export const widgets: WidgetMeta[] = [
   },
   {
     n: 2,
-    id: 'stat-tile',
-    name: 'Stat tile',
-    file: 'StatTile.astro',
-    summary: 'One number with its label, a change and an optional sparkline.',
-    use: ['overview', 'dashboards'],
-    data: 'overall(), activity',
-    layout: { sizes: ['full'], surface: 'card', collection: true, maxCols: 4 },
-    role: 'support',
-    evidence: 'Use for this week and this phase, where the numbers move (5, 6).',
-    props: [
-      ['label', 'string', ''],
-      ['value', 'string', ''],
-      ['unit', 'string', ''],
-      ['delta', 'string', 'e.g. "+2.5 h vs last week"'],
-      ['trend', "'up' | 'down' | 'flat'", ''],
-      ['series', 'number[]', 'Sparkline values'],
-      ['tone', "'accent' | 'done' | 'doing' | 'ink'", ''],
-    ],
-  },
-  {
-    n: 3,
     id: 'progress-ring',
     name: 'Progress ring',
     file: 'ProgressRing.astro',
@@ -90,6 +76,7 @@ export const widgets: WidgetMeta[] = [
     data: 'phaseStats().pct, overall().pct',
     layout: { sizes: ['full'], surface: 'panel', collection: true, maxCols: 4 },
     role: 'support',
+    local: 'Read-only.',
     evidence: 'Best for a phase or a goal requirement; near goals beat far ones (6).',
     props: [
       ['value', 'number', '0–100'],
@@ -101,7 +88,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 4,
+    n: 3,
     id: 'today-panel',
     name: 'Today panel',
     file: 'TodayPanel.astro',
@@ -110,6 +97,7 @@ export const widgets: WidgetMeta[] = [
     data: 'schedule.week[today] + first open topic per lane; schedule.when; review queue count; last wrap-up',
     layout: { sizes: ['main', 'half'], surface: 'card' },
     role: 'core',
+    local: 'Read-only. Reads ticked steps, the wrap-up log and a lighter week from this device.',
     evidence:
       'Reviews first, then one concrete step per session, with when and where and where you stopped (2, 4, 6).',
     props: [
@@ -125,7 +113,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:open-topic'],
   },
   {
-    n: 5,
+    n: 4,
     id: 'path-map',
     name: 'Path map',
     file: 'PathMap.astro',
@@ -135,6 +123,7 @@ export const widgets: WidgetMeta[] = [
     data: 'topics + topicStatus(); graph/lanes: topic.prerequisites as edges; lanes: tracks + phases',
     layout: { sizes: ['half', 'full'], surface: 'panel' },
     role: 'support',
+    local: 'Read-only. Status comes from steps ticked on this device.',
     evidence: 'Orientation: where you are and what is open next. Does not cause learning by itself.',
     props: [
       ['nodes', '{id, title, kind, status, hours}[]', ''],
@@ -159,7 +148,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:open-topic'],
   },
   {
-    n: 6,
+    n: 5,
     id: 'track-switcher',
     name: 'Track switcher',
     file: 'TrackSwitcher.astro',
@@ -168,6 +157,7 @@ export const widgets: WidgetMeta[] = [
     data: 'tracks + trackColor()',
     layout: { sizes: ['full'], surface: 'own' },
     role: 'support',
+    local: 'Saves nothing.',
     evidence: 'Navigation for multi-track roadmaps.',
     props: [
       ['tabs', '{id, label, color, pct, count}[]', ''],
@@ -177,7 +167,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:tab'],
   },
   {
-    n: 7,
+    n: 6,
     id: 'phase-card',
     name: 'Phase card',
     file: 'PhaseCard.astro',
@@ -186,6 +176,7 @@ export const widgets: WidgetMeta[] = [
     data: 'phases + phaseStats()',
     layout: { sizes: ['full'], surface: 'card', collection: true, maxCols: 3 },
     role: 'support',
+    local: 'Read-only.',
     evidence: 'The near goal: a phase of 20–150 h with a clear result (6).',
     props: [
       ['label', 'string', ''],
@@ -201,7 +192,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 8,
+    n: 7,
     id: 'topic-card',
     name: 'Topic card',
     file: 'TopicCard.astro',
@@ -210,6 +201,7 @@ export const widgets: WidgetMeta[] = [
     data: 'topics + topicStatus()',
     layout: { sizes: ['full'], surface: 'card', collection: true, maxCols: 2 },
     role: 'support',
+    local: 'Read-only.',
     evidence: 'Shows step progress, which is the progress record (5).',
     props: [
       ['id', 'string', 'Topic id'],
@@ -226,7 +218,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:open-topic'],
   },
   {
-    n: 9,
+    n: 8,
     id: 'topic-drawer',
     name: 'Topic drawer',
     file: 'TopicDrawer.astro',
@@ -235,6 +227,7 @@ export const widgets: WidgetMeta[] = [
     data: 'topics (full objects)',
     layout: { sizes: ['full'], surface: 'overlay' },
     role: 'core',
+    local: 'Ticks steps on this device. Resources are links out and need a connection.',
     evidence: 'Holds steps, "done when" and resources; "Not here" keeps people out of rabbit holes.',
     props: [
       ['topics', 'Topic[]', 'All topics the page can open'],
@@ -244,7 +237,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 10,
+    n: 9,
     id: 'step-checklist',
     name: 'Step checklist',
     file: 'StepChecklist.astro',
@@ -253,6 +246,7 @@ export const widgets: WidgetMeta[] = [
     data: 'topic.steps, topic.doneWhen',
     layout: { sizes: ['half', 'side'], surface: 'panel' },
     role: 'core',
+    local: 'Saves ticks on this device (<key>:steps:<topic>).',
     evidence:
       'Physically recording progress increases goal attainment (5). Steps should make you produce, not reread (1).',
     props: [
@@ -265,29 +259,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:steps'],
   },
   {
-    n: 11,
-    id: 'roadmap-board',
-    name: 'Roadmap board',
-    file: 'RoadmapBoard.astro',
-    summary: 'Now / Next / Later columns of cards with tags, hours and progress.',
-    use: ['planning', 'team roadmaps', 'status at a glance'],
-    data: 'topics grouped by status or phase',
-    layout: { sizes: ['full'], surface: 'own' },
-    role: 'situational',
-    evidence: 'Plan editing and team roadmaps; for one learner it repeats the map.',
-    props: [
-      [
-        'columns',
-        '{id, title, hint, tone, items[]}[]',
-        'items: {id, title, tag, color, hours, pct, note, votes}',
-      ],
-      ['minColumnWidth', 'string', ''],
-      ['clickable', 'boolean', 'Cards open the drawer'],
-    ],
-    events: ['rm:open-topic'],
-  },
-  {
-    n: 12,
+    n: 10,
     id: 'timeline',
     name: 'Timeline',
     file: 'Timeline.astro',
@@ -296,6 +268,7 @@ export const widgets: WidgetMeta[] = [
     data: 'phases.months, milestones',
     layout: { sizes: ['full'], surface: 'card' },
     role: 'support',
+    local: 'Read-only. Months come from the plan file; the today line from "Started on" on this device.',
     evidence: 'Plans run late (7); pair it with the forecast from the weekly review.',
     props: [
       ['rows', '{id, name, color, bars[]}[]', 'bars: {id, label, title, from, to, pct}'],
@@ -306,7 +279,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 13,
+    n: 11,
     id: 'week-rhythm',
     name: 'Week rhythm',
     file: 'WeekRhythm.astro',
@@ -315,6 +288,8 @@ export const widgets: WidgetMeta[] = [
     data: 'schedule.week, schedule.when',
     layout: { sizes: ['half', 'main'], surface: 'card' },
     role: 'core',
+    local:
+      'Read-only: the week in the plan file. The weekly review saves this week’s when and where on this device.',
     evidence: 'The week plan. With `when`, each study day has a time and place: an if-then plan (4).',
     props: [
       ['week', 'Record<day, {lane, hours, label, color}[]>', ''],
@@ -324,7 +299,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 14,
+    n: 12,
     id: 'activity-heatmap',
     name: 'Activity heatmap',
     file: 'ActivityHeatmap.astro',
@@ -333,6 +308,7 @@ export const widgets: WidgetMeta[] = [
     data: 'progress.activity (ISO date → hours)',
     layout: { sizes: ['half', 'main', 'full'], surface: 'card' },
     role: 'support',
+    local: 'Read-only. Hours logged on this device (or synced to it).',
     evidence: 'A record of effort (5). Do not make it the main motivator.',
     props: [
       ['activity', 'Record<date, number>', ''],
@@ -342,7 +318,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 15,
+    n: 13,
     id: 'streak-card',
     name: 'Streak card',
     file: 'StreakCard.astro',
@@ -352,6 +328,7 @@ export const widgets: WidgetMeta[] = [
     data: 'progress.activity',
     layout: { sizes: ['side', 'half'], surface: 'card' },
     role: 'support',
+    local: 'Read-only. Sessions logged on this device.',
     evidence: 'Counts weeks on plan; rest days and one miss never break it; no blame (8).',
     props: [
       ['current', 'number', ''],
@@ -365,7 +342,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 16,
+    n: 14,
     id: 'goal-card',
     name: 'Goal card',
     file: 'GoalCard.astro',
@@ -374,6 +351,7 @@ export const widgets: WidgetMeta[] = [
     data: 'goals + goalReadiness()',
     layout: { sizes: ['full'], surface: 'card', collection: true, maxCols: 2 },
     role: 'support',
+    local: 'Read-only.',
     evidence: 'The far goal; keep it off Today (6).',
     props: [
       ['title', 'string', ''],
@@ -386,61 +364,7 @@ export const widgets: WidgetMeta[] = [
     ],
   },
   {
-    n: 17,
-    id: 'priority-matrix',
-    name: 'Priority matrix',
-    file: 'PriorityMatrix.astro',
-    summary: 'Items on two axes (value × effort) in four labelled quadrants.',
-    use: ['choosing what to learn next', 'trimming a plan'],
-    data: 'topics: hours → x, goals served → y',
-    layout: { sizes: ['main', 'full'], surface: 'card' },
-    role: 'situational',
-    evidence: 'For the author trimming a plan. A beginner cannot judge value; do not show by default.',
-    props: [
-      ['items', '{id, label, x, y, color, size}[]', 'x, y: 0–100'],
-      ['xLabel', '[low, high]', ''],
-      ['yLabel', '[low, high]', ''],
-      ['quadrants', '[tl, tr, bl, br]', ''],
-      ['height', 'string', ''],
-    ],
-    events: ['rm:open-topic'],
-  },
-  {
-    n: 18,
-    id: 'vote-list',
-    name: 'Vote list',
-    file: 'VoteList.astro',
-    summary: 'Ideas or requests with upvotes, status and comment count.',
-    use: ['team or community roadmaps', '“what next” polls'],
-    data: 'free-form',
-    layout: { sizes: ['half', 'main'], surface: 'card' },
-    role: 'situational',
-    evidence: 'Shared and community roadmaps only.',
-    props: [
-      ['ideas', '{id, title, body, votes, status, tone, comments, tag}[]', ''],
-      ['title', 'string', ''],
-      ['sort', "'votes' | 'none'", ''],
-    ],
-    events: ['rm:vote'],
-  },
-  {
-    n: 19,
-    id: 'changelog',
-    name: 'Changelog',
-    file: 'Changelog.astro',
-    summary: 'Dated entries on a rail: what was finished, added or changed in the plan.',
-    use: ['plan history', 'shared roadmaps'],
-    data: 'free-form, or the skill’s update log',
-    layout: { sizes: ['half', 'main'], surface: 'panel' },
-    role: 'situational',
-    evidence: 'Shared roadmaps, and plan changes after a weekly review.',
-    props: [
-      ['entries', '{date, title, body, type, items}[]', "type: 'added' | 'done' | 'changed' | 'removed'"],
-      ['title', 'string', ''],
-    ],
-  },
-  {
-    n: 20,
+    n: 15,
     id: 'checkpoint-quiz',
     name: 'Checkpoint',
     file: 'CheckpointQuiz.astro',
@@ -450,6 +374,7 @@ export const widgets: WidgetMeta[] = [
     data: 'phase.definitionOfDone (+ answers from topic.recall when they match)',
     layout: { sizes: ['main', 'full', 'half'], surface: 'card' },
     role: 'core',
+    local: 'Saves ratings on this device (<key>:dod:<phase>); weak answers go to the review queue.',
     evidence: 'Answer from memory before seeing the key; self-ratings without an attempt are inflated (3).',
     props: [
       ['phaseId', 'string', ''],
@@ -463,7 +388,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:checkpoint', 'rm:review'],
   },
   {
-    n: 21,
+    n: 16,
     id: 'review-queue',
     name: 'Review queue',
     file: 'ReviewQueue.astro',
@@ -473,6 +398,7 @@ export const widgets: WidgetMeta[] = [
     data: 'topic.recall of done topics; due = done date + 1 day; checkpoint misses via rm:review',
     layout: { sizes: ['side', 'half'], surface: 'card' },
     role: 'core',
+    local: 'Saves the review schedule on this device (<key>:review, review-extra).',
     evidence:
       'Practice testing and spaced practice are the two highest-utility techniques (1, 2); mixing topics helps (2).',
     props: [
@@ -490,7 +416,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:reviewed', 'rm:reviews-done', 'rm:open-topic'],
   },
   {
-    n: 22,
+    n: 17,
     id: 'session-wrap',
     name: 'Session wrap-up',
     file: 'SessionWrap.astro',
@@ -500,6 +426,7 @@ export const widgets: WidgetMeta[] = [
     data: 'today’s session (topic, hours, next step); writes <key>:log and <key>:activity',
     layout: { sizes: ['full', 'main', 'half'], surface: 'card' },
     role: 'core',
+    local: 'Saves the session on this device (<key>:log, activity); Undo right after.',
     evidence:
       'Recall from memory (1), a written progress record (5), real hours for the forecast (7), and a set starting point for next time (4).',
     props: [
@@ -514,7 +441,7 @@ export const widgets: WidgetMeta[] = [
     events: ['rm:session', 'rm:open-topic'],
   },
   {
-    n: 23,
+    n: 18,
     id: 'weekly-review',
     name: 'Weekly review',
     file: 'WeeklyReview.astro',
@@ -524,6 +451,8 @@ export const widgets: WidgetMeta[] = [
     data: '<key>:log hours vs schedule, topics finished, review count, phases.months vs pace',
     layout: { sizes: ['half', 'main'], surface: 'card' },
     role: 'core',
+    local:
+      'Saves the choice and when-and-where on this device. “Keep” and “Lighter” apply on the page; “Move optional” and “Move the end date” change the plan file, so it shows a request to copy to Claude.',
     evidence:
       'Progress monitoring (5), honest forecasts against the planning fallacy (7), if-then plans (4) and the new-week fresh start (9).',
     props: [
@@ -573,7 +502,7 @@ export const presets = [
   {
     id: 'community',
     name: 'Community',
-    note: 'Warm and soft, with votes and a changelog. For shared roadmaps.',
+    note: 'Warm and soft, serif headings. For hobbies, crafts and personal projects.',
     mode: 'light',
   },
   {

@@ -4,6 +4,9 @@
  * `<key>:activity`, `<key>:start`, …) and repaints the widgets that depend on it. It repaints on
  * every save (`rm:store`, fired by live/LiveBoot.astro's storage hook).
  *
+ * Local first: everything here works offline from this browser's storage. Sync (artifact
+ * database) and backups (a file) are copies of it, merged key by key (local.ts).
+ *
  * One module per widget it repaints; data.ts and progress.ts hold what they share.
  */
 import { $ } from './dom';
@@ -21,6 +24,7 @@ import { paintGoals } from './goals';
 import { startViews } from './views';
 import { startTopBar } from './topbar';
 import { startSync } from './sync';
+import { startBackup } from './backup';
 
 function paint() {
   loadSteps();
@@ -47,4 +51,5 @@ paint();
 paintWrap();
 dockReview();
 startViews();
+startBackup();
 startSync();

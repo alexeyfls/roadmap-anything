@@ -11,7 +11,6 @@ import {
   topicStatus,
   trackColor,
   goalReadiness,
-  hoursOf,
   demoActivity,
   type Roadmap,
   type Progress,
@@ -189,49 +188,6 @@ export const todaySessions = (rm.schedule.week?.[TODAY_DOW] ?? [])
     };
   });
 
-export const boardColumns = (() => {
-  const items = rm.topics
-    .filter((t) => t.kind !== 'checkpoint')
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      tag: phaseOf(t.phase).label,
-      color: color(phaseOf(t.phase).track),
-      hours: hoursOf(t),
-      pct: Math.round(topicProgress(t, progress) * 100),
-      status: topicStatus(t, progress, rm),
-    }));
-  return [
-    {
-      id: 'doing',
-      title: 'Now',
-      hint: 'Started, not finished',
-      tone: 'doing' as const,
-      items: items.filter((i) => i.status === 'doing'),
-    },
-    {
-      id: 'next',
-      title: 'Next',
-      hint: 'Open to start',
-      tone: 'accent' as const,
-      items: items.filter((i) => i.status === 'todo').slice(0, 4),
-    },
-    {
-      id: 'later',
-      title: 'Later',
-      hint: 'Waiting on a prerequisite',
-      tone: 'muted' as const,
-      items: items.filter((i) => i.status === 'locked').slice(0, 4),
-    },
-    {
-      id: 'done',
-      title: 'Done',
-      tone: 'done' as const,
-      items: items.filter((i) => i.status === 'done').slice(0, 4),
-    },
-  ];
-})();
-
 const monthsStart = new Date(progress.startedOn + 'T00:00:00Z');
 export const timeline = {
   months: stats.months,
@@ -266,26 +222,6 @@ export const goals = (rm.goals ?? []).map((g) => ({
   ...g,
   requirements: goalReadiness(rm, g, progress).map((r) => ({ label: r.label, pct: r.pct, topics: r.topics })),
 }));
-
-export const matrixItems = (() => {
-  const ts = rm.topics.filter((t) => t.kind !== 'checkpoint' && (t.hours ?? 0) > 0);
-  const maxH = Math.max(...ts.map((t) => t.hours ?? 0));
-  return ts.map((t, i) => {
-    // value: how many goal requirements need it, plus a bit for being early in the plan
-    const reqs = (rm.goals ?? []).reduce(
-      (s, g) => s + (g.requirements ?? []).filter((r) => r.topics.includes(t.id)).length,
-      0,
-    );
-    const early = 1 - rm.phases.findIndex((p) => p.id === t.phase) / rm.phases.length;
-    return {
-      id: t.id,
-      label: t.title,
-      x: 6 + (Math.sqrt(t.hours ?? 0) / Math.sqrt(maxH)) * 88,
-      y: 12 + reqs * 30 + early * 22 + ((i * 37) % 11),
-      color: color(phaseOf(t.phase).track),
-    };
-  });
-})();
 
 /** Streak from activity: consecutive days with hours > 0, ending today (today may be still empty). */
 export const streak = (() => {

@@ -1,6 +1,6 @@
 ---
 /**
- * 21 · Review queue — finished topics come back as recall questions on growing gaps
+ * 16 · Review queue — finished topics come back as recall questions on growing gaps
  * (1, 3, 7, 21, 60 days), mixed across topics. One card at a time: answer from memory,
  * show the answer, rate it. Got it moves the card one gap on, Shaky repeats the gap,
  * Missed starts again tomorrow. (references/learning-science.md, principles 1–3.)
@@ -312,8 +312,9 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
       gap: var(--rm-space-3);
       padding: var(--rm-space-4);
       border-radius: var(--rm-radius-md);
-      background: var(--rm-surface-2);
-      border-left: 3px solid var(--_c);
+      background:
+        linear-gradient(var(--_c), var(--_c)) top left / 28px 3px no-repeat,
+        var(--rm-surface-2);
     }
 
     .rm-review__topic .rm-badge {

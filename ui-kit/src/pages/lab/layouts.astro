@@ -39,16 +39,7 @@ const cases = [
   {
     id: 'odd',
     title: 'Odd mix',
-    items: pick(
-      'stat-tile',
-      'streak-card',
-      'activity-heatmap',
-      'vote-list',
-      'changelog',
-      'priority-matrix',
-      'path-map',
-      'goal-card',
-    ),
+    items: pick('streak-card', 'activity-heatmap', 'path-map', 'goal-card'),
   },
   { id: 'rand1', title: 'Random 1', items: shuffle(6).map((id) => demo[id]) },
   { id: 'rand2', title: 'Random 2', items: shuffle(7).map((id) => demo[id]) },

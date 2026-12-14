@@ -36,14 +36,19 @@ Maps, timelines and stats are orientation; they don't cause learning. The loop c
 ## Widget roles
 
 `role` in `ui-kit/src/registry.ts`: **core** runs the loop (every page), **support** orients or
-motivates (when there's room), **situational** fits one kind of roadmap.
+motivates (when there's room).
+
+Removed: roadmap board, priority matrix, vote list, changelog and stat tile. Pages are local
+first and for one learner: there is no one to vote or share with, the page cannot change the
+plan, a board repeats the map, beginners cannot judge value on a matrix, and a lone number
+without this phase or this week does not motivate (6).
 
 | Widget | Role | Why |
 |---|---|---|
 | Today panel | core | Reviews first, one step per session, when and where, where you stopped (2, 4, 6) |
 | Review queue | core | Spaced, mixed recall, answer before reveal (1, 2, 3) |
 | Session wrap-up | core | Recall, log hours, set the next start (1, 4, 5) |
-| Weekly review | core | Planned vs done, real-pace forecast, plan change, next week's plan (5, 7, 9) |
+| Weekly review | core | Planned vs done, real-pace forecast, plan change, next week's plan (5, 7, 9). A lighter week applies at once; changes to the plan file go to Claude as a request |
 | Checkpoint | core | Answer, key, rate; weak answers to review (3) |
 | Step checklist | core | A physical progress record; steps you produce (1, 5) |
 | Topic drawer | core | Steps, "done when", resources; "Not here" stops rabbit holes |
@@ -53,11 +58,8 @@ motivates (when there's room), **situational** fits one kind of roadmap.
 | Phase card, Path map, Track switcher | support | You are here, what's open next |
 | Timeline | support | Honest only with the forecast (7) |
 | Goal card | support | Far goal, away from Today (6) |
-| Progress ring, Stat tile | support | For this phase and week, not a lone overall % (5, 6) |
+| Progress ring | support | For this phase or a goal, not a lone overall % (5, 6) |
 | Activity heatmap | support | A record of effort, not the main motivator (5) |
-| Roadmap board | situational | Plan editing, teams |
-| Priority matrix | situational | For the author trimming a plan; beginners can't judge value |
-| Vote list, Changelog | situational | Shared roadmaps; changelog also logs plan changes |
 
 ## Sources
 

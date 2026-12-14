@@ -71,7 +71,9 @@ Change the brief first (the field, plus `{"on": "<today>", "change": "<what and 
 | "I already know X" | Offer the placement check; set `start.placement`; mark topics `tier: "optional"` |
 | Fewer hours, other days or times | Brief `time.days`, `hoursPerWeek`, `when`; roadmap `schedule.hoursPerDay`, `when` |
 | Away from … to …, starting later | `time.breaks` / `time.startDate`, same in `schedule` |
-| Behind, or a weekly-review choice | Lighter week: fewer hours. Move optional later: `tier: "optional"`. Later end: `deadline`. Plans run late; never frame it as failure |
+| Behind, or a weekly-review choice | Lighter week: the page applies it itself; change hours only if they want it for good. Move optional later: `tier: "optional"`. Later end: `deadline`. Plans run late; never frame it as failure |
+| They paste "Please update my roadmap …" | A request the page wrote (weekly review). Its change, forecast and when-and-where are the person's; apply them as above. Keep `key` |
+| They lost progress, or use a new device | "Your data" in the page's top bar: download a backup, restore it on the other device. An artifact syncs by itself |
 | Another look | `output.theme` and `theme` |
 | Another language | `language` in both; translate text; keep ids and `key` |
 | Another delivery | `output.type` (`output.astro`). Same slug for an artifact, same folder for a project |
@@ -110,4 +112,6 @@ Without artifact tools, offer a page or an Astro project.
 - At most one checkpoint per phase. Topic kinds: learn, study, build, checkpoint.
 - Months are 30.44 days; the planner works day by day.
 - Page labels are English; `language` sets the content language.
-- Progress lives in the browser (page, project) or the artifact's database.
+- Local first: progress lives in the browser (page, project), synced through the artifact's
+  database when published as one. The page never changes the plan; it hands plan changes back to
+  you as a request to paste. Backups are a file from "Your data" in the top bar.

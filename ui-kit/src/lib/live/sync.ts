@@ -1,12 +1,14 @@
 /**
- * Sync with the artifact database: when the page runs as a published artifact with a `db`
- * capability, one copy of the progress (every `<key>:` entry but the mode) lives in the database.
- * The newer copy wins on load; every save is pushed.
+ * Sync with the artifact database. The page is local first: progress lives in this browser and
+ * the page works without a connection. When it runs as a published artifact with a `db`
+ * capability, a second copy lives in the database. On load the two merge key by key (local.ts,
+ * the newer write wins), so progress made offline on one device is not lost to a newer copy from
+ * another; then every save is pushed. Without the database, or when it fails, nothing is lost:
+ * the page says so in the top bar and keeps saving here.
  */
 import { KEY } from './data';
-import { $ } from './dom';
-
-const LS = localStorage;
+import { apply, differs, merge, snapshot, type Copy } from './local';
+import { setStatus } from './backup';
 
 /** The part of an artifact's `db` capability this page uses. */
 interface SyncError {
@@ -15,6 +17,7 @@ interface SyncError {
 }
 interface Saved {
   kit?: string;
+  stamps?: string;
   updated?: string;
   // the older page's copy
   status?: unknown;
@@ -30,47 +33,45 @@ declare global {
     claude?: { use?: (cap: 'db') => Promise<{ doc(path: string): DocRef } | null> };
   }
 }
-const saveEl = $('[data-lv-save]');
-const setMode = (m: 'local' | 'saving' | 'synced' | 'error', detail = '') => {
-  if (!saveEl) return;
-  saveEl.dataset.mode = m;
-  saveEl.textContent = {
-    local: 'Saved in this browser',
-    saving: 'Saving…',
-    synced: 'Saved on all your devices',
-    error: `Not synced (${detail || 'error'}); saved in this browser`,
-  }[m];
-};
-const dump = () => {
-  const o: Record<string, string> = {};
-  for (let i = 0; i < LS.length; i++) {
-    const k = LS.key(i)!;
-    if (k.startsWith(`${KEY}:`) && !k.endsWith(':mode')) o[k] = LS.getItem(k)!;
+
+const RELOAD = `${KEY}:sync-reload`;
+const remoteCopy = (d: Saved): Copy | null => {
+  if (!d.kit) return null;
+  try {
+    return {
+      data: JSON.parse(d.kit) as Record<string, string>,
+      stamps: d.stamps ? (JSON.parse(d.stamps) as Record<string, string>) : {},
+      updated: d.updated ?? '',
+    };
+  } catch {
+    return null;
   }
-  return o;
 };
+
 export async function startSync() {
   try {
     const db = window.claude?.use ? await window.claude.use('db') : null;
-    if (!db) return setMode('local');
+    if (!db) return setStatus('local');
     const ref = db.doc('progress/main');
     let first = true,
       timer = 0,
       chain: Promise<unknown> = Promise.resolve();
     const push = () => {
-      setMode('saving');
+      setStatus('saving');
       clearTimeout(timer);
       timer = window.setTimeout(() => {
+        const c = snapshot();
         chain = chain
           .then(() =>
             ref.set({
-              kit: JSON.stringify(dump()),
-              updated: LS.getItem(`${KEY}:updated`) ?? new Date().toISOString(),
+              kit: JSON.stringify(c.data),
+              stamps: JSON.stringify(c.stamps),
+              updated: c.updated || new Date().toISOString(),
             }),
           )
           .then(
-            () => setMode('synced'),
-            (e: SyncError) => setMode('error', e?.code ?? e?.message),
+            () => setStatus('synced'),
+            (e: SyncError) => setStatus('error', e?.code ?? e?.message),
           );
       }, 600);
     };
@@ -79,35 +80,34 @@ export async function startSync() {
         if (!first) return;
         first = false;
         const d = snap.exists ? snap.data() : null;
-        const localT = LS.getItem(`${KEY}:updated`) ?? '';
-        const reloaded = sessionStorage.getItem(`${KEY}:sync-reload`);
-        const remoteT = d?.updated ?? '';
-        if (d?.kit && remoteT > localT && !reloaded) {
-          // The database copy is newer: take it, then reload so every widget reads it.
-          const kit = JSON.parse(d.kit) as Record<string, string>;
-          Object.keys(dump()).forEach((k) => LS.removeItem(k));
-          Object.entries(kit).forEach(([k, v]) => LS.setItem(k, v));
-          LS.setItem(`${KEY}:updated`, remoteT); // the storage hook stamps every write; keep the remote time
-          sessionStorage.setItem(`${KEY}:sync-reload`, '1');
-          location.reload();
-          return;
+        const reloaded = sessionStorage.getItem(RELOAD);
+        const remote = d ? remoteCopy(d) : null;
+        if (remote && !reloaded) {
+          // Merge, and reload only when the database had something this device did not.
+          const merged = merge(snapshot(), remote);
+          if (differs(merged)) {
+            apply(merged);
+            sessionStorage.setItem(RELOAD, '1');
+            location.reload();
+            return;
+          }
         }
-        if (!d?.kit && d?.status && !LS.getItem(`${KEY}:migrated`) && !reloaded) {
+        if (!d?.kit && d?.status && !localStorage.getItem(`${KEY}:migrated`) && !reloaded) {
           // A database copy from the old page: hand it to the migration and reload.
-          LS.setItem(`${KEY}.v1`, JSON.stringify(d.status));
-          if (d.activity) LS.setItem(`${KEY}.activity`, JSON.stringify(d.activity));
-          if (d.startDate) LS.setItem(`${KEY}.start`, d.startDate);
-          sessionStorage.setItem(`${KEY}:sync-reload`, '1');
+          localStorage.setItem(`${KEY}.v1`, JSON.stringify(d.status));
+          if (d.activity) localStorage.setItem(`${KEY}.activity`, JSON.stringify(d.activity));
+          if (d.startDate) localStorage.setItem(`${KEY}.start`, d.startDate);
+          sessionStorage.setItem(RELOAD, '1');
           location.reload();
           return;
         }
-        sessionStorage.removeItem(`${KEY}:sync-reload`);
+        sessionStorage.removeItem(RELOAD);
         push();
       },
-      (e) => setMode('error', e?.code ?? 'no connection'),
+      (e) => setStatus('error', e?.code ?? 'no connection'),
     );
     document.addEventListener('rm:store', push);
   } catch {
-    setMode('local');
+    setStatus('local');
   }
 }

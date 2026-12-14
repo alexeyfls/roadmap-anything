@@ -14,13 +14,29 @@ const dist = 'dist';
 const file = (href) => join(dist, href.replace(/^\//, ''));
 
 let html = readFileSync(src, 'utf8');
-const usesNunito = /data-rm-(theme="playful"|font="nunito")/.test(html);
+// The faces each preset reads (tokens.css); a data-rm-font override swaps the sans and display.
+const root = html.match(/<html[^>]*>/)?.[0] ?? '';
+const attr = (n) => root.match(new RegExp(`data-rm-${n}="([^"]*)"`))?.[1];
+const preset = attr('theme') ?? 'board';
+const faces = {
+  precision: ['geist', 'geist-mono'],
+  board: ['inter', 'jetbrains-mono'],
+  community: ['inter', 'fraunces', 'jetbrains-mono'],
+  playful: ['nunito', 'bricolage-grotesque', 'jetbrains-mono'],
+}[preset] ?? ['inter', 'jetbrains-mono'];
+const font = attr('font');
+const used = new Set(
+  font
+    ? [{ inter: 'inter', nunito: 'nunito', mono: 'jetbrains-mono' }[font], faces.find((f) => /mono/.test(f))]
+    : faces,
+);
+const faceOf = (file) => file.match(/([a-z-]+?)-latin-wght/)?.[1].replace(/^.*\//, '');
 const fonts = (css) =>
   css.replace(/\/\*[^*]*\*\/\s*@font-face\s*{[^}]*}|@font-face\s*{[^}]*}/g, (block) => {
     const m = block.match(/url\(([^)]+\.woff2)\)/);
     if (!m) return block;
     const name = m[1].replace(/["']/g, '');
-    if (!/-latin-wght/.test(name) || (/nunito/i.test(name) && !usesNunito)) return '';
+    if (!/-latin-wght/.test(name) || !used.has(faceOf(name.split('/').pop()))) return '';
     const data = readFileSync(file(name)).toString('base64');
     return block.replace(/src:[^;]*;/, `src:url(data:font/woff2;base64,${data}) format("woff2");`);
   });

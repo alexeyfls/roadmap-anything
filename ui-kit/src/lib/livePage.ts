@@ -163,6 +163,7 @@ export function livePage(raw: Roadmap) {
     when: rm.schedule.when,
     days: studyDays,
     storageKey: key,
+    roadmapTitle: rm.title,
   };
 
   /**

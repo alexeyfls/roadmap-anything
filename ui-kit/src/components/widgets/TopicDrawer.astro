@@ -1,6 +1,6 @@
 ---
 /**
- * 09 · Topic drawer — a side sheet (primitives/Sheet) with everything about one topic: what, why,
+ * 08 · Topic drawer — a side sheet (primitives/Sheet) with everything about one topic: what, why,
  * steps, done when, resources, prerequisites. Opens on `rm:open-topic` (any [data-rm-open-topic]
  * element). One drawer per page holds all its topics; each is mounted the first time it opens.
  */
@@ -183,8 +183,9 @@ const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 
     .rm-drawer__scope {
       font-size: var(--rm-text-sm);
       color: var(--rm-ink-2);
-      padding-left: var(--rm-space-3);
-      border-left: 2px solid var(--rm-warn);
+      padding: var(--rm-space-2) var(--rm-space-3);
+      border-radius: var(--rm-radius-sm);
+      background: var(--rm-warn-soft);
     }
 
     .rm-drawer__block {

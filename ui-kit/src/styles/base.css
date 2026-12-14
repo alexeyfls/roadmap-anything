@@ -7,19 +7,28 @@
     font-size: var(--rm-text-md);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    font-feature-settings: 'cv11', 'ss01';
+    font-feature-settings: var(--rm-font-features);
+  }
+
+  .rm-root ::selection {
+    background: var(--rm-accent-glow);
   }
 
   /* Icons (components/primitives/Icon.astro) and the sprite they reference. */
   .rm-icon {
-    fill: none;
-    stroke: currentcolor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    flex: none;
+    fill: currentcolor;
   }
 
-  .rm-icon:not([stroke-width]) {
-    stroke-width: 1.75;
+  /* the duotone back layer: each preset sets its strength, and it fills in a little when the
+     thing around the icon is hovered (custom properties reach into the sprite's <use>) */
+  .rm-icon__duo {
+    opacity: calc(var(--rm-icon-duo) + var(--rm-icon-hover, 0));
+    transition: opacity var(--rm-dur) var(--rm-ease-out);
+  }
+
+  :where(a, button, label, summary, [data-rm-open-topic]):hover > .rm-icon {
+    --rm-icon-hover: 0.16;
   }
 
   .rm-sprite {
@@ -43,7 +52,7 @@
     font-family: var(--rm-font-display);
     font-weight: var(--rm-weight-display);
     letter-spacing: var(--rm-tracking-display);
-    line-height: 1.15;
+    line-height: var(--rm-leading-display);
     margin: 0;
     text-wrap: balance;
   }
@@ -57,9 +66,17 @@
     display: none !important;
   }
 
+  /* Links: the underline sits faint and darkens under the pointer. */
   .rm-root :where(a) {
     color: var(--rm-accent-ink);
     text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in oklab, currentcolor 35%, transparent);
+    transition: text-decoration-color var(--rm-dur-fast);
+  }
+
+  .rm-root :where(a):hover {
+    text-decoration-color: currentcolor;
   }
 
   .rm-root :where(button, input, select, textarea) {
@@ -77,6 +94,23 @@
     background: var(--rm-surface);
     color: var(--rm-ink);
     font-size: var(--rm-text-sm);
+    transition:
+      border-color var(--rm-dur-fast),
+      box-shadow var(--rm-dur-fast);
+  }
+
+  .rm-input:hover {
+    border-color: color-mix(in oklab, var(--rm-line-2) 60%, var(--rm-ink-3));
+  }
+
+  .rm-input:focus {
+    outline: none;
+    border-color: var(--rm-accent);
+    box-shadow: 0 0 0 3px var(--rm-accent-glow);
+  }
+
+  .rm-input::placeholder {
+    color: var(--rm-ink-3);
   }
 
   textarea.rm-input {
@@ -87,6 +121,40 @@
     outline: 2px solid var(--rm-focus);
     outline-offset: 2px;
     border-radius: var(--rm-radius-xs);
+  }
+
+  /* Things arrive: a card rises into place when its view first shows (page load, a tab, a
+     sheet). Once per display, never on scroll. */
+  @keyframes rm-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes rm-pop {
+    0% {
+      transform: scale(1);
+    }
+
+    40% {
+      transform: scale(0.86);
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes rm-ping {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--_c) 45%, transparent);
+    }
+
+    70%,
+    100% {
+      box-shadow: 0 0 0 5px color-mix(in oklab, var(--_c) 0%, transparent);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -107,9 +175,12 @@
     border: var(--rm-border-w) solid var(--rm-line);
     border-radius: var(--rm-radius-lg);
     box-shadow:
+      var(--rm-highlight),
       var(--rm-shadow-sm),
       0 var(--rm-press-depth) 0 var(--rm-line-2);
     padding: var(--rm-card-pad, var(--rm-space-5));
+    animation: rm-rise 520ms var(--rm-ease-out) backwards;
+    animation-delay: calc(min(var(--rm-i, 0), 8) * 45ms);
   }
 
   .rm-card[data-interactive],
@@ -117,8 +188,8 @@
     color: inherit;
     text-decoration: none;
     transition:
-      transform var(--rm-dur) var(--rm-ease),
-      box-shadow var(--rm-dur) var(--rm-ease),
+      transform var(--rm-dur) var(--rm-ease-out),
+      box-shadow var(--rm-dur) var(--rm-ease-out),
       border-color var(--rm-dur);
   }
 
@@ -127,15 +198,22 @@
     transform: translateY(-2px);
     border-color: var(--rm-line-2);
     box-shadow:
+      var(--rm-highlight),
       var(--rm-shadow-md),
       0 var(--rm-press-depth) 0 var(--rm-line-2);
   }
 
+  .rm-card[data-interactive]:active,
+  a.rm-card:active {
+    transform: translateY(0);
+    transition-duration: var(--rm-dur-fast);
+  }
+
+  /* A quiet label over a heading: sentence case, the body face, no tracking. */
   .rm-eyebrow {
-    font-size: var(--rm-text-xs);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: var(--rm-text-sm);
+    font-weight: 550;
+    line-height: 1.35;
     color: var(--rm-ink-3);
   }
 
@@ -173,38 +251,73 @@
     font-size: var(--rm-text-sm);
     text-decoration: none;
     cursor: pointer;
-    box-shadow: 0 var(--rm-press-depth) 0 var(--_edge);
+    box-shadow:
+      var(--_hl, var(--rm-highlight)),
+      var(--_lift, var(--rm-shadow-sm)),
+      0 var(--rm-press-depth) 0 var(--_edge);
     transition:
-      transform var(--rm-dur-fast) var(--rm-ease),
-      background var(--rm-dur-fast),
+      transform var(--rm-dur-fast) var(--rm-ease-out),
+      background-color var(--rm-dur-fast),
+      border-color var(--rm-dur-fast),
       box-shadow var(--rm-dur-fast);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .rm-btn :where(.rm-icon) {
+    transition: transform var(--rm-dur) var(--rm-ease-out);
   }
 
   .rm-btn:hover {
     transform: translateY(-1px);
-    background: color-mix(in oklab, var(--_bg) 92%, var(--rm-ink));
+    background-color: color-mix(in oklab, var(--_bg) 94%, var(--rm-ink));
+    border-color: color-mix(in oklab, var(--_bd) 80%, var(--rm-ink-3));
+  }
+
+  /* the leading icon nudges forward, the way a play or arrow glyph should */
+  .rm-btn:hover :where(.rm-icon:first-child) {
+    transform: translateX(1px);
   }
 
   .rm-btn:active {
-    transform: translateY(calc(var(--rm-press-depth) * 0.75 + 1px));
-    box-shadow: 0 calc(var(--rm-press-depth) * 0.25) 0 var(--_edge);
+    transform: translateY(calc(var(--rm-press-depth) * 0.75)) scale(0.98);
+    box-shadow:
+      var(--_hl, var(--rm-highlight)),
+      0 calc(var(--rm-press-depth) * 0.25) 0 var(--_edge);
+    transition-duration: 60ms;
   }
 
   .rm-btn[data-variant='primary'] {
     --_bg: var(--rm-accent);
     --_ink: var(--rm-on-accent);
-    --_bd: var(--rm-accent);
+    --_bd: color-mix(in oklab, var(--rm-accent) 82%, black);
     --_edge: color-mix(in oklab, var(--rm-accent) 70%, black);
+    --_hl: inset 0 1px 0 rgb(255 255 255 / 22%);
+    --_lift:
+      0 1px 2px color-mix(in oklab, var(--rm-accent) 30%, transparent),
+      0 4px 12px -4px color-mix(in oklab, var(--rm-accent) 45%, transparent);
+  }
+
+  [data-rm-mode='dark'] .rm-btn[data-variant='primary'] {
+    --_lift: 0 1px 2px rgb(0 0 0 / 40%);
   }
 
   .rm-btn[data-variant='primary']:hover {
-    background: color-mix(in oklab, var(--rm-accent) 90%, white);
+    background-color: color-mix(in oklab, var(--rm-accent) 90%, white);
+    border-color: color-mix(in oklab, var(--rm-accent) 82%, black);
   }
 
   .rm-btn[data-variant='ghost'] {
     --_bg: transparent;
     --_bd: transparent;
     --_edge: transparent;
+    --_hl: none;
+    --_lift: none;
+  }
+
+  .rm-btn[data-variant='ghost']:hover {
+    background-color: var(--rm-surface-2);
+    border-color: transparent;
   }
 
   .rm-btn[data-size='sm'] {
@@ -242,6 +355,11 @@
     block-size: 6px;
     border-radius: 50%;
     background: var(--_c);
+  }
+
+  /* work in progress breathes: a slow ping on the dot, nothing else moves */
+  .rm-badge[data-tone='doing'][data-dot]::before {
+    animation: rm-ping 2.8s var(--rm-ease-out) infinite;
   }
 
   .rm-badge[data-tone='accent'] {
@@ -285,7 +403,12 @@
     inline-size: calc(var(--_v) * 1%);
     border-radius: inherit;
     background: var(--_c);
-    transition: inline-size var(--rm-dur-slow) var(--rm-ease);
+    transition: inline-size var(--rm-dur-slow) var(--rm-ease-out);
+
+    /* fills from empty when it first appears */
+    @starting-style {
+      inline-size: 0;
+    }
   }
 
   /* Check box used by steps, quizzes */
@@ -318,18 +441,34 @@
     transition: transform var(--rm-dur) var(--rm-ease);
   }
 
+  .rm-check:hover {
+    border-color: color-mix(in oklab, var(--rm-done) 55%, var(--rm-line-2));
+  }
+
   .rm-check:checked {
     background: var(--rm-done);
     border-color: var(--rm-done);
   }
 
+  /* only a box someone just ticked pops; restored progress stays still */
+  .rm-check:checked:focus {
+    animation: rm-pop 320ms var(--rm-ease-out);
+  }
+
   .rm-check:checked::after {
     transform: translateY(-1px) rotate(-45deg) scale(1);
     border-color: #fff;
+    transition-timing-function: var(--rm-ease-spring);
+    transition-duration: 420ms;
   }
 
   .rm-check:active {
-    transform: scale(0.9);
+    transform: scale(0.88);
+  }
+
+  .rm-check:focus-visible {
+    outline: none;
+    box-shadow: var(--rm-focus-ring);
   }
 
   .rm-sr {

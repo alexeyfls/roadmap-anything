@@ -1,6 +1,6 @@
 # Roadmap UI kit
 
-23 themeable Astro widgets for learning roadmaps, the live roadmap page, and the `roadmap-ui-kit` package.
+18 themeable Astro widgets for learning roadmaps, the live roadmap page, and the `roadmap-ui-kit` package.
 
 ```
 npm install
@@ -37,7 +37,7 @@ Widgets read only `--rm-*` tokens (`src/styles/tokens.css`), set by attributes o
 
 | Attribute | Values |
 |---|---|
-| `data-rm-theme` | `precision` (dense, dark), `board` (planning), `community` (warm), `playful` (rounded, beginners) |
+| `data-rm-theme` | `precision` (dense, dark, Geist), `board` (planning, Inter), `community` (warm, Fraunces headings), `playful` (rounded, Bricolage over Nunito, beginners) |
 | `data-rm-mode` | `light`, `dark` |
 | `data-rm-accent` | `blue`, `teal`, `green`, `amber`, `coral`, `ink` |
 | `data-rm-radius` | `sharp`, `soft`, `round` |
@@ -49,6 +49,13 @@ A roadmap's `theme` (`{ "preset": "playful", "mode": "dark" }`) maps `preset` to
 and other keys to `data-rm-<key>`; `Base.astro` takes it as `theme`. Kit CSS is in `@layer rm.*`,
 so your own CSS wins without `!important`.
 
+Icons are Phosphor duotone; `--rm-icon-duo` sets the back layer per preset (Precision 0, a plain
+line; Playful strongest). `<Icon weight="bold">` for small sizes, automatic at 14px and below.
+
+Motion is part of the tokens (`--rm-ease-out`, `--rm-ease-spring`): cards rise once when their view
+shows, bars and rings fill from empty, a ticked box pops, an in-progress dot breathes. Never on
+scroll; reduced motion turns it all off.
+
 ## Page
 
 - **Layout**: `RoadmapLayout` packs widget items into aligned rows. Rules in `LAYOUT.md`.
@@ -56,8 +63,40 @@ so your own CSS wins without `!important`.
   Goals). `LiveRoadmap.astro` builds it; its parts are in `components/live/`.
 - **Sheets** (`primitives/Sheet.astro`): the topic drawer and checkpoints. Panels sit in
   `<template>`s and mount on first open.
-- **Roles**: each widget is `core`, `support` or `situational`, with an `evidence` line from
-  `../references/learning-science.md`.
+- **Roles**: each widget is `core` or `support`, with an `evidence` line from
+  `../references/learning-science.md`, and a `local` line: what it saves on the device and what
+  it leaves to the plan file.
+
+## Local first
+
+A roadmap page has no server. It works offline, and two things live in two places:
+
+| | Where | Who changes it |
+|---|---|---|
+| **The plan** (`roadmap.json`) | Built into the page | Only the skill. The page never edits it |
+| **Progress** (ticks, sessions, reviews, ratings, choices) | This browser's localStorage | The person, on the page |
+
+Rules for widgets:
+
+- **Save here, say so.** Every action saves at once on the device and says "on this device".
+  Nothing waits for a network.
+- **Never pretend to change the plan.** A choice that needs the plan changed (move optional
+  topics, move the end date) is marked "Changes the plan file" and, once saved, shows a request to
+  copy and give to Claude. What the page can do itself (a lighter week) it applies right away.
+- **Nothing is shared by default.** Personal input stays on the device; offer "Copy" to send it.
+- **One learner, no audience.** Widgets that need other people or edit the plan (votes, boards,
+  changelogs, priority matrices) were removed: a local page has no one to share them with and
+  cannot change the plan.
+- **Mistakes are undoable here**, because there is no server to fix them (wrap-up: Undo).
+- **Data can leave and come back.** "Your data" in the top bar shows where progress is saved,
+  asks the browser not to clear it (`navigator.storage.persist`), and downloads or restores a
+  backup file (`<key>-progress-<date>.json`). A dot appears when there is progress a week newer
+  than the last backup and nothing syncs it.
+- **Copies merge key by key.** The storage hook stamps each progress key's last write or removal
+  in `<key>:stamps`. A restored backup and the artifact database (`live/sync.ts`) merge with this
+  device key by key, the newer write winning, so offline progress on one device is never wiped by
+  a newer copy from another (`live/local.ts`).
+- Progress is stored under the roadmap's `key`, so a rebuilt page (a plan change) keeps it.
 
 ## Widgets
 
@@ -69,15 +108,14 @@ takes `theme`, `class` and `style`.
 | Today panel | core | Today's sessions, next steps, when and where |
 | Review queue | core | Recall questions on growing gaps |
 | Session wrap-up | core | Recall, time, next start |
-| Weekly review | core | Planned vs done, forecast, plan change |
+| Weekly review | core | Planned vs done, forecast, a plan change (applied here or sent to Claude) |
 | Checkpoint | core | Phase questions: answer, key, rate |
 | Step checklist | core | A topic's steps |
 | Topic drawer | core | Steps, done when, resources |
 | Week rhythm | core | The weekly pattern |
-| Roadmap header, Stat tile, Progress ring | support | Title and numbers |
+| Roadmap header, Progress ring | support | Title and numbers |
 | Path map, Track switcher, Phase card, Topic card | support | Where you are |
 | Timeline, Activity heatmap, Streak card, Goal card | support | Schedule, effort, goals |
-| Roadmap board, Priority matrix, Vote list, Changelog | situational | Teams, shared plans, plan editing |
 
 ## Code map (`src/lib/`)
 
@@ -87,9 +125,10 @@ takes `theme`, `class` and `style`.
 | `scope.ts` | `scopeAttrs(theme)`, `vars()`, `fmtHours` |
 | `dates.ts` | Local `YYYY-MM-DD` days: `today`, `addDays`, `mondayOf`, `daysBetween` |
 | `store.ts` | `load`/`save`: localStorage JSON that never throws |
-| `icons.ts` | Icon paths; `Base.astro` puts them in one sprite |
+| `clipboard.ts` | `copyText`: how text leaves a page with no server, with a select-the-field fallback |
+| `icons.ts` | Phosphor icons (MIT), duotone and bold; `Base.astro` puts them in one sprite. Generated: edit the map in `scripts/gen-icons.mjs`, run `npm run icons` |
 | `events.ts`, `sheet.ts` | `rm:open-topic`, `onMount(selector, init)`, `openPanel(sheet, id)` |
-| `livePage.ts`, `live/` | Live page: first-paint props, and the client layer (one module per repainted widget) |
+| `livePage.ts`, `live/` | Live page: first-paint props, and the client layer (one module per repainted widget); `live/local.ts` (snapshot, merge), `live/backup.ts` (Your data), `live/sync.ts` (artifact database) |
 | `demo.ts` | The reference mapping from the example roadmap to every widget's props |
 
 ## Events
@@ -101,14 +140,14 @@ takes `theme`, `class` and `style`.
 | `rm:checkpoint` | Checkpoint | `{ phase }` |
 | `rm:review` | Checkpoint (Shaky/Missed) | `{ source, q, a, rating }` |
 | `rm:reviewed`, `rm:reviews-done` | Review queue | `{ id, rating, due }`, `{ count }` |
-| `rm:session` | Wrap-up | `{ date, topic, hours, recall, feel, next }` |
-| `rm:week-plan` | Weekly review | `{ choice, when, at }` |
-| `rm:vote` | Vote list | `{ id, voted }` |
+| `rm:session`, `rm:session-undone` | Wrap-up | `{ date, topic, hours, recall, feel, next }` |
+| `rm:week-plan` | Weekly review | `{ choice, applies: 'page' \| 'plan', when, at }` |
 | `rm:tab` | Track switcher | `{ id }` |
 | `rm:mount` | `openPanel` | `{ root }` |
 | `rm:store` | Live page storage hook | `{ key }` |
 
 localStorage keys, all `<key>:` + `steps:<topic>`, `dod:<phase>`, `review`, `review-extra`, `log`,
-`activity`, `start`, `week-plan`, `votes`.
+`activity`, `start`, `week-plan`. Device-only, never synced or backed up: `mode`,
+`stamps`, `updated`, `backed-up`.
 
 When zipping the skill, leave out `node_modules`, `dist`, `schema`, `shots` and `*.tgz`.

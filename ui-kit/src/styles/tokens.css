@@ -24,14 +24,16 @@
       'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     --rm-font-display: var(--rm-font-sans);
     --rm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', menlo, monospace;
+    --rm-font-features: 'cv11', 'ss01', 'ss03';
     --rm-text-xs: 0.75rem;
     --rm-text-sm: 0.8125rem;
     --rm-text-md: 0.9375rem;
     --rm-text-lg: 1.125rem;
     --rm-text-xl: 1.5rem;
     --rm-text-2xl: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
-    --rm-weight-display: 620;
-    --rm-tracking-display: -0.02em;
+    --rm-weight-display: 640;
+    --rm-tracking-display: -0.028em;
+    --rm-leading-display: 1.08;
 
     /* shape */
     --rm-radius-xs: 4px;
@@ -46,45 +48,72 @@
 
     /* depth: "lift" = soft shadows, "press" = a solid bottom edge (chunky, game-like) */
     --rm-press-depth: 0px;
-    --rm-shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
-    --rm-shadow-md: 0 4px 14px rgb(0 0 0 / 7%), 0 1px 2px rgb(0 0 0 / 5%);
-    --rm-shadow-lg: 0 24px 64px rgb(0 0 0 / 18%);
+    --rm-shadow-tint: 222 24% 12%;
+    --rm-shadow-sm: 0 1px 2px hsl(var(--rm-shadow-tint) / 5%);
+    --rm-shadow-md:
+      0 1px 2px hsl(var(--rm-shadow-tint) / 5%), 0 8px 20px -6px hsl(var(--rm-shadow-tint) / 10%),
+      0 20px 44px -18px hsl(var(--rm-shadow-tint) / 14%);
+    --rm-shadow-lg: 0 32px 80px -16px hsl(var(--rm-shadow-tint) / 28%);
+
+    /* icons: how strongly the duotone back layer shows (0 = a plain line icon) */
+    --rm-icon-duo: 0.2;
+
+    /* a 1px light edge on the top of raised things: cards, buttons, sheets */
+    --rm-highlight: inset 0 1px 0 rgb(255 255 255 / 70%);
 
     /* motion */
     --rm-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-    --rm-dur-fast: 120ms;
-    --rm-dur: 200ms;
-    --rm-dur-slow: 420ms;
+    --rm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --rm-ease-spring: linear(
+      0,
+      0.18 4%,
+      0.6 13%,
+      0.94 22%,
+      1.09 30%,
+      1.12 36%,
+      1.08 45%,
+      1.01 58%,
+      0.99 70%,
+      1
+    );
+    --rm-dur-fast: 140ms;
+    --rm-dur: 220ms;
+    --rm-dur-slow: 720ms;
 
     /* neutrals (light) */
-    --rm-bg: #fafafa;
+    --rm-bg: #f7f7f5;
     --rm-surface: #fff;
-    --rm-surface-2: #f4f4f5;
-    --rm-surface-3: #ebebed;
+    --rm-surface-2: #f2f2ef;
+    --rm-surface-3: #e8e8e4;
     --rm-ink: #16171a;
-    --rm-ink-2: #4b4d55;
-    --rm-ink-3: #7c7f88;
-    --rm-line: #e7e7ea;
-    --rm-line-2: #d3d4d8;
+    --rm-ink-2: #474950;
+    --rm-ink-3: #6c6f77;
+    --rm-line: #e6e6e1;
+    --rm-line-2: #d2d2cc;
 
     /* status */
-    --rm-done: #0f7b53;
-    --rm-doing: #b25b00;
+    --rm-done: #13805a;
+    --rm-doing: #b85c00;
     --rm-todo: var(--rm-ink-3);
-    --rm-warn: #d52f35;
+    --rm-warn: #cf3237;
 
     /* tracks (foundation, main 1-4, fundamentals, practice) */
-    --rm-track-foundation: #16171a;
-    --rm-track-1: #2a9a80;
-    --rm-track-2: #3a78d6;
-    --rm-track-3: #e3a21a;
-    --rm-track-4: #de5b8a;
-    --rm-track-fundamentals: #5b6fd6;
-    --rm-track-practice: #de5b45;
+
+    /* one lightness and chroma, six hues: no track shouts louder than another */
+    --rm-track-foundation: #1d1e22;
+    --rm-track-1: oklch(62% 0.115 172deg);
+    --rm-track-2: oklch(60% 0.14 252deg);
+    --rm-track-3: oklch(76% 0.15 72deg);
+    --rm-track-4: oklch(64% 0.16 0deg);
+    --rm-track-fundamentals: oklch(56% 0.09 228deg);
+    --rm-track-practice: oklch(64% 0.16 36deg);
 
     /* accent */
-    --rm-accent: #2f6fed;
+    --rm-accent: #1f63e0;
     --rm-on-accent: #fff;
+
+    /* the selected or lifted surface: white on light, a step up on dark */
+    --rm-raised: var(--rm-surface);
 
     color-scheme: light;
   }
@@ -103,13 +132,15 @@
     --rm-space-5: calc(var(--rm-u) * 5);
     --rm-space-6: calc(var(--rm-u) * 6);
     --rm-space-8: calc(var(--rm-u) * 8);
-    --rm-accent-soft: color-mix(in oklab, var(--rm-accent) 13%, var(--rm-surface));
+    --rm-accent-soft: color-mix(in oklab, var(--rm-accent) 11%, var(--rm-surface));
+    --rm-accent-glow: color-mix(in oklab, var(--rm-accent) 28%, transparent);
     --rm-accent-line: color-mix(in oklab, var(--rm-accent) 35%, var(--rm-line));
     --rm-accent-ink: color-mix(in oklab, var(--rm-accent) 78%, var(--rm-ink));
     --rm-done-soft: color-mix(in oklab, var(--rm-done) 13%, var(--rm-surface));
     --rm-doing-soft: color-mix(in oklab, var(--rm-doing) 14%, var(--rm-surface));
     --rm-warn-soft: color-mix(in oklab, var(--rm-warn) 12%, var(--rm-surface));
     --rm-focus: var(--rm-accent);
+    --rm-focus-ring: 0 0 0 2px var(--rm-surface), 0 0 0 4px var(--rm-focus);
     --rm-heat-0: var(--rm-surface-2);
     --rm-heat-1: color-mix(in oklab, var(--rm-done) 25%, var(--rm-surface));
     --rm-heat-2: color-mix(in oklab, var(--rm-done) 50%, var(--rm-surface));
@@ -119,45 +150,56 @@
 
   /* ---------- presets ---------- */
 
-  /* Precision — dense, hairline, keyboard-first (inspired by issue trackers like Linear) */
+  /* Precision — dense, hairline, keyboard-first. Geist, mono numbers, a cold signal blue. */
   [data-rm-theme='precision'] {
+    --rm-font-sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --rm-font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', menlo, monospace;
+    --rm-font-features: 'ss01';
+    --rm-icon-duo: 0;
     --rm-radius-xs: 3px;
     --rm-radius-sm: 5px;
     --rm-radius-md: 6px;
-    --rm-radius-lg: 10px;
+    --rm-radius-lg: 9px;
     --rm-density: 0.9;
-    --rm-weight-display: 590;
-    --rm-tracking-display: -0.025em;
-    --rm-accent: #4c7dff;
-    --rm-shadow-md: 0 0 0 1px rgb(0 0 0 / 4%), 0 6px 20px rgb(0 0 0 / 6%);
+    --rm-weight-display: 600;
+    --rm-tracking-display: -0.035em;
+    --rm-accent: #3d7eff;
+    --rm-bg: #f6f7f8;
+    --rm-surface-2: #f1f2f4;
+    --rm-surface-3: #e6e8eb;
+    --rm-line: #e4e6e9;
+    --rm-line-2: #d0d3d8;
+    --rm-ink-3: #686d76;
+    --rm-shadow-md: 0 0 0 1px rgb(0 0 0 / 4%), 0 6px 20px -4px rgb(0 0 0 / 8%);
   }
 
   [data-rm-theme='precision'][data-rm-mode='dark'],
   [data-rm-mode='dark'] [data-rm-theme='precision']:not([data-rm-mode='light']) {
-    --rm-bg: #08090a;
-    --rm-surface: #101113;
-    --rm-surface-2: #17181b;
-    --rm-surface-3: #202125;
-    --rm-ink: #f2f3f5;
-    --rm-ink-2: #b4b7bf;
-    --rm-ink-3: #7d818b;
-    --rm-line: #222327;
-    --rm-line-2: #2e3035;
+    --rm-bg: #09090b;
+    --rm-surface: #111214;
+    --rm-surface-2: #18191c;
+    --rm-surface-3: #222327;
+    --rm-ink: #f1f2f4;
+    --rm-ink-2: #b2b5bc;
+    --rm-ink-3: #80848d;
+    --rm-line: #232428;
+    --rm-line-2: #303237;
     --rm-track-foundation: #e6e7ea;
-    --rm-shadow-md: 0 0 0 1px rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 50%);
+    --rm-shadow-md: 0 0 0 1px rgb(255 255 255 / 4%), 0 12px 32px -8px rgb(0 0 0 / 60%);
   }
 
-  /* Board — crisp planning surface, coloured tags, tables (inspired by product-planning boards) */
+  /* Board — a planning surface: cool paper, ink-blue accent, tight Inter headings. */
   [data-rm-theme='board'] {
-    --rm-accent: #0b63e5;
-    --rm-bg: #f6f7f9;
-    --rm-surface-2: #f1f3f6;
-    --rm-surface-3: #e7eaef;
-    --rm-line: #e2e5ea;
-    --rm-line-2: #cdd2da;
-    --rm-ink: #121826;
-    --rm-ink-2: #465063;
-    --rm-ink-3: #7a8396;
+    --rm-accent: #1758d6;
+    --rm-bg: #f4f5f7;
+    --rm-surface-2: #f0f2f5;
+    --rm-surface-3: #e5e8ed;
+    --rm-line: #e1e4e9;
+    --rm-line-2: #cbd0d8;
+    --rm-ink: #111725;
+    --rm-ink-2: #434d60;
+    --rm-ink-3: #697387;
+    --rm-shadow-tint: 222 40% 16%;
   }
 
   [data-rm-theme='board'][data-rm-mode='dark'],
@@ -174,22 +216,29 @@
     --rm-track-foundation: #e2e7ef;
   }
 
-  /* Community — warm, soft, vote-and-changelog friendly (inspired by public feedback boards) */
+  /* Community — warm paper, a serif voice (Fraunces), terracotta. Hobbies and personal projects. */
   [data-rm-theme='community'] {
+    --rm-font-display: 'Fraunces Variable', 'Fraunces', ui-serif, georgia, serif;
+    --rm-weight-display: 560;
+    --rm-tracking-display: -0.018em;
+    --rm-leading-display: 1.05;
+    --rm-shadow-tint: 28 40% 18%;
+    --rm-icon-duo: 0.24;
     --rm-radius-xs: 5px;
     --rm-radius-sm: 8px;
     --rm-radius-md: 10px;
     --rm-radius-lg: 14px;
-    --rm-accent: #e8553e;
-    --rm-bg: #fbfaf8;
-    --rm-surface-2: #f5f3ef;
-    --rm-surface-3: #ece8e1;
-    --rm-line: #ebe7e0;
-    --rm-line-2: #d9d3c9;
-    --rm-ink: #1d1a16;
-    --rm-ink-2: #57514a;
-    --rm-ink-3: #8a8379;
-    --rm-shadow-md: 0 2px 4px rgb(60 40 20 / 4%), 0 8px 24px rgb(60 40 20 / 7%);
+    --rm-accent: #c8502f;
+    --rm-bg: #f9f6f1;
+    --rm-surface: #fffdfa;
+    --rm-surface-2: #f4f0e9;
+    --rm-surface-3: #eae4da;
+    --rm-line: #e9e3d9;
+    --rm-line-2: #d7cfc2;
+    --rm-ink: #201c17;
+    --rm-ink-2: #564f46;
+    --rm-ink-3: #7c7469;
+    --rm-done: #2f7d4f;
   }
 
   [data-rm-theme='community'][data-rm-mode='dark'],
@@ -206,20 +255,24 @@
     --rm-track-foundation: #efe9df;
   }
 
-  /* Playful — chunky, rounded, pressable, celebratory (inspired by interactive learning apps) */
+  /* Playful — chunky, rounded, pressable, celebratory. Bricolage headings over Nunito. */
   [data-rm-theme='playful'] {
     --rm-font-sans: 'Nunito Variable', 'Nunito', ui-rounded, system-ui, sans-serif;
+    --rm-font-display: 'Bricolage Grotesque Variable', 'Nunito Variable', ui-rounded, sans-serif;
+    --rm-font-features: normal;
+    --rm-leading-display: 1.04;
+    --rm-icon-duo: 0.32;
     --rm-radius-xs: 8px;
     --rm-radius-sm: 12px;
     --rm-radius-md: 16px;
     --rm-radius-lg: 22px;
     --rm-density: 1.1;
-    --rm-weight-display: 820;
-    --rm-tracking-display: -0.01em;
+    --rm-weight-display: 760;
+    --rm-tracking-display: -0.03em;
     --rm-border-w: 2px;
     --rm-press-depth: 4px;
-    --rm-accent: #16a34a;
-    --rm-bg: #fffdf7;
+    --rm-accent: #18a34a;
+    --rm-bg: #fffcf3;
     --rm-surface-2: #f6f3ea;
     --rm-surface-3: #ece7da;
     --rm-line: #e9e3d4;
@@ -229,10 +282,10 @@
     --rm-ink-3: #8a8474;
     --rm-done: #16a34a;
     --rm-doing: #f59e0b;
-    --rm-track-1: #16a34a;
-    --rm-track-2: #2f80ed;
-    --rm-track-3: #f59e0b;
-    --rm-track-4: #ec4899;
+    --rm-track-1: oklch(66% 0.17 150deg);
+    --rm-track-2: oklch(64% 0.16 250deg);
+    --rm-track-3: oklch(79% 0.16 75deg);
+    --rm-track-4: oklch(66% 0.2 0deg);
     --rm-shadow-sm: none;
     --rm-shadow-md: none;
   }
@@ -279,6 +332,9 @@
     --rm-doing: #f0a43a;
     --rm-warn: #ff6b6b;
     --rm-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+    --rm-shadow-tint: 0 0% 0%;
+    --rm-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
+    --rm-raised: var(--rm-surface-3);
     --rm-on-accent: #fff;
   }
 
@@ -353,6 +409,11 @@
 
   [data-rm-density='spacious'] {
     --rm-density: 1.2;
+  }
+
+  /* a chosen face sets headings too, so the override reads as one family */
+  [data-rm-font] {
+    --rm-font-display: var(--rm-font-sans);
   }
 
   [data-rm-font='inter'] {
