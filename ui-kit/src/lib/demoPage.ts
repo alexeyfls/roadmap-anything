@@ -5,14 +5,8 @@
 import * as D from './demo';
 import type { Item } from './layout';
 
-const g1Topics = D.rm.topics.filter((t) => t.phase === 'G1');
-
 /** One demo item per widget id (collections carry `items`). */
 export const demo: Record<string, Item> = {
-  'progress-ring': {
-    widget: 'progress-ring',
-    items: D.tabs.map((t) => ({ value: t.pct, label: t.label, color: t.color, size: 96, thickness: 8 })),
-  },
   'today-panel': {
     widget: 'today-panel',
     props: {
@@ -33,11 +27,6 @@ export const demo: Record<string, Item> = {
       amplitude: 52,
     },
   },
-  'phase-card': {
-    widget: 'phase-card',
-    items: D.phaseCards.filter((p) => p.track === 'core' || p.track === 'ear'),
-  },
-  'topic-card': { widget: 'topic-card', items: g1Topics.map((t) => D.topicProps(t.id)) },
   'step-checklist': {
     widget: 'step-checklist',
     props: {
@@ -60,10 +49,6 @@ export const demo: Record<string, Item> = {
   'week-rhythm': {
     widget: 'week-rhythm',
     props: { week: D.week, today: D.TODAY_DOW, note: D.rm.schedule.note, when: D.rm.schedule.when },
-  },
-  'activity-heatmap': {
-    widget: 'activity-heatmap',
-    props: { activity: D.progress.activity!, end: D.TODAY, weeks: 16, title: 'Study activity' },
   },
   'streak-card': {
     widget: 'streak-card',

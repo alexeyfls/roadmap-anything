@@ -141,11 +141,6 @@
     --rm-warn-soft: color-mix(in oklab, var(--rm-warn) 12%, var(--rm-surface));
     --rm-focus: var(--rm-accent);
     --rm-focus-ring: 0 0 0 2px var(--rm-surface), 0 0 0 4px var(--rm-focus);
-    --rm-heat-0: var(--rm-surface-2);
-    --rm-heat-1: color-mix(in oklab, var(--rm-done) 25%, var(--rm-surface));
-    --rm-heat-2: color-mix(in oklab, var(--rm-done) 50%, var(--rm-surface));
-    --rm-heat-3: color-mix(in oklab, var(--rm-done) 75%, var(--rm-surface));
-    --rm-heat-4: var(--rm-done);
   }
 
   /* ---------- presets ---------- */

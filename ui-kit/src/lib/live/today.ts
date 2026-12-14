@@ -5,6 +5,7 @@ import { breakOn, roadmap, startDate, weekScale } from './data';
 import { $, $$, esc, glyph } from './dom';
 import { stepsDone } from './progress';
 import { sessionsFor } from './sessions';
+import { dueReviews } from './reviews';
 
 export function paintToday() {
   const card = $('.rm-today');
@@ -37,8 +38,22 @@ export function paintToday() {
     card.insertAdjacentHTML('beforeend', `<p class="rm-muted">${msg}</p>`);
     return;
   }
+  // Reviews come first, on rest days too: they take minutes and keep the gaps on time.
+  const due = dueReviews();
+  const review = due
+    ? '<li class="rm-today__item" data-kind="review" style="--_c:var(--rm-ink-2)">' +
+      `<span class="rm-today__lane">Review · about ${Math.max(2, Math.round(due * 1.5))} min</span>` +
+      `<a class="rm-today__topic" href="#due-reviews">${due} card${due === 1 ? '' : 's'} due from finished topics</a>` +
+      '<p class="rm-today__step">Answer from memory first, then check.</p></li>'
+    : '';
+  const startReviews = `<a class="rm-btn" data-rm-foot data-variant="primary" data-rm-start href="#due-reviews">${glyph('play')} Start with the reviews</a>`;
   if (!ss.length) {
-    card.insertAdjacentHTML('beforeend', '<p class="rm-muted">Rest day. Nothing is planned today.</p>');
+    card.insertAdjacentHTML(
+      'beforeend',
+      review
+        ? `<ol class="rm-today__list">${review}</ol>${startReviews}`
+        : '<p class="rm-muted">Rest day. Nothing is planned today.</p>',
+    );
     return;
   }
   const plan = [
@@ -63,9 +78,10 @@ export function paintToday() {
       );
     })
     .join('');
-  card.insertAdjacentHTML('beforeend', `<ol class="rm-today__list">${items}</ol>`);
+  card.insertAdjacentHTML('beforeend', `<ol class="rm-today__list">${review}${items}</ol>`);
   const first = ss.find((s) => s.topic)?.topic;
-  if (first)
+  if (due) card.insertAdjacentHTML('beforeend', startReviews);
+  else if (first)
     card.insertAdjacentHTML(
       'beforeend',
       `<button type="button" class="rm-btn" data-rm-foot data-variant="primary" data-rm-start data-rm-open-topic="${first.id}">${glyph('play')} Start the first session</button>`,

@@ -103,19 +103,25 @@ Rules for widgets:
 Full catalogue (props, data, events): `src/registry.ts` or `/registry.json`. Every widget also
 takes `theme`, `class` and `style`.
 
-| Widget | Role | Shows |
-|---|---|---|
-| Today panel | core | Today's sessions, next steps, when and where |
-| Review queue | core | Recall questions on growing gaps |
-| Session wrap-up | core | Recall, time, next start |
-| Weekly review | core | Planned vs done, forecast, a plan change (applied here or sent to Claude) |
-| Checkpoint | core | Phase questions: answer, key, rate |
-| Step checklist | core | A topic's steps |
-| Topic drawer | core | Steps, done when, resources |
-| Week rhythm | core | The weekly pattern |
-| Roadmap header, Progress ring | support | Title and numbers |
-| Path map, Track switcher, Phase card, Topic card | support | Where you are |
-| Timeline, Activity heatmap, Streak card, Goal card | support | Schedule, effort, goals |
+In priority order (`n` in the registry). The core ones run the study loop and come in the order a
+session uses them; the support ones orient.
+
+| # | Widget | Role | Shows |
+|---|---|---|---|
+| 1 | Today panel | core | Today's sessions, next steps, when and where |
+| 2 | Review queue | core | Recall questions on growing gaps |
+| 3 | Step checklist | core | A topic's steps |
+| 4 | Topic drawer | core | Steps, done when, resources |
+| 5 | Session wrap-up | core | Recall, time, next start |
+| 6 | Checkpoint | core | Phase questions: answer, key, rate |
+| 7 | Weekly review | core | Planned vs done, forecast, a plan change (applied here or sent to Claude) |
+| 8 | Week rhythm | core | The weekly pattern |
+| 9 | Path map | support | Where you are, what is open next |
+| 10 | Roadmap header | support | Title, this phase, key facts |
+| 11 | Streak card | support | Weeks on plan |
+| 12 | Timeline | support | Phases across months |
+| 13 | Goal card | support | Readiness per goal |
+| 14 | Track switcher | support | Tabs for tracks or views |
 
 ## Code map (`src/lib/`)
 

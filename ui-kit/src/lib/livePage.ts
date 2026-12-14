@@ -19,7 +19,6 @@ import {
   type Session,
   type Topic,
 } from './roadmap';
-import { today } from './dates';
 import { pageRecipe } from '../registry';
 import type { Item } from './layout';
 import type { Section } from '../components/layout/RoadmapLayout.astro';
@@ -154,6 +153,31 @@ export function livePage(raw: Roadmap) {
     requirements: goalReadiness(rm, g, EMPTY).map((r) => ({ label: r.label, pct: 0, topics: r.topics })),
   }));
 
+  /**
+   * Every topic's recall cards, unscheduled: the client layer (live/reviews.ts) schedules a topic's
+   * cards when it is done. A topic with no recall gets one card that asks for it from memory.
+   */
+  const recallOf = (t: Topic) =>
+    t.recall?.length
+      ? t.recall
+      : [
+          {
+            q: `Without looking: what can you now do or explain from “${t.title}”? Say or write it.`,
+            a: t.doneWhen ? `Check it against “Done when”: ${t.doneWhen}` : undefined,
+          },
+        ];
+  const reviewTopics = rm.topics.filter((t) => t.kind !== 'checkpoint');
+  const reviewItems = reviewTopics.flatMap((t) =>
+    recallOf(t).map((r, i) => ({
+      id: `${t.id}:${i}`,
+      q: r.q,
+      a: r.a,
+      topic: t.title,
+      topicId: t.id,
+      color: color(phaseOf(t.phase).track),
+    })),
+  );
+
   const weeklyReview = {
     weekLabel: 'last week',
     planned: stats.weekly,
@@ -197,6 +221,13 @@ export function livePage(raw: Roadmap) {
         },
       },
     ],
+    'due-reviews': [
+      {
+        widget: 'review-queue',
+        props: { items: reviewItems, storageKey: key, title: 'Recall practice' },
+        sizes: ['full'],
+      },
+    ],
     'due-check': [{ widget: 'checkpoint-quiz', slot: 'check-today', sizes: ['full'] }],
     lanes: [{ widget: 'path-map', slot: 'map', sizes: ['full'] }],
     'plan-week': [
@@ -212,13 +243,7 @@ export function livePage(raw: Roadmap) {
         },
       },
     ],
-    'plan-schedule': [
-      { widget: 'timeline', props: timeline },
-      {
-        widget: 'activity-heatmap',
-        props: { activity: {}, end: today(), weeks: 52, title: 'Study activity' },
-      },
-    ],
+    'plan-schedule': [{ widget: 'timeline', props: timeline }],
     'goal-cards': [{ widget: 'goal-card', items: goals }],
   };
   /** Section text the roadmap can override. */
@@ -272,6 +297,8 @@ export function livePage(raw: Roadmap) {
       core: isCore(t, rm),
       prerequisites: t.prerequisites ?? [],
       steps: t.steps!,
+      /** Review cards (ids `<topic>:<i>`); none for a checkpoint. */
+      recall: t.kind === 'checkpoint' ? 0 : recallOf(t).length,
     })),
     goals: (rm.goals ?? []).map((g) => (g.requirements ?? []).map((r) => r.topics)),
     week: Object.fromEntries(

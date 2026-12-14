@@ -278,7 +278,7 @@ export function goalReadiness(rm: Roadmap, goal: Goal, p: Progress) {
 /** Review gaps in days: each "Got it" moves an item one step on; "Missed" sends it back to the start. */
 export const REVIEW_GAPS = [1, 3, 7, 21, 60];
 
-/** Deterministic demo activity for a heatmap (hours per ISO date). */
+/** Deterministic demo activity (hours per ISO date) for the streak and weekly review. */
 export function demoActivity(endISO: string, days = 140, seed = 7): Record<string, number> {
   const out: Record<string, number> = {};
   let s = seed;

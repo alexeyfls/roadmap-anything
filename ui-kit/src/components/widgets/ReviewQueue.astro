@@ -1,11 +1,12 @@
 ---
 /**
- * 16 · Review queue — finished topics come back as recall questions on growing gaps
+ * Review queue — finished topics come back as recall questions on growing gaps
  * (1, 3, 7, 21, 60 days), mixed across topics. One card at a time: answer from memory,
  * show the answer, rate it. Got it moves the card one gap on, Shaky repeats the gap,
  * Missed starts again tomorrow. (references/learning-science.md, principles 1–3.)
  *
- * Schedule state is saved under `<storageKey>:review` as { [id]: { step, due } }.
+ * Schedule state is saved under `<storageKey>:review` as { [id]: { step, due } }. An item without
+ * `due` waits until something puts it in that schedule (the live page does when its topic is done).
  * Listens to `rm:review` ({ q, a, source }) from the checkpoint and adds those cards for tomorrow.
  * Emits `rm:reviewed` ({ id, rating, due }) after each card and `rm:reviews-done` ({ count }) at the end.
  */
@@ -20,7 +21,7 @@ export interface ReviewItem {
   topicId?: string;
   color?: string;
   step?: number;
-  due: string;
+  due?: string;
 }
 interface Props extends WidgetBase {
   items: ReviewItem[];
@@ -134,7 +135,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
     topicId?: string;
     color?: string;
     step?: number;
-    due: string;
+    due?: string;
   };
   type Rate = 'got' | 'shaky' | 'missed';
   const inDays = (n: number) =>
@@ -158,13 +159,13 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
     const sched = load<Record<string, { step: number; due: string }>>(key, {});
     const extra = load<Item[]>(extraKey, []);
     const all = [...items, ...extra];
-    const stateOf = (it: Item) => sched[it.id] ?? { step: it.step ?? 0, due: it.due };
+    const stateOf = (it: Item) => sched[it.id] ?? (it.due ? { step: it.step ?? 0, due: it.due } : undefined);
     const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
 
     // Due today, oldest first, then mixed so the same topic does not come twice in a row.
     const due = all
-      .filter((it) => stateOf(it).due <= today)
-      .sort((a, b) => stateOf(a).due.localeCompare(stateOf(b).due));
+      .filter((it) => (stateOf(it)?.due ?? '~') <= today)
+      .sort((a, b) => stateOf(a)!.due.localeCompare(stateOf(b)!.due));
     const queue: Item[] = [];
     const pool = due.slice(0, limit);
     while (pool.length) {
@@ -197,8 +198,8 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
           return;
         }
         const next = all
-          .map((it) => stateOf(it).due)
-          .filter((d) => d > today)
+          .map((it) => stateOf(it)?.due)
+          .filter((d): d is string => !!d && d > today)
           .sort()[0];
         $('[data-rm-review-done-text]').textContent =
           `Reviews done: ${got} of ${total()} solid.${next ? ` Next ones are due ${next === addDays(today, 1) ? 'tomorrow' : next}.` : ''}`;
@@ -207,7 +208,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
         return;
       }
       const it = queue[pos];
-      const st = stateOf(it);
+      const st = stateOf(it)!;
       card.hidden = false;
       card.style.setProperty('--_c', it.color ?? 'var(--rm-accent)');
       const t = $('[data-rm-review-topic]');
@@ -231,7 +232,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
     root.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach((b) =>
       b.addEventListener('click', () => {
         const it = queue[pos];
-        const st = stateOf(it);
+        const st = stateOf(it)!;
         const r = b.dataset.rate as Rate;
         const step = r === 'got' ? Math.min(st.step + 1, gaps.length - 1) : r === 'shaky' ? st.step : 0;
         const nextDue = addDays(today, r === 'missed' ? 1 : gaps[step]);

@@ -76,22 +76,6 @@ export const phaseCards = rm.phases.map((p) => {
   };
 });
 
-export const topicProps = (id: string) => {
-  const t = rm.topics.find((x) => x.id === id)!;
-  return {
-    id: t.id,
-    title: t.title,
-    kind: t.kind,
-    hours: t.hours,
-    tier: t.tier,
-    what: t.what,
-    status: topicStatus(t, progress, rm),
-    stepsDone: progress.steps[t.id] ?? 0,
-    steps: t.steps?.length ?? 0,
-    color: color(phaseOf(t.phase).track),
-  };
-};
-
 export const pathNodes = (phaseId: string) =>
   rm.topics
     .filter((t) => t.phase === phaseId)

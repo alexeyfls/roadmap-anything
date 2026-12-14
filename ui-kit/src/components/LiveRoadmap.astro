@@ -12,8 +12,8 @@ import TodayPanel from './widgets/TodayPanel.astro';
 import StreakCard from './widgets/StreakCard.astro';
 import SessionWrap from './widgets/SessionWrap.astro';
 import WeekRhythm from './widgets/WeekRhythm.astro';
+import ReviewQueue from './widgets/ReviewQueue.astro';
 import Timeline from './widgets/Timeline.astro';
-import ActivityHeatmap from './widgets/ActivityHeatmap.astro';
 import GoalCard from './widgets/GoalCard.astro';
 import PathMap from './widgets/PathMap.astro';
 import TrackSwitcher from './widgets/TrackSwitcher.astro';
@@ -36,11 +36,11 @@ const theme = P.rm.theme ?? { preset: 'precision', mode: 'dark' };
 const widgets = {
   'roadmap-header': RoadmapHeader,
   'today-panel': TodayPanel,
+  'review-queue': ReviewQueue,
   'streak-card': StreakCard,
   'session-wrap': SessionWrap,
   'week-rhythm': WeekRhythm,
   timeline: Timeline,
-  'activity-heatmap': ActivityHeatmap,
   'goal-card': GoalCard,
 };
 ---
@@ -163,8 +163,8 @@ const widgets = {
     padding-top: var(--rm-space-6);
   }
 
-  /* Today's two cards that only show when due. */
-  .rm-section:is(#due-review, #due-check):not([data-due]) {
+  /* Today's sections that only show when due. */
+  .rm-section:is(#due-review, #due-reviews, #due-check):not([data-due]) {
     display: none;
   }
 

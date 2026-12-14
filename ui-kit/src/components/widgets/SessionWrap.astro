@@ -1,6 +1,6 @@
 ---
 /**
- * 17 · Session wrap-up — one minute at the end of a session:
+ * Session wrap-up — one minute at the end of a session:
  *   1. write from memory what you did or learned (recall, not rereading),
  *   2. log the time you really spent (progress monitoring; feeds the pace forecast),
  *   3. say how hard it was (too easy: skip ahead; too hard: go back a step),
@@ -8,7 +8,7 @@
  * (references/learning-science.md, principles 1, 4, 5, 7.)
  *
  * Saves to `<storageKey>:log` (array of entries) and adds the hours to `<storageKey>:activity`
- * (ISO date → hours, the heatmap and streak source). Emits `rm:session` with the entry.
+ * (ISO date → hours, the streak and weekly review source). Emits `rm:session` with the entry.
  * Local first: there is no server to correct a slip, so a logged session can be undone right
  * after (removes the entry and its hours; emits `rm:session-undone` with the entry).
  */

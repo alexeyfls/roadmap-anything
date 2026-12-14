@@ -43,23 +43,29 @@ first and for one learner: there is no one to vote or share with, the page canno
 plan, a board repeats the map, beginners cannot judge value on a matrix, and a lone number
 without this phase or this week does not motivate (6).
 
-| Widget | Role | Why |
-|---|---|---|
-| Today panel | core | Reviews first, one step per session, when and where, where you stopped (2, 4, 6) |
-| Review queue | core | Spaced, mixed recall, answer before reveal (1, 2, 3) |
-| Session wrap-up | core | Recall, log hours, set the next start (1, 4, 5) |
-| Weekly review | core | Planned vs done, real-pace forecast, plan change, next week's plan (5, 7, 9). A lighter week applies at once; changes to the plan file go to Claude as a request |
-| Checkpoint | core | Answer, key, rate; weak answers to review (3) |
-| Step checklist | core | A physical progress record; steps you produce (1, 5) |
-| Topic drawer | core | Steps, "done when", resources; "Not here" stops rabbit holes |
-| Week rhythm | core | The week plan with time and place (4) |
-| Streak card | support | Weeks on plan, no blame (8) |
-| Roadmap header | support | This phase and the next step over overall % (6) |
-| Phase card, Path map, Track switcher | support | You are here, what's open next |
-| Timeline | support | Honest only with the forecast (7) |
-| Goal card | support | Far goal, away from Today (6) |
-| Progress ring | support | For this phase or a goal, not a lone overall % (5, 6) |
-| Activity heatmap | support | A record of effort, not the main motivator (5) |
+Also removed: progress ring, phase card, topic card and activity heatmap. The ring was a lone
+percentage the header, map and goal cards already show (6); phase and topic cards repeated the
+path map, whose nodes open the same drawer; the heatmap recorded effort the streak card and the
+weekly review already record, and a calendar of gaps invites the blame principle 8 warns against.
+
+In priority order: the loop in the order a session runs it, then orientation.
+
+| # | Widget | Role | Why |
+|---|---|---|---|
+| 1 | Today panel | core | Reviews first, one step per session, when and where, where you stopped (2, 4, 6) |
+| 2 | Review queue | core | Spaced, mixed recall, answer before reveal: the two highest-utility techniques (1, 2, 3) |
+| 3 | Step checklist | core | A physical progress record; steps you produce (1, 5) |
+| 4 | Topic drawer | core | Steps, "done when", resources; "Not here" stops rabbit holes |
+| 5 | Session wrap-up | core | Recall, log hours, set the next start (1, 4, 5) |
+| 6 | Checkpoint | core | Answer, key, rate; weak answers to review (3) |
+| 7 | Weekly review | core | Planned vs done, real-pace forecast, plan change, next week's plan (5, 7, 9). A lighter week applies at once; changes to the plan file go to Claude as a request |
+| 8 | Week rhythm | core | The week plan with time and place (4) |
+| 9 | Path map | support | You are here, what's open next |
+| 10 | Roadmap header | support | This phase and the next step over overall % (6) |
+| 11 | Streak card | support | Weeks on plan, no blame (8) |
+| 12 | Timeline | support | Honest only with the forecast (7) |
+| 13 | Goal card | support | Far goal, away from Today (6) |
+| 14 | Track switcher | support | Navigation between tracks and views |
 
 ## Sources
 

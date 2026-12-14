@@ -197,9 +197,9 @@ Every widget is yours to use in your own pages in \`src/pages/\`:
 \`\`\`astro
 ---
 import Base from 'roadmap-ui-kit/layouts/Base.astro';
-import ProgressRing from 'roadmap-ui-kit/widgets/ProgressRing.astro';
+import WeekRhythm from 'roadmap-ui-kit/widgets/WeekRhythm.astro';
 ---
-<Base title="Notes" description="My notes"><ProgressRing value={42} label="done" /></Base>
+<Base title="My week" description="My study week"><WeekRhythm week={{ mon: [{ lane: 'main', hours: 1, label: 'Grammar' }] }} /></Base>
 \`\`\`
 
 The widget catalogue, with props, is \`node_modules/roadmap-ui-kit/src/registry.ts\`.

@@ -6,17 +6,13 @@ import Icon from '../components/primitives/Icon.astro';
 import { widgets, presets, pageRecipe } from '../registry';
 
 import RoadmapHeader from '../components/widgets/RoadmapHeader.astro';
-import ProgressRing from '../components/widgets/ProgressRing.astro';
 import TodayPanel from '../components/widgets/TodayPanel.astro';
 import PathMap from '../components/widgets/PathMap.astro';
 import TrackSwitcher from '../components/widgets/TrackSwitcher.astro';
-import PhaseCard from '../components/widgets/PhaseCard.astro';
-import TopicCard from '../components/widgets/TopicCard.astro';
 import TopicDrawer from '../components/widgets/TopicDrawer.astro';
 import StepChecklist from '../components/widgets/StepChecklist.astro';
 import Timeline from '../components/widgets/Timeline.astro';
 import WeekRhythm from '../components/widgets/WeekRhythm.astro';
-import ActivityHeatmap from '../components/widgets/ActivityHeatmap.astro';
 import StreakCard from '../components/widgets/StreakCard.astro';
 import GoalCard from '../components/widgets/GoalCard.astro';
 import CheckpointQuiz from '../components/widgets/CheckpointQuiz.astro';
@@ -27,7 +23,6 @@ import WeeklyReview from '../components/widgets/WeeklyReview.astro';
 import * as D from '../lib/demo';
 
 const W = Object.fromEntries(widgets.map((w) => [w.id, w]));
-const g1Topics = D.rm.topics.filter((t) => t.phase === 'G1');
 const colors = [
   ['bg', 'Page'],
   ['surface', 'Surface'],
@@ -49,7 +44,7 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
 
 <Base
   title="Roadmap UI kit — styleguide"
-  description="Twenty-three themeable widgets for learning roadmaps, built around a study loop: today, reviews, wrap-up, weekly review and checkpoints, plus maps, timelines and goals."
+  description="Fourteen themeable widgets for learning roadmaps, built around a study loop: today, reviews, wrap-up, weekly review and checkpoints, plus maps, timelines and goals."
 >
   <a class="sg-skip" href="#main">
     Skip to content
@@ -289,27 +284,6 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
         </ol>
       </section>
 
-      <Specimen meta={W['roadmap-header']} stage="surface">
-        <RoadmapHeader
-          eyebrow="Learning roadmap"
-          title={D.rm.title}
-          lead="Three tracks, 7 hours a week, from kana to the December exam."
-          pct={D.stats.pct}
-          stats={D.headerStats}
-          actions={[
-            { label: 'Continue today', href: '#today-panel', primary: true },
-            { label: 'See the schedule', href: '#timeline' },
-          ]}
-        />
-      </Specimen>
-
-      <Specimen meta={W['progress-ring']} stage="center">
-        <ProgressRing value={D.stats.pct} label="overall" caption="Core hours done" />
-        {D.tabs.map((t) => (
-          <ProgressRing value={t.pct} label={t.label} color={t.color} size={96} thickness={8} />
-        ))}
-      </Specimen>
-
       <Specimen meta={W['today-panel']}>
         <div class="sg-grid sg-grid--2">
           <TodayPanel
@@ -330,6 +304,104 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
             />
           </div>
         </div>
+      </Specimen>
+
+      <Specimen meta={W['review-queue']}>
+        <div class="sg-grid sg-grid--2">
+          <ReviewQueue items={D.reviewItems} today={D.TODAY} storageKey="sg-demo" />
+          <ReviewQueue
+            items={[]}
+            today={D.TODAY}
+            storageKey="sg-empty"
+            theme={{ preset: 'precision', mode: 'dark' }}
+          />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['step-checklist']}>
+        <div class="sg-grid sg-grid--2">
+          <div class="rm-card">
+            <StepChecklist
+              topicId="demo-g1b"
+              steps={D.rm.topics.find((t) => t.id === 'g1b')!.steps!}
+              done={2}
+              doneWhen={D.rm.topics.find((t) => t.id === 'g1b')!.doneWhen}
+            />
+          </div>
+          <div class="rm-card" data-rm-theme="playful">
+            <StepChecklist
+              topicId="demo-shadow"
+              steps={D.rm.topics.find((t) => t.id === 'shadow')!.steps!}
+              done={1}
+              doneWhen={D.rm.topics.find((t) => t.id === 'shadow')!.doneWhen}
+            />
+          </div>
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['topic-drawer']} stage="center">
+        <div class="sg-drawer-demo">
+          <p class="rm-muted">Every topic, node, board card and dot opens the same drawer. Try one:</p>
+          <div class="sg-row">
+            <button type="button" class="rm-btn" data-variant="primary" data-rm-open-topic="g1a">
+              Open “{D.rm.topics.find((t) => t.id === 'g1a')!.title}”
+            </button>
+            <button type="button" class="rm-btn" data-rm-open-topic="tutor">
+              Open “Weekly tutor sessions”
+            </button>
+          </div>
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['session-wrap']}>
+        <div class="sg-grid sg-grid--2">
+          <SessionWrap {...D.wrap} date={D.TODAY} storageKey="sg-demo" />
+          <SessionWrap
+            topic="Shadowing beginner dialogues"
+            hours={0.5}
+            nextStep="Dialogue 4, from the second line"
+            date={D.TODAY}
+            storageKey="sg-demo"
+            color={D.color('ear')}
+            theme={{ preset: 'playful' }}
+          />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['checkpoint-quiz']}>
+        <div class="sg-grid sg-grid--2">
+          <CheckpointQuiz
+            phaseId="G1"
+            title={`${D.g1.label}: ${D.g1.title}`}
+            questions={D.g1.definitionOfDone!}
+          />
+          <CheckpointQuiz
+            phaseId="S0"
+            title="Kana and sounds"
+            questions={D.s0Recall.slice(0, 4)}
+            theme={{ preset: 'playful' }}
+          />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['weekly-review']}>
+        <div class="sg-grid sg-grid--2">
+          <WeeklyReview {...D.weeklyReview} storageKey="sg-demo" />
+          <WeeklyReview
+            weekLabel="week of 30 November"
+            planned={7}
+            done={3.5}
+            sessions={{ planned: 6, kept: 3 }}
+            reviews={6}
+            forecast={{ planned: 'December 2027', atPace: 'March 2028', pace: 5.1, weeks: 4 }}
+            storageKey="sg-demo-2"
+            theme={{ preset: 'community' }}
+          />
+        </div>
+      </Specimen>
+
+      <Specimen meta={W['week-rhythm']}>
+        <WeekRhythm week={D.week} today={D.TODAY_DOW} note={D.rm.schedule.note} when={D.rm.schedule.when} />
       </Specimen>
 
       <Specimen meta={W['path-map']} stage="surface">
@@ -356,108 +428,18 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
         </div>
       </Specimen>
 
-      <Specimen meta={W['track-switcher']}>
-        <div class="sg-stack">
-          <TrackSwitcher tabs={D.tabs}>
-            {D.tabs.map((t) => (
-              <div data-rm-panel={t.id} class="sg-grid sg-grid--3">
-                {D.phaseCards
-                  .filter((p) => p.track === t.id)
-                  .map((p) => (
-                    <PhaseCard {...p} variant="card" />
-                  ))}
-              </div>
-            ))}
-          </TrackSwitcher>
-          <TrackSwitcher
-            variant="underline"
-            name="Views"
-            tabs={[
-              { id: 'v1', label: 'Overview' },
-              { id: 'v2', label: 'Map' },
-              { id: 'v3', label: 'Schedule' },
-              { id: 'v4', label: 'Goals', count: 2 },
-            ]}
-          />
-          <TrackSwitcher variant="pills" name="Filter" tabs={D.tabs.map((t) => ({ ...t, pct: undefined }))} />
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['phase-card']}>
-        <div class="sg-stack">
-          <div class="sg-grid sg-grid--3">
-            {D.phaseCards.slice(0, 3).map((p) => (
-              <PhaseCard {...p} href="#phase-card" />
-            ))}
-          </div>
-          <PhaseCard {...D.phaseCards[2]} variant="row" />
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['topic-card']}>
-        <div class="sg-grid sg-grid--2">
-          {g1Topics.map((t) => (
-            <TopicCard {...D.topicProps(t.id)} />
-          ))}
-        </div>
-        <div class="sg-compact">
-          {['hira', 'kata', 'setup', 'sounds'].map((id) => (
-            <TopicCard {...D.topicProps(id)} variant="compact" />
-          ))}
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['topic-drawer']} stage="center">
-        <div class="sg-drawer-demo">
-          <p class="rm-muted">Every topic, node, board card and dot opens the same drawer. Try one:</p>
-          <div class="sg-row">
-            <button type="button" class="rm-btn" data-variant="primary" data-rm-open-topic="g1a">
-              Open “{D.rm.topics.find((t) => t.id === 'g1a')!.title}”
-            </button>
-            <button type="button" class="rm-btn" data-rm-open-topic="tutor">
-              Open “Weekly tutor sessions”
-            </button>
-          </div>
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['step-checklist']}>
-        <div class="sg-grid sg-grid--2">
-          <div class="rm-card">
-            <StepChecklist
-              topicId="demo-g1b"
-              steps={D.rm.topics.find((t) => t.id === 'g1b')!.steps!}
-              done={2}
-              doneWhen={D.rm.topics.find((t) => t.id === 'g1b')!.doneWhen}
-            />
-          </div>
-          <div class="rm-card" data-rm-theme="playful">
-            <StepChecklist
-              topicId="demo-shadow"
-              steps={D.rm.topics.find((t) => t.id === 'shadow')!.steps!}
-              done={1}
-              doneWhen={D.rm.topics.find((t) => t.id === 'shadow')!.doneWhen}
-            />
-          </div>
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['timeline']}>
-        <Timeline
-          rows={D.timeline.rows}
-          months={D.timeline.months}
-          today={D.timeline.today}
-          milestones={D.timeline.milestones}
-          monthLabel={D.timeline.monthLabel}
+      <Specimen meta={W['roadmap-header']} stage="surface">
+        <RoadmapHeader
+          eyebrow="Learning roadmap"
+          title={D.rm.title}
+          lead="Three tracks, 7 hours a week, from kana to the December exam."
+          pct={D.stats.pct}
+          stats={D.headerStats}
+          actions={[
+            { label: 'Continue today', href: '#today-panel', primary: true },
+            { label: 'See the schedule', href: '#timeline' },
+          ]}
         />
-      </Specimen>
-
-      <Specimen meta={W['week-rhythm']}>
-        <WeekRhythm week={D.week} today={D.TODAY_DOW} note={D.rm.schedule.note} when={D.rm.schedule.when} />
-      </Specimen>
-
-      <Specimen meta={W['activity-heatmap']}>
-        <ActivityHeatmap activity={D.progress.activity!} end={D.TODAY} weeks={22} title="Study activity" />
       </Specimen>
 
       <Specimen meta={W['streak-card']}>
@@ -487,6 +469,16 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
         </div>
       </Specimen>
 
+      <Specimen meta={W['timeline']}>
+        <Timeline
+          rows={D.timeline.rows}
+          months={D.timeline.months}
+          today={D.timeline.today}
+          milestones={D.timeline.milestones}
+          monthLabel={D.timeline.monthLabel}
+        />
+      </Specimen>
+
       <Specimen meta={W['goal-card']}>
         <div class="sg-grid sg-grid--2">
           {D.goals.map((g) => (
@@ -501,62 +493,32 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
         </div>
       </Specimen>
 
-      <Specimen meta={W['checkpoint-quiz']}>
-        <div class="sg-grid sg-grid--2">
-          <CheckpointQuiz
-            phaseId="G1"
-            title={`${D.g1.label}: ${D.g1.title}`}
-            questions={D.g1.definitionOfDone!}
+      <Specimen meta={W['track-switcher']}>
+        <div class="sg-stack">
+          <TrackSwitcher tabs={D.tabs}>
+            {D.tabs.map((t) => (
+              <div data-rm-panel={t.id} class="sg-grid sg-grid--3">
+                {D.phaseCards
+                  .filter((p) => p.track === t.id)
+                  .map((p) => (
+                    <p class="rm-card">
+                      <b>{p.label}</b> {p.title}
+                    </p>
+                  ))}
+              </div>
+            ))}
+          </TrackSwitcher>
+          <TrackSwitcher
+            variant="underline"
+            name="Views"
+            tabs={[
+              { id: 'v1', label: 'Overview' },
+              { id: 'v2', label: 'Map' },
+              { id: 'v3', label: 'Schedule' },
+              { id: 'v4', label: 'Goals', count: 2 },
+            ]}
           />
-          <CheckpointQuiz
-            phaseId="S0"
-            title="Kana and sounds"
-            questions={D.s0Recall.slice(0, 4)}
-            theme={{ preset: 'playful' }}
-          />
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['review-queue']}>
-        <div class="sg-grid sg-grid--2">
-          <ReviewQueue items={D.reviewItems} today={D.TODAY} storageKey="sg-demo" />
-          <ReviewQueue
-            items={[]}
-            today={D.TODAY}
-            storageKey="sg-empty"
-            theme={{ preset: 'precision', mode: 'dark' }}
-          />
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['session-wrap']}>
-        <div class="sg-grid sg-grid--2">
-          <SessionWrap {...D.wrap} date={D.TODAY} storageKey="sg-demo" />
-          <SessionWrap
-            topic="Shadowing beginner dialogues"
-            hours={0.5}
-            nextStep="Dialogue 4, from the second line"
-            date={D.TODAY}
-            storageKey="sg-demo"
-            color={D.color('ear')}
-            theme={{ preset: 'playful' }}
-          />
-        </div>
-      </Specimen>
-
-      <Specimen meta={W['weekly-review']}>
-        <div class="sg-grid sg-grid--2">
-          <WeeklyReview {...D.weeklyReview} storageKey="sg-demo" />
-          <WeeklyReview
-            weekLabel="week of 30 November"
-            planned={7}
-            done={3.5}
-            sessions={{ planned: 6, kept: 3 }}
-            reviews={6}
-            forecast={{ planned: 'December 2027', atPace: 'March 2028', pace: 5.1, weeks: 4 }}
-            storageKey="sg-demo-2"
-            theme={{ preset: 'community' }}
-          />
+          <TrackSwitcher variant="pills" name="Filter" tabs={D.tabs.map((t) => ({ ...t, pct: undefined }))} />
         </div>
       </Specimen>
     </main>
