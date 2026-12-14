@@ -4,14 +4,8 @@
  * 14px and below, or when asked. Inside Base.astro it references the page's sprite; elsewhere it
  * carries its own paths.
  */
-import {
-  ICON_PATHS,
-  ICON_VIEWBOX,
-  SPRITE_LOCAL,
-  iconId,
-  type IconName,
-  type IconWeight,
-} from '../../lib/icons';
+import { ICON_VIEWBOX, SPRITE_LOCAL, iconId, type IconName, type IconWeight } from '../../lib/icons';
+import { iconPaths } from '../../lib/iconSvg';
 export type { IconName, IconWeight } from '../../lib/icons';
 
 interface Props {
@@ -27,7 +21,7 @@ interface Props {
 const { name, size = 16, weight, stroke, label, class: cls } = Astro.props;
 const w: IconWeight = weight ?? ((stroke ?? 0) >= 2 || size <= 14 ? 'bold' : 'duotone');
 const sprite = !!(Astro.locals as Record<string, unknown>)[SPRITE_LOCAL];
-const body = sprite ? `<use href="#${iconId(name, w)}"/>` : ICON_PATHS[name][w];
+const body = sprite ? `<use href="#${iconId(name, w)}"/>` : iconPaths(name, w);
 ---
 
 <svg

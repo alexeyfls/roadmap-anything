@@ -13,13 +13,12 @@ const cache = new Map<string, string>();
 /** The inner markup (paths) of one icon. */
 export function iconPaths(name: IconName, weight: IconWeight): string {
   const file = `${ICONS[name]}-${weight}`;
-  let body = cache.get(file);
-  if (body === undefined) {
-    body = readFileSync(require.resolve(`@phosphor-icons/core/assets/${weight}/${file}.svg`), 'utf8')
-      .replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')
-      .replace(/ opacity="0\.2"/g, ' class="rm-icon__duo" opacity="0.2"');
-    cache.set(file, body);
-  }
+  const hit = cache.get(file);
+  if (hit !== undefined) return hit;
+  const body = readFileSync(require.resolve(`@phosphor-icons/core/assets/${weight}/${file}.svg`), 'utf8')
+    .replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')
+    .replace(/ opacity="0\.2"/g, ' class="rm-icon__duo" opacity="0.2"');
+  cache.set(file, body);
   return body;
 }
 

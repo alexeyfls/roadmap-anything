@@ -126,7 +126,7 @@ takes `theme`, `class` and `style`.
 | `dates.ts` | Local `YYYY-MM-DD` days: `today`, `addDays`, `mondayOf`, `daysBetween` |
 | `store.ts` | `load`/`save`: localStorage JSON that never throws |
 | `clipboard.ts` | `copyText`: how text leaves a page with no server, with a select-the-field fallback |
-| `icons.ts` | Phosphor icons (MIT), duotone and bold; `Base.astro` puts them in one sprite. Generated: edit the map in `scripts/gen-icons.mjs`, run `npm run icons` |
+| `icons.ts`, `iconSvg.ts` | Phosphor icons (MIT, the `@phosphor-icons/core` dependency), duotone and bold. Add one by mapping a kit name to a Phosphor name in `icons.ts`; `iconSvg.ts` reads the SVGs at build time and `Base.astro` puts them in one sprite |
 | `events.ts`, `sheet.ts` | `rm:open-topic`, `onMount(selector, init)`, `openPanel(sheet, id)` |
 | `livePage.ts`, `live/` | Live page: first-paint props, and the client layer (one module per repainted widget); `live/local.ts` (snapshot, merge), `live/backup.ts` (Your data), `live/sync.ts` (artifact database) |
 | `demo.ts` | The reference mapping from the example roadmap to every widget's props |

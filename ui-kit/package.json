@@ -63,8 +63,7 @@
     "check:schema": "node scripts/check-schema.mjs",
     "test:checkers": "node scripts/test-checkers.mjs",
     "prepack": "node scripts/copy-schema.mjs",
-    "prepublishOnly": "npm run check",
-    "icons": "node scripts/gen-icons.mjs"
+    "prepublishOnly": "npm run check"
   },
   "peerDependencies": {
     "astro": "^7.5.1"
@@ -76,11 +75,12 @@
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource-variable/nunito": "^5.3.1"
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@phosphor-icons/core": "^2.1.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@phosphor-icons/core": "^2.1.1",
+    "@types/node": "^26.6.12",
     "astro": "^7.5.1",
     "typescript": "^6.0.3"
   },
