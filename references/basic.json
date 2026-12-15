@@ -1,0 +1,15 @@
+{
+  "schemaVersion":1,"key":"csvTotals","title":"CSV totals in Python",
+  "learner":{"background":"Beginner","outcome":"Total a column in a CSV file","hoursPerWeek":1},
+  "schedule":{"hoursPerDay":{"sat":1}},
+  "tracks":[
+    {"id":"py","name":"Python","kind":"main"}
+  ],
+  "phases":[
+    {"id":"p1","track":"py","label":"Python 1","title":"Read and sum","summary":"Read named fields and check a total.","definitionOfDone":["Why convert the amount before adding?","What happens if the columns swap?","How can you check the result by hand?"]}
+  ],
+  "topics":[
+    {"id":"sum","phase":"p1","kind":"build","title":"Total an expense file","hours":1,"what":"Sum the amount column with csv.DictReader.","why":"Check a monthly export without a spreadsheet.","steps":["Save three expenses with item and amount headers. Use amounts 3, 7 and 8.","Read the rows with DictReader and sum the amounts as integers.","Close the example and repeat with the columns reversed."],"doneWhen":"Both files print 18. Changing 3 to 5 prints 20.","resources":[{"title":"Python csv module","note":"DictReader example"}],"recall":[{"q":"Which expression turns the amount into an integer?","a":"int(row['amount'])"},{"q":"Why does column order not matter here?","a":"DictReader looks up values by header."}]},
+    {"id":"test","phase":"p1","kind":"checkpoint","title":"Check a new file","doneWhen":"Predict the total for five new rows and match it with the script."}
+  ]
+}
