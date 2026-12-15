@@ -1,5 +1,5 @@
 /**
- * Checkpoints: the due one on Today, and one button per phase card on the map. The quizzes
+ * Checkpoints: the due one on Plan, and one button per phase card on the map. The quizzes
  * themselves are in live/CheckpointSheet.astro.
  */
 import { load } from '../store';

@@ -1,12 +1,8 @@
-/**
- * The weekly review: last week's hours and sessions and the finish forecast. It sits on Today when
- * a week starts (dockReview), otherwise in Plan.
- */
+/** Weekly review and finish forecast on Plan. */
 import { fmtHours as fmtH } from '../scope';
 import { DAYS } from '../roadmap';
-import { addDays, dateOf, daysBetween, isoOf, mondayOf, today } from '../dates';
-import { load } from '../store';
-import { KEY, activity, breakDaysFrom, breakOn, startDate, studyDays, weekScale, weekly } from './data';
+import { addDays, dateOf, mondayOf, today } from '../dates';
+import { activity, breakDaysFrom, studyDays, weekScale, weekly } from './data';
 import { $, $$ } from './dom';
 import { totals } from './progress';
 
@@ -66,29 +62,4 @@ export function paintWeekly() {
       p.innerHTML = `At your pace of the last 4 weeks (${fmtH(pace)} a week) you finish in <b>${atPace}</b>.${atPace !== plannedEnd ? ` The plan says <b>${plannedEnd}</b>.` : ' That matches the plan.'}`;
     }
   }
-}
-
-/** Held on the first study day of the week, or after a gap of three days or more. */
-export function dockReview() {
-  const form = $('form[data-rm-wkrev]'),
-    onToday = $('[data-lv-dock="today"]'),
-    onPlan = $('[data-lv-dock="plan"]');
-  if (!form || !onToday || !onPlan) return;
-  const day = today(),
-    monday = mondayOf(day);
-  const a = activity();
-  const begun = (startDate() && startDate() < monday) || Object.keys(a).some((d) => d < monday && a[d] > 0);
-  const at = load<{ at?: string } | null>(`${KEY}:week-plan`, null)?.at;
-  const doneThisWeek = !!at && isoOf(new Date(at)) >= monday;
-  const studiedThisWeek = Object.keys(a).some((d) => d >= monday && d < day && a[d] > 0);
-  const last = Object.keys(a)
-    .filter((d) => d < day && a[d] > 0)
-    .sort()
-    .pop();
-  const gap = last ? daysBetween(last, day) : 0;
-  const due = !!begun && !breakOn(day) && !doneThisWeek && (!studiedThisWeek || gap >= 3);
-  (due ? onToday : onPlan).prepend(form);
-  $('#due-review')?.toggleAttribute('data-due', due);
-  const moved = $('[data-lv-review-moved]');
-  if (moved) moved.hidden = !due;
 }

@@ -18,7 +18,7 @@ import { paintReviews } from './reviews';
 import { paintToday } from './today';
 import { paintWrap } from './wrap';
 import { paintStreak } from './streak';
-import { dockReview, paintWeekly } from './weekly';
+import { paintWeekly } from './weekly';
 import { paintTimeline } from './timeline';
 import { paintGoals } from './goals';
 import { startViews } from './views';
@@ -49,7 +49,6 @@ document.addEventListener('rm:store', () => {
 startTopBar();
 paint();
 paintWrap();
-dockReview();
 startViews();
 startBackup();
 startSync();

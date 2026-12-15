@@ -39,7 +39,6 @@ const {
   class: cls,
   style,
 } = Astro.props;
-const pct = (m: number) => ((m - 1) / months) * 100;
 ---
 
 <div
@@ -70,7 +69,7 @@ const pct = (m: number) => ((m - 1) / months) * 100;
               <span
                 class="rm-gantt__bar"
                 title={b.title ?? b.label}
-                style={`left:${pct(b.from)}%;width:calc(${((b.to - b.from + 1) / months) * 100}% - 4px);--_v:${b.pct ?? 0};${b.color ? `--_c:${b.color};` : ''}`}
+                style={`grid-column:${b.from} / ${b.to + 1};--_v:${b.pct ?? 0};${b.color ? `--_c:${b.color};` : ''}`}
               >
                 <span>
                   {b.label}
@@ -83,7 +82,11 @@ const pct = (m: number) => ((m - 1) / months) * 100;
       ))}
       <div class="rm-gantt__overlay" aria-hidden="true">
         {milestones.map((m) => (
-          <span class="rm-gantt__ms" style={`left:${(m.at / months) * 100}%`}>
+          <span
+            class="rm-gantt__ms"
+            data-end={m.at === months || undefined}
+            style={`left:${(m.at / months) * 100}%`}
+          >
             <b>{m.label}</b>
           </span>
         ))}
@@ -111,7 +114,7 @@ const pct = (m: number) => ((m - 1) / months) * 100;
     .rm-gantt__grid {
       position: relative;
       min-width: calc(var(--_lw) + var(--_months) * 44px);
-      padding: var(--rm-space-3) var(--rm-space-4) var(--rm-space-4);
+      padding: var(--rm-space-3) var(--rm-space-4) var(--rm-space-6);
     }
 
     .rm-gantt__row {
@@ -171,11 +174,17 @@ const pct = (m: number) => ((m - 1) / months) * 100;
       align-self: center;
     }
 
+    /* Phases that share a month occupy separate rows in the same track. */
+    .rm-gantt__lane[role='cell'] {
+      grid-auto-flow: row dense;
+      grid-auto-rows: 28px;
+      row-gap: 4px;
+      padding-block: 8px;
+    }
+
     .rm-gantt__bar {
-      position: absolute;
-      top: 8px;
-      bottom: 8px;
-      margin-left: 2px;
+      min-width: 0;
+      margin-inline: 2px;
       padding: 0 8px;
       display: flex;
       align-items: center;
@@ -193,6 +202,11 @@ const pct = (m: number) => ((m - 1) / months) * 100;
         color-mix(in oklab, var(--_c) 14%, var(--rm-surface)) 0
       );
       box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--_c) 40%, transparent);
+    }
+
+    .rm-gantt__bar > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .rm-gantt__bar small {
@@ -231,6 +245,16 @@ const pct = (m: number) => ((m - 1) / months) * 100;
       border-radius: 4px;
       background: var(--rm-warn);
       color: #fff;
+    }
+
+    .rm-gantt__ms:not([data-end]) b {
+      left: 0;
+      transform: translateX(-50%);
+    }
+
+    .rm-gantt__ms[data-end] b {
+      right: 4px;
+      left: auto;
     }
 
     .rm-gantt__today b {

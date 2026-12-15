@@ -91,18 +91,16 @@ export function livePage(raw: Roadmap) {
   const map = {
     nodes,
     edges,
-    lanes: rm.tracks.map((t) => ({ id: t.id, name: t.short ?? t.name, color: color(t.id) })),
+    lanes: rm.tracks
+      .filter((t) => rm.phases.some((p) => p.track === t.id))
+      .map((t) => ({ id: t.id, name: t.short ?? t.name, color: color(t.id) })),
     groups: rm.phases.map((p) => ({ id: p.id, lane: p.track, label: p.id, title: p.title })),
   };
 
   const header: Item = {
     widget: 'roadmap-header',
     props: {
-      eyebrow: 'Learning roadmap',
       title: rm.title,
-      lead: rm.learner?.background
-        ? `${rm.learner.background} ${rm.tracks.length} tracks, ${rm.phases.length} phases, ${stats.weekly} hours a week.`
-        : undefined,
       pct: 0,
       stats: [
         { label: 'Core hours', value: `0 / ${stats.total}` },
@@ -192,10 +190,9 @@ export function livePage(raw: Roadmap) {
 
   /**
    * What fills each section of pageRecipe. Slot items are composite content LiveRoadmap renders
-   * itself (a docked weekly review, the due checkpoint card, the lane map).
+   * itself (the weekly review, the due checkpoint card, the lane map).
    */
   const items: Record<string, Item[]> = {
-    'due-review': [{ widget: 'weekly-review', slot: 'review-today', sizes: ['full'] }],
     sessions: [
       {
         widget: 'today-panel',
@@ -228,7 +225,7 @@ export function livePage(raw: Roadmap) {
         sizes: ['full'],
       },
     ],
-    'due-check': [{ widget: 'checkpoint-quiz', slot: 'check-today', sizes: ['full'] }],
+    'due-check': [{ widget: 'checkpoint-quiz', slot: 'check-plan', sizes: ['full'] }],
     lanes: [{ widget: 'path-map', slot: 'map', sizes: ['full'] }],
     'plan-week': [
       { widget: 'weekly-review', slot: 'review-plan', sizes: ['half'] },
@@ -280,7 +277,7 @@ export function livePage(raw: Roadmap) {
     key,
     title: rm.title,
     months: stats.months,
-    tracks: rm.tracks.map((t) => ({ id: t.id, kind: t.kind, color: color(t.id) })),
+    tracks: rm.tracks.map((t) => ({ id: t.id, name: t.short ?? t.name, kind: t.kind, color: color(t.id) })),
     phases: rm.phases.map((p) => ({
       id: p.id,
       track: p.track,
@@ -304,7 +301,7 @@ export function livePage(raw: Roadmap) {
     week: Object.fromEntries(
       DAYS.map((d) => [
         d,
-        (week[d] ?? []).map((s) => ({ lane: s.lane, hours: s.hours, label: laneName(s) })),
+        (week[d] ?? []).map((s) => ({ lane: s.lane, hours: s.hours, label: laneName(s), prefer: s.prefer })),
       ]),
     ),
     hoursPerDay,

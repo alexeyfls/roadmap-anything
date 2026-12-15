@@ -24,3 +24,6 @@ roadmaps/
 *.skill
 .env
 .env.*
+
+# Local resource confirmations shared by sibling roadmaps
+.roadmap-verified.json

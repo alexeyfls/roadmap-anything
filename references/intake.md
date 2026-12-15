@@ -10,7 +10,12 @@ The intake fills `brief.json` (`brief.schema.json`). `check` fails when the road
 - Skip what the request already answers, and say what you took from it.
 - "Just build it": ask round 1 only, use defaults for the rest, list them in the outline.
 - Keep their exact words for the outcome and the why: they become goal titles and checkpoint wording.
-- After each round, write `brief.json` and run `check <slug>`.
+- After each round, write `brief.json` and run `check <slug> --quiet`. Seed required
+  fields with defaults until answered. For example, after the goal round:
+
+```json
+{"schemaVersion":1,"goal":{"type":"skill","outcome":"Read kana"},"start":{"background":"Beginner"},"time":{"hoursPerWeek":6,"days":{"tue":1,"thu":1,"sat":3,"sun":1}},"output":{"type":"page"}}
+```
 
 ## Round 1: Goal (required)
 

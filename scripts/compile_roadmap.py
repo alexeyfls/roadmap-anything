@@ -1,0 +1,283 @@
+"""Expand a compact draft, inspect selected content or manage resource confirmations."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import build_roadmap as planner
+import schema_check
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key '{key}'")
+        result[key] = value
+    return result
+
+
+def read(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    except ValueError as e:
+        raise ValueError(f"{path}: {e}") from e
+    return obj(data, str(path))
+
+
+def write(path, data):
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    with TemporaryDirectory(dir=path.parent) as directory:
+        tmp = Path(directory) / path.name
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
+
+
+def obj(value, label):
+    if not isinstance(value, dict):
+        raise ValueError(f"{label}: expected an object")
+    return value
+
+
+def items(value, label):
+    if not isinstance(value, list):
+        raise ValueError(f"{label}: expected an array")
+    return value
+
+
+def require_valid(errors):
+    if errors:
+        raise ValueError("\nerror: ".join(errors))
+
+
+def inherit(plan, brief):
+    timing = brief["time"]
+    schedule = obj(plan.setdefault("schedule", {}), "schedule")
+    if "week" in schedule and "hoursPerDay" in schedule:
+        raise ValueError("draft schedule: use week for a custom rhythm or hoursPerDay for automatic planning")
+    if "week" not in schedule:
+        schedule.setdefault("hoursPerDay", timing["days"])
+    for field in ("when", "startDate", "breaks"):
+        if field in timing:
+            schedule.setdefault(field, timing[field])
+    if brief.get("language", "en") != "en":
+        plan.setdefault("language", brief["language"])
+    if "theme" in brief["output"]:
+        plan.setdefault("theme", brief["output"]["theme"])
+    learner = obj(plan.setdefault("learner", {}), "learner")
+    learner.setdefault("background", brief["start"]["background"])
+    learner.setdefault("outcome", brief["goal"]["outcome"])
+    learner.setdefault("hoursPerWeek", timing["hoursPerWeek"])
+    if brief.get("deadline", "none") != "none":
+        learner.setdefault("deadline", brief["deadline"])
+
+
+def sibling(folder, ref):
+    if not isinstance(ref, str) or not re.fullmatch(r"[\w-]+/[\w-]+", ref):
+        raise ValueError("expected sibling-folder/id")
+    slug, key = ref.split("/")
+    source = folder.parent / slug
+    if source.resolve().parent != folder.parent or source.resolve() == folder:
+        raise ValueError(f"invalid sibling source '{slug}'")
+    return source, key
+
+
+def source_topic(folder, ref, sources):
+    source, key = sibling(folder, ref)
+    if source not in sources:
+        data = read(source / "roadmap.json")
+        require_valid(schema_check.check(data))
+        require_valid(planner.reference_errors(data))
+        sources[source] = {t["id"]: t for t in data["topics"]}
+    if key not in sources[source]:
+        raise ValueError(f"unknown source topic '{ref}'")
+    return sources[source][key]
+
+
+def resource(value, folder, registries):
+    if isinstance(value, dict) and "ref" not in value:
+        return value
+    overrides = value.copy() if isinstance(value, dict) else {"ref": value}
+    key = overrides.pop("ref")
+    source = folder
+    if isinstance(key, str) and "/" in key:
+        source, key = sibling(folder, key)
+    if source not in registries:
+        path = source / "resources.json"
+        registries[source] = read(path) if path.exists() else {}
+    registry = registries[source]
+    if not isinstance(key, str) or key not in registry:
+        raise ValueError(f"unknown resource '{key}'")
+    return {**obj(registry[key], key), **overrides}
+
+
+def expand(folder, brief):
+    plan = read(folder / "draft.json")
+    plan.setdefault("schemaVersion", 1)
+    inherit(plan, brief)
+    if "topics" in plan:
+        raise ValueError("draft.json: nest topics inside phases")
+    registries = {}
+    sources = {}
+    plan["topics"] = []
+    for phase in items(plan.get("phases"), "phases"):
+        obj(phase, "phase")
+        pid = phase.get("id")
+        for raw in items(phase.pop("topics", []), f"phase {pid} topics"):
+            if isinstance(raw, str):
+                raw = {"from": raw}
+            obj(raw, f"phase {pid} topic")
+            for short, full in (("needs", "prerequisites"), ("done", "doneWhen")):
+                if short in raw:
+                    if full in raw:
+                        raise ValueError(f"phase {pid}: use only one of {short} and {full}")
+                    raw[full] = raw.pop(short)
+            if "phase" in raw:
+                raise ValueError(f"phase {pid}: topics inherit phase automatically")
+            base = source_topic(folder, raw.pop("from"), sources) if "from" in raw else {}
+            topic = {**base, **raw, "phase": pid}
+            for field in raw:
+                if raw[field] is None and field in base:
+                    del topic[field]
+            if "resources" in topic:
+                values = items(topic["resources"], f"topic {topic.get('id')} resources")
+                topic["resources"] = [resource(v, folder, registries) for v in values]
+            plan["topics"].append(topic)
+    return plan
+
+
+def inspect(plan, args):
+    if args.topic:
+        for topic in plan["topics"]:
+            if topic["id"] == args.topic:
+                return topic
+        raise ValueError(f"unknown topic '{args.topic}'")
+    if args.week:
+        return plan["schedule"].get("week") or planner.auto_week(plan)
+    if args.resources:
+        return list(links(plan).values())
+    if args.phase:
+        for phase in plan["phases"]:
+            if phase["id"] == args.phase:
+                return {**phase, "topics": [t for t in plan["topics"] if t["phase"] == args.phase]}
+        raise ValueError(f"unknown phase '{args.phase}'")
+    return [
+        [p["id"], p["track"], p["title"], [t["id"] for t in plan["topics"] if t["phase"] == p["id"]]]
+        for p in plan["phases"]
+    ]
+
+
+def links(plan):
+    """One confirmation per URL and exact set of titles, regardless of topic notes."""
+    groups = {}
+    for entry in [*plan.get("goals", []), *(r for t in plan["topics"] for r in t.get("resources", []))]:
+        if "url" in entry:
+            groups.setdefault(entry["url"], set()).add(entry["title"])
+    result = {}
+    for url, titles in groups.items():
+        pair = [url, sorted(titles)]
+        key = hashlib.sha256(json.dumps(pair).encode()).hexdigest()[:16]
+        result[key] = pair
+    return result
+
+
+def verify(plan, folder, args):
+    path = folder.parent / ".roadmap-verified.json"
+    cache = read(path) if path.exists() else {}
+    now = int(time.time())
+    cache = {k: v for k, v in cache.items() if type(v) is int and 0 <= now - v < 30 * 86400}
+    current = links(plan)
+    if args.confirm:
+        unknown = set(args.confirm) - current.keys()
+        if unknown:
+            raise ValueError(f"unknown confirmation: {', '.join(sorted(unknown))}")
+        cache.update(dict.fromkeys(args.confirm, now))
+        write(path, cache)
+        return
+    for key, pair in current.items():
+        if args.refresh or key not in cache:
+            print(json.dumps([key, *pair], ensure_ascii=False, separators=(",", ":")))
+
+
+def compile_plan(plan, brief, folder, args):
+    output = folder / "roadmap.json"
+    previous = read(output) if args.keep_months and output.exists() else {}
+    if previous:
+        require_valid(schema_check.check(previous))
+    months = {p["id"]: p["months"] for p in previous.get("phases", []) if "months" in p}
+    for phase in plan["phases"]:
+        if not args.keep_months:
+            phase.pop("months", None)
+        elif isinstance(phase.get("id"), str) and phase["id"] in months:
+            phase.setdefault("months", months[phase["id"]])
+    if args.batch:
+        require_valid(schema_check.check(plan))
+        require_valid(planner.reference_errors(plan, partial=True) + planner.brief_errors(brief, plan))
+        return
+    errors, warnings, result = planner.run(plan, brief)
+    require_valid(errors)
+    write(output, result["roadmap"])
+    if not args.quiet:
+        for warning in warnings:
+            print(f"warning: {warning}", file=sys.stderr)
+        if not args.no_summary:
+            print(planner.summary(plan, result["months"], result["weekly"]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    compiler = commands.add_parser("compile")
+    compiler.add_argument("--quiet", action="store_true")
+    compiler.add_argument("--no-summary", action="store_true")
+    compiler.add_argument("--batch", action="store_true", help="validate only, skip planning and writing")
+    compiler.add_argument("--keep-months", action="store_true")
+    view = commands.add_parser("inspect")
+    select = view.add_mutually_exclusive_group()
+    select.add_argument("--phase")
+    select.add_argument("--topic")
+    select.add_argument("--resources", action="store_true")
+    select.add_argument("--week", action="store_true")
+    select.add_argument("--registry", action="store_true")
+    verification = commands.add_parser("verify")
+    mode = verification.add_mutually_exclusive_group()
+    mode.add_argument("--confirm", nargs="+")
+    mode.add_argument("--refresh", action="store_true")
+    for command in (compiler, view, verification):
+        command.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    folder = args.folder.resolve()
+    if folder.is_file():
+        folder = folder.parent
+    if args.command == "inspect" and args.registry:
+        registry = read(folder / "resources.json")
+        print(json.dumps({k: obj(v, k).get("title") for k, v in registry.items()}, ensure_ascii=False))
+        return
+    if args.command == "compile" or (folder / "draft.json").exists():
+        brief = read(folder / "brief.json")
+        require_valid(schema_check.check(brief, schema_check.load_schema("brief")))
+        plan = expand(folder, brief)
+        if args.command == "compile":
+            compile_plan(plan, brief, folder, args)
+            return
+    else:
+        plan = read(folder / "roadmap.json")
+    require_valid(schema_check.check(plan))
+    if args.command == "inspect":
+        print(json.dumps(inspect(plan, args), ensure_ascii=False, separators=(",", ":")))
+    else:
+        verify(plan, folder, args)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        sys.exit(f"error: {error}")

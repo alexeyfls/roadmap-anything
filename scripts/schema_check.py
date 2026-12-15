@@ -202,6 +202,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Check a JSON file against one of the skill's schemas.")
     ap.add_argument("file")
     ap.add_argument("--schema", default="roadmap", choices=["roadmap", "brief"])
+    ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
     try:
         data = json.loads(Path(a.file).read_text(encoding="utf-8"))
@@ -210,5 +211,6 @@ if __name__ == "__main__":
     errs = check(data, load_schema(a.schema))
     for e in errs:
         print(f"error: {a.schema}: {e}", file=sys.stderr)
-    print(f"{a.file}: {'valid' if not errs else f'{len(errs)} error(s)'} ({a.schema} schema)")
+    if not a.quiet:
+        print(f"{a.file}: {'valid' if not errs else f'{len(errs)} error(s)'} ({a.schema} schema)")
     sys.exit(1 if errs else 0)

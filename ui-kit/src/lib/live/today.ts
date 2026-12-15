@@ -43,10 +43,10 @@ export function paintToday() {
   const review = due
     ? '<li class="rm-today__item" data-kind="review" style="--_c:var(--rm-ink-2)">' +
       `<span class="rm-today__lane">Review · about ${Math.max(2, Math.round(due * 1.5))} min</span>` +
-      `<a class="rm-today__topic" href="#due-reviews">${due} card${due === 1 ? '' : 's'} due from finished topics</a>` +
+      `<a class="rm-today__topic" href="#plan">${due} card${due === 1 ? '' : 's'} due from finished topics</a>` +
       '<p class="rm-today__step">Answer from memory first, then check.</p></li>'
     : '';
-  const startReviews = `<a class="rm-btn" data-rm-foot data-variant="primary" data-rm-start href="#due-reviews">${glyph('play')} Start with the reviews</a>`;
+  const startReviews = `<a class="rm-btn" data-rm-foot data-variant="primary" data-rm-start href="#plan">${glyph('play')} Start with the reviews</a>`;
   if (!ss.length) {
     card.insertAdjacentHTML(
       'beforeend',
@@ -58,7 +58,7 @@ export function paintToday() {
   }
   const plan = [
     roadmap.when[dayOf(day)],
-    weekScale(day) < 1 && 'A lighter week, as you chose in the weekly review: sessions are shorter.',
+    weekScale(day) < 1 && 'Your sessions are shorter this week.',
   ].filter(Boolean) as string[];
   head.insertAdjacentHTML('afterend', plan.map((t) => `<p class="rm-today__plan">${esc(t)}</p>`).join(''));
   const items = ss

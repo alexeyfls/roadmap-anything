@@ -452,30 +452,7 @@ export const pageRecipe: readonly RecipeView[] = [
     id: 'today',
     label: 'Today',
     note: 'The daily loop: one step per session, then wrap up from memory.',
-    sections: [
-      {
-        id: 'due-review',
-        title: 'Start the week',
-        lead: 'Five minutes before the first session: how last week went, and the plan for this one.',
-        widgets: ['weekly-review'],
-        when: 'On the first study day of a week, or after a gap of three days or more.',
-      },
-      {
-        id: 'due-reviews',
-        title: 'Reviews',
-        lead: 'Finished topics come back as questions. Answer each from memory before you look.',
-        widgets: ['review-queue'],
-        when: 'When cards from finished topics or weak checkpoint answers are due.',
-      },
-      { id: 'sessions', title: 'Today', widgets: ['today-panel', 'streak-card', 'session-wrap'] },
-      {
-        id: 'due-check',
-        title: 'Checkpoint',
-        lead: 'Every topic of this phase is done. Answer its questions from memory before the next phase.',
-        widgets: ['checkpoint-quiz'],
-        when: 'When every topic of a phase is done and its checkpoint is not passed.',
-      },
-    ],
+    sections: [{ id: 'sessions', title: 'Today', widgets: ['today-panel', 'streak-card', 'session-wrap'] }],
   },
   {
     id: 'map',
@@ -495,6 +472,20 @@ export const pageRecipe: readonly RecipeView[] = [
     label: 'Plan',
     note: 'The week and the far view.',
     sections: [
+      {
+        id: 'due-reviews',
+        title: 'Reviews',
+        lead: 'Finished topics come back as questions. Answer each from memory before you look.',
+        widgets: ['review-queue'],
+        when: 'When cards from finished topics or weak checkpoint answers are due.',
+      },
+      {
+        id: 'due-check',
+        title: 'Checkpoint',
+        lead: 'Every topic of this phase is done. Answer its questions from memory before the next phase.',
+        widgets: ['checkpoint-quiz'],
+        when: 'When every topic of a phase is done and its checkpoint is not passed.',
+      },
       { id: 'plan-week', title: 'This week', widgets: ['weekly-review', 'week-rhythm'] },
       {
         id: 'plan-schedule',

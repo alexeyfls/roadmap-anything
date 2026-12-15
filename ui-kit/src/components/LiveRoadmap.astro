@@ -10,7 +10,7 @@ import RoadmapLayout from './layout/RoadmapLayout.astro';
 import RoadmapHeader from './widgets/RoadmapHeader.astro';
 import TodayPanel from './widgets/TodayPanel.astro';
 import StreakCard from './widgets/StreakCard.astro';
-import SessionWrap from './widgets/SessionWrap.astro';
+import SessionWrap from './live/SessionLog.astro';
 import WeekRhythm from './widgets/WeekRhythm.astro';
 import ReviewQueue from './widgets/ReviewQueue.astro';
 import Timeline from './widgets/Timeline.astro';
@@ -69,9 +69,8 @@ const widgets = {
       {P.views.map((v) => (
         <div data-rm-panel={v.id}>
           <RoadmapLayout widgets={widgets} header={v.header} sections={v.sections}>
-            {v.id === 'today' && <div slot="review-today" data-lv-dock="today"></div>}
-            {v.id === 'today' && (
-              <div slot="check-today" class="rm-card lv-due" data-lv-check-card>
+            {v.id === 'plan' && (
+              <div slot="check-plan" class="rm-card lv-due" data-lv-check-card>
                 <div>
                   <p class="rm-eyebrow" data-lv-check-label>
                     Checkpoint
@@ -86,6 +85,14 @@ const widgets = {
             )}
             {v.id === 'map' && (
               <div slot="map" class="lv-map">
+                {P.map.lanes.length > 1 && (
+                  <select class="rm-btn lv-jump" aria-label="Jump to track" data-lv-jump>
+                    <option value="">Jump to track</option>
+                    {P.map.lanes.map((lane, i) => (
+                      <option value={i}>{lane.name}</option>
+                    ))}
+                  </select>
+                )}
                 <PathMap
                   layout="lanes"
                   label="All tracks"
@@ -97,19 +104,7 @@ const widgets = {
                 />
               </div>
             )}
-            {v.id === 'plan' && (
-              <div slot="review-plan" class="lv-dock" data-lv-dock="plan">
-                <WeeklyReview {...P.weeklyReview} />
-                <div class="rm-card lv-moved" data-lv-review-moved hidden>
-                  <p class="rm-eyebrow">Weekly review</p>
-                  <h3>This week’s review is on Today</h3>
-                  <p class="rm-muted">It sits above today’s sessions until you start the week.</p>
-                  <a class="rm-btn" data-rm-foot href="#today">
-                    Go to Today
-                  </a>
-                </div>
-              </div>
-            )}
+            {v.id === 'plan' && <WeeklyReview slot="review-plan" {...P.weeklyReview} />}
           </RoadmapLayout>
         </div>
       ))}
@@ -163,8 +158,8 @@ const widgets = {
     padding-top: var(--rm-space-6);
   }
 
-  /* Today's sections that only show when due. */
-  .rm-section:is(#due-review, #due-reviews, #due-check):not([data-due]) {
+  /* Plan sections that only show when due. */
+  .rm-section:is(#due-reviews, #due-check):not([data-due]) {
     display: none;
   }
 
@@ -174,25 +169,8 @@ const widgets = {
     justify-items: start;
   }
 
-  .lv-due h3,
-  .lv-moved h3 {
+  .lv-due h3 {
     font-size: var(--rm-text-lg);
-  }
-
-  .lv-dock,
-  .lv-dock > * {
-    height: 100%;
-  }
-
-  .lv-moved {
-    display: grid;
-    gap: var(--rm-space-3);
-    align-content: start;
-    justify-items: start;
-  }
-
-  .lv-moved[hidden] {
-    display: none;
   }
 
   /* The checkpoint button on a phase card of the map. */
@@ -238,6 +216,23 @@ const widgets = {
 
     width: max(100%, var(--_w));
     margin-inline: min(0px, calc((100% - var(--_w)) / 2));
+  }
+
+  .lv-jump {
+    display: block;
+    margin: 0 auto var(--rm-space-3);
+    max-width: 100%;
+    min-height: 44px;
+    appearance: auto;
+  }
+
+  .lv-views .rm-header {
+    align-items: center;
+    gap: var(--rm-space-4);
+  }
+
+  .lv-views .rm-header__title {
+    font-size: var(--rm-text-xl);
   }
 
   .lv-foot {

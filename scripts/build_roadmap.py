@@ -42,7 +42,7 @@ def is_core(t: dict, phase: dict) -> bool:
 
 
 # ---------------------------------------------------------------- checks
-def reference_errors(d: dict) -> list[str]:
+def reference_errors(d: dict, *, partial: bool = False) -> list[str]:
     """Rules a schema cannot express. Keep in step with referenceErrors() in ui-kit/integration/check.mjs."""
     errs: list[str] = []
 
@@ -79,7 +79,7 @@ def reference_errors(d: dict) -> list[str]:
             errs.append(f"topic '{t['id']}': unknown phase '{t['phase']}'")
         for k in ("prerequisites", "usedBy"):
             for x in t.get(k, []):
-                if x not in topics:
+                if not partial and x not in topics:
                     errs.append(f"topic '{t['id']}': {k} names unknown topic '{x}'")
                 if x == t["id"]:
                     errs.append(f"topic '{t['id']}': lists itself in {k}")
@@ -88,7 +88,7 @@ def reference_errors(d: dict) -> list[str]:
                 errs.append(f"topic '{t['id']}': unknown goal '{g}'")
     for p in d["phases"]:
         own = [t for t in d["topics"] if t["phase"] == p["id"]]
-        if not [t for t in own if t["kind"] != "checkpoint"]:
+        if not partial and not any(t["kind"] != "checkpoint" for t in own):
             errs.append(f"phase '{p['id']}': has no topics")
         if sum(t["kind"] == "checkpoint" for t in own) > 1:
             errs.append(f"phase '{p['id']}': at most one checkpoint")
@@ -112,7 +112,7 @@ def reference_errors(d: dict) -> list[str]:
     for g in d.get("goals", []):
         for r in g.get("requirements", []):
             for x in r["topics"]:
-                if x not in topics:
+                if not partial and x not in topics:
                     errs.append(f"goal '{g['id']}': requirement '{r['label']}' names unknown topic '{x}'")
     if d.get("primaryGoal") and d["primaryGoal"] not in goals:
         errs.append(f"primaryGoal '{d['primaryGoal']}' is not a goal id")
@@ -489,7 +489,8 @@ def main(argv=None) -> int:
     ap.add_argument("--brief", help="the brief.json this roadmap was made from")
     ap.add_argument("--emit-json", help="write the roadmap with computed months and week here")
     ap.add_argument("--replan", action="store_true", help="ignore months already set and plan every phase again")
-    ap.add_argument("--quiet", action="store_true", help="no summary")
+    ap.add_argument("--quiet", action="store_true", help="errors only")
+    ap.add_argument("--no-summary", action="store_true")
     a = ap.parse_args(argv)
 
     def load(path):
@@ -509,14 +510,15 @@ def main(argv=None) -> int:
         if isinstance(sch, dict) and sch.get("hoursPerDay"):
             sch.pop("week", None)  # derived from hoursPerDay; make it again
     errs, warns, res = run(d, b)
-    for w in warns:
-        print(f"warning: {w}", file=sys.stderr)
+    if not a.quiet:
+        for w in warns:
+            print(f"warning: {w}", file=sys.stderr)
     for e in errs:
         print(f"error: {e}", file=sys.stderr)
     if errs:
         print(f"{len(errs)} error(s); nothing written.", file=sys.stderr)
         return 1
-    if not a.quiet:
+    if not a.quiet and not a.no_summary:
         print(summary(d, res["months"], res["weekly"]))
     if a.emit_json:
         Path(a.emit_json).write_text(json.dumps(res["roadmap"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

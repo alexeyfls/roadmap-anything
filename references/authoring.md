@@ -1,13 +1,18 @@
 # Authoring the content
 
-What to write in the fields (`schema.md` says which fields exist). Read 3–4 topics of
-`examples/japanese-n4/roadmap.json` first and match their style. In short: make people produce
+What to write in the fields (`schema.md` says which fields exist). For a style example use
+`inspect <skill>/examples/japanese-n4 --topic hira` if needed. In short: make people produce
 answers, keep goals near, and plan for running late (`learning-science.md`).
 
 ## Structure
 
 - **Tracks**: one `main` per big strand of the outcome; shared setup in `foundation`; theory beside
-  the main work in `fundamentals`; short frequent drills in `practice`. Usually 2–4 tracks, at most 7.
+  the main work in `fundamentals`; independent work in `practice`. Usually 2–4 tracks, at most 7.
+- **Personal projects** get their own column on the generated map. For a project-led plan, name the
+  `practice` track “Personal projects” and reserve a weekly block for it. Group milestones by release,
+  including public contributions where relevant. Keep short experiments in their study tracks.
+  For two independent columns, use a spare `main` track for the second project and connect its
+  prerequisites to the study phases. Only the `practice` track has a dedicated schedule lane.
 - **Phases**: 2–8 per track, 20–150 h each, each with a clear result. `label` "<Track> 1" plus a
   plain title. List them in the order they should happen: the planner follows it.
 - **Topics**: 3–8 per phase, 3–30 h each. Every phase has at least one build topic. Main phases

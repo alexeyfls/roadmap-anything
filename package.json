@@ -10,7 +10,8 @@
     "format": "prettier --write . && uvx ruff format scripts",
     "lint": "eslint . && stylelint \"ui-kit/**/*.{css,astro}\" && uvx ruff check scripts",
     "lint:fix": "eslint . --fix && stylelint \"ui-kit/**/*.{css,astro}\" --fix && uvx ruff check scripts --fix",
-    "check": "prettier --check . && uvx ruff format --check scripts && npm run lint && npm run check --prefix ui-kit"
+    "test": "python3 scripts/test_compile_roadmap.py",
+    "check": "prettier --check . && uvx ruff format --check scripts && npm run lint && npm test && npm run check --prefix ui-kit"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

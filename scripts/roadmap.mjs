@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// The roadmap-anything CLI. A roadmap lives in a folder: brief.json (what the person asked for)
+// The roadmap-anything CLI. A roadmap lives in a folder: brief.json, optional draft.json (compact source)
 // and roadmap.json (the plan). Every command takes that folder (or a file inside it).
 //
-//   node roadmap.mjs check   <folder> [--keep-months]
+//   node roadmap.mjs check   <folder> [--keep-months] [--quiet]
 //   node roadmap.mjs page    <folder> [--out <file.html>]
 //   node roadmap.mjs project <project dir> [<folder> ...] [--hosting github-pages|netlify|vercel|none] [--kit <npm spec>|local]
 //
@@ -25,7 +25,10 @@ import { createProject, HOSTING, slugOf } from './project.mjs';
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT = join(SKILL, 'ui-kit');
 const USAGE = `usage:
-  roadmap.mjs check   <folder> [--keep-months]
+  roadmap.mjs compile <folder> [--batch] [--quiet] [--keep-months]
+  roadmap.mjs inspect <folder> [--phase ID | --topic ID | --week | --resources | --registry]
+  roadmap.mjs verify  <folder> [--confirm HASH ... | --refresh]
+  roadmap.mjs check   <folder> [--keep-months] [--quiet]
   roadmap.mjs page    <folder> [--out <file.html>]
   roadmap.mjs project <project dir> [<folder> ...] [--hosting ${HOSTING.join('|')}] [--kit <spec>|local]`;
 
@@ -53,29 +56,45 @@ function folderOf(arg) {
   const dir = statSync(p).isDirectory() ? p : dirname(p);
   const brief = join(dir, 'brief.json'),
     roadmap = join(dir, 'roadmap.json');
-  if (!existsSync(brief) && !existsSync(roadmap)) fail(`${show(dir)} has no brief.json or roadmap.json`);
-  return { dir, brief: existsSync(brief) ? brief : null, roadmap: existsSync(roadmap) ? roadmap : null };
+  const draft = existsSync(join(dir, 'draft.json'));
+  if (!draft && !existsSync(brief) && !existsSync(roadmap))
+    fail(`${show(dir)} has no brief.json or roadmap.json`);
+  return {
+    dir,
+    draft,
+    brief: existsSync(brief) ? brief : null,
+    roadmap: existsSync(roadmap) ? roadmap : null,
+  };
 }
 
-function check(arg, { keepMonths = false, quiet = false } = {}) {
+function check(arg, { keepMonths = false, quiet = false, summary = true } = {}) {
   const f = folderOf(arg);
   const py = (script, ...a) => run('python3', [join(SKILL, 'scripts', script), ...a]);
+  if (f.draft) {
+    const opts = quiet ? ['--quiet'] : [];
+    if (!summary) opts.push('--no-summary');
+    if (keepMonths) opts.push('--keep-months');
+    if (!py('compile_roadmap.py', 'compile', f.dir, ...opts)) process.exit(1);
+    return folderOf(f.dir);
+  }
   if (!f.roadmap) {
-    if (!py('schema_check.py', f.brief, '--schema', 'brief')) fail('the brief does not pass the check');
+    if (!py('schema_check.py', f.brief, '--schema', 'brief', ...(quiet ? ['--quiet'] : [])))
+      fail('the brief does not pass the check');
     return f;
   }
   const args = [f.roadmap, '--emit-json', f.roadmap];
   if (f.brief) args.push('--brief', f.brief);
   if (!keepMonths) args.push('--replan');
   if (quiet) args.push('--quiet');
+  if (!summary) args.push('--no-summary');
   if (!py('build_roadmap.py', ...args)) fail(`${show(f.dir)} does not pass the check; nothing was written`);
-  if (!f.brief)
+  if (!f.brief && !quiet)
     console.warn(`warning: ${show(f.dir)} has no brief.json, so the roadmap was not checked against one`);
   return f;
 }
 
 function page(arg, { out } = {}) {
-  const f = check(arg, { quiet: true });
+  const f = check(arg, { summary: false });
   if (!f.roadmap) fail(`${show(f.dir)} has no roadmap.json yet`);
   if (!existsSync(join(KIT, 'node_modules'))) {
     console.log('installing the ui-kit (once)…');
@@ -92,7 +111,7 @@ function project(dirArg, folderArgs, { hosting = 'github-pages', kit } = {}) {
   const dir = resolve(dirArg);
   if (!folderArgs.length && !existsSync(join(dir, 'roadmaps'))) fail('give at least one roadmap folder');
   // check them all before the project is touched
-  const folders = folderArgs.map((a) => check(a, { quiet: true }));
+  const folders = folderArgs.map((a) => check(a, { summary: false }));
   for (const f of folders) {
     if (!f.roadmap) fail(`${show(f.dir)} has no roadmap.json yet`);
     if (!slugOf(basename(f.dir))) fail(`cannot make a URL name from the folder name ${basename(f.dir)}`);
@@ -124,8 +143,10 @@ function parse(argv, flags = []) {
 
 try {
   const [cmd, ...rest] = process.argv.slice(2);
-  if (cmd === 'check') {
-    const { pos, opt } = parse(rest, ['--keep-months']);
+  if (['compile', 'inspect', 'verify'].includes(cmd)) {
+    if (!run('python3', [join(SKILL, 'scripts', 'compile_roadmap.py'), cmd, ...rest])) process.exit(1);
+  } else if (cmd === 'check') {
+    const { pos, opt } = parse(rest, ['--keep-months', '--quiet']);
     check(pos[0], opt);
   } else if (cmd === 'page') {
     const { pos, opt } = parse(rest);

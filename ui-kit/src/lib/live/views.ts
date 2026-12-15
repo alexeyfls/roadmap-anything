@@ -5,8 +5,8 @@ const tabs = $$('.lv-views [data-rm-tab]');
 const VIEWS = tabs.map((t) => t.dataset.rmTab!);
 const ALIAS: Record<string, string> = {
   overview: 'today',
-  check: 'today',
-  review: 'today',
+  check: 'plan',
+  review: 'plan',
   week: 'plan',
   schedule: 'plan',
   roles: 'goals',
