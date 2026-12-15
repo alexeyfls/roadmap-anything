@@ -11,30 +11,22 @@ export function paintStreak() {
     day = today(),
     ti = DAYS.indexOf(dayOf(day)),
     monday = addDays(day, -ti);
-  const onPlan = (ws: string) =>
-    DAYS.filter((d, i) => studyDays.includes(d) && (a[addDays(ws, i)] ?? 0) > 0).length >=
-    studyDays.length - 1;
-  // A week whose study days all fall in a planned break neither counts nor breaks the run.
-  const offWeek = (ws: string) => DAYS.every((d, i) => !studyDays.includes(d) || !!breakOn(addDays(ws, i)));
-  const any = Object.values(a).some((v) => v > 0);
-  let current = 0;
-  if (any)
-    for (let w = 1; w < 104; w++) {
-      const ws = addDays(monday, -7 * w);
-      if (offWeek(ws)) continue;
-      if (onPlan(ws)) current++;
-      else break;
-    }
-  let best = 0,
+  // Scan completed weeks once, oldest first. All-break weeks preserve the run.
+  let current = 0,
+    best = 0,
     run = 0;
-  if (any)
+  if (Object.values(a).some((v) => v > 0)) {
+    const offsets = studyDays.map((d) => DAYS.indexOf(d));
     for (let w = 104; w >= 1; w--) {
-      const ws = addDays(monday, -7 * w);
-      if (offWeek(ws)) continue;
-      run = onPlan(ws) ? run + 1 : 0;
+      const dates = offsets.map((offset) => addDays(monday, offset - 7 * w));
+      if (dates.every(breakOn)) continue;
+      const kept = dates.filter((date) => (a[date] ?? 0) > 0).length;
+      const onPlan = kept >= studyDays.length - 1;
+      run = onPlan ? run + 1 : 0;
       best = Math.max(best, run);
+      if (w < 104) current = onPlan ? current + 1 : 0;
     }
-  best = Math.max(best, current);
+  }
   const kept = DAYS.slice(0, ti + 1).filter(
     (d, i) => studyDays.includes(d) && (a[addDays(monday, i)] ?? 0) > 0,
   ).length;

@@ -18,8 +18,8 @@ person's. `roadmap.mjs project` sets one up:
 ```
 my-site/
   astro.config.mjs   integrations: [roadmapKit()]        (import roadmapKit from 'roadmap-ui-kit')
-  roadmaps/<folder>/roadmap.json (+ brief.json)
-  package.json       "build": "roadmap-kit check && astro build"
+  roadmaps/<folder>/roadmap.json (optional brief.json)
+  package.json       "build": "astro build"
 ```
 
 - One roadmap is served at `/`; several get an index and `/<folder>/`. `roadmapKit({ dir })` changes the folder.

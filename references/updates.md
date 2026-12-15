@@ -1,29 +1,33 @@
 # Updating a roadmap
 
-Change the brief first (the field, plus `{"on": "<today>", "change": "<what and why>"}` in
-`changes`), then the source, then `check`, then deliver as before. `check` replans months;
-`--keep-months` keeps them.
+Edit only the affected parts of `roadmap.json`. Keep `key` (or the title when no key exists)
+and existing IDs stable so the learner keeps their progress. Use `inspect <folder>` for a compact
+outline and `--topic ID`, `--phase ID` or `--week` for details. Review changed URLs and run
+the requested delivery command again. Use the same artifact slug or Astro project directory.
 
-When `draft.json` exists, edit it. Its schedule, language, theme and learner defaults come from
-the brief. Update any explicit overrides too, including a custom week. Otherwise edit only the
-affected sections of `roadmap.json`. Inspect by id before editing. Never rewrite unchanged topics.
-Keep topic ids stable for saved progress. Verify changed resource URLs before delivery.
+## Check for older formats before editing
 
-| They ask | Change |
+- A sibling `draft.json` takes precedence. Running check, page or project there regenerates
+  the roadmap and can discard direct edits. Use a separate working folder containing only
+  the last compiled `roadmap.json`. Preserve the original source files and tell the learner
+  where the standalone version lives. If the draft contains newer changes, compile it with
+  the existing CLI first and use the successful output.
+- A sibling `brief.json` adds consistency checks. When a requested change would conflict with
+  it, use the separate standalone folder approach. Never delete or rewrite the old inputs.
+- For a standalone plan, edit the existing file in place.
+
+## Common requests
+
+| Request | Action |
 |---|---|
-| Add a track/phase/topic, shorter, deeper | Topics and phases; move tiers (`core`, `advanced`, `optional`); split or merge |
-| "I already know X" | Offer the placement check; set `start.placement`; mark topics `tier: "optional"` |
-| Fewer hours, other days or times | Brief `time.days`, `hoursPerWeek`, `when`; roadmap `schedule.hoursPerDay`, `when` |
-| Away from … to …, starting later | `time.breaks` / `time.startDate`, same in `schedule` |
-| Behind, or a weekly-review choice | Lighter week: the page applies it itself; change hours only if they want it for good. Move optional later: `tier: "optional"`. Later end: `deadline`. Plans run late; never frame it as failure |
-| They paste "Please update my roadmap …" | A request the page wrote (weekly review). Its change, forecast and when-and-where are the person's; apply them as above. Keep `key` |
-| They lost progress, or use a new device | "Your data" in the page's top bar: download a backup, restore it on the other device. An artifact syncs by itself |
-| Another look | `output.theme` and `theme` |
-| Another language | `language` in both; translate text; keep ids and `key` |
-| Another delivery | `output.type` (`output.astro`). Same slug for an artifact, same folder for a project |
-| Add to my Astro project | `project <dir> <slug>`; the start page becomes an index |
-| Newest design | `project <dir>` with no folders, or `npm update roadmap-ui-kit` in the project; then build |
-| The plan as data | Give them both JSON files |
-| Move from the older page design | Write a brief, deliver with the same `key`: the new page takes over progress |
+| Add, shorten or deepen content | Adjust topics, prerequisites, phases and tiers. Keep unaffected IDs. |
+| Known material | Offer placement and mark known topics optional. |
+| Change weekly availability | Adjust `schedule.hoursPerDay` or the custom `schedule.week`, plus `when` and any learner hours. |
+| Change dates | Update the start date, breaks or deadline. Compare the new forecast with the learner's goal. |
+| Apply a weekly review | Use the learner's actual pace and proposed change. A temporary lighter week can be applied in the page. |
+| Change theme or language | Update `theme` or `language` and translate content as needed. |
+| Change delivery | Run the chosen command with the same plan. For data alone return the checked JSON. |
+| Restore progress | Use “Your data” to transfer a backup. An artifact with sync already shares progress. |
 
-Never change `key` (or the title, without a `key`) of a roadmap in use: progress is stored under it.
+`check` normally replans months. Use `check <folder> --keep-months` when preserving existing
+months in the checked JSON is explicitly requested. Page and project commands replan.

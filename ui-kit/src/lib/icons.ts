@@ -11,6 +11,8 @@
  * Icon.astro then only references it; the live page's glyph() does the same. The SVGs are read
  * at build time (iconSvg.ts), so this file stays safe to import in the browser.
  */
+import type { Status, TopicKind } from './roadmap';
+
 export const ICONS = {
   check: 'check',
   lock: 'lock-simple',
@@ -53,3 +55,11 @@ export const iconId = (name: IconName, weight: IconWeight = 'duotone') =>
 
 /** Set by Base.astro on each page it renders: the sprite is there, icons may reference it. */
 export const SPRITE_LOCAL = 'rmIconSprite';
+
+/** Shared by the server-rendered lanes and subsequent progress updates. */
+export function laneIcon(status: Status, kind?: TopicKind): IconName {
+  if (status === 'done') return 'check';
+  if (status === 'locked') return 'lock';
+  if (kind === 'checkpoint') return 'trophy';
+  return status === 'doing' ? 'half' : 'circle';
+}

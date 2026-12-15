@@ -1,16 +1,7 @@
-/**
- * Client layer of a live roadmap page (components/LiveRoadmap.astro). The widgets render the first
- * paint with no progress; this reads what the widgets save in localStorage (`<key>:steps:<topic>`,
- * `<key>:activity`, `<key>:start`, …) and repaints the widgets that depend on it. It repaints on
- * every save (`rm:store`, fired by live/LiveBoot.astro's storage hook).
- *
- * Local first: everything here works offline from this browser's storage. Sync (artifact
- * database) and backups (a file) are copies of it, merged key by key (local.ts).
- *
- * One module per widget it repaints; data.ts and progress.ts hold what they share.
- */
-import { $ } from './dom';
-import { loadSteps, totals } from './progress';
+/** LiveBoot announces progress writes. Batch changes into one frame, including bulk saves. */
+import { today } from '../dates';
+import { KEY } from './data';
+import { readSteps } from './progress';
 import { paintHeader } from './header';
 import { paintCheck } from './checkpoints';
 import { paintLanes } from './lanes';
@@ -26,23 +17,39 @@ import { startTopBar } from './topbar';
 import { startSync } from './sync';
 import { startBackup } from './backup';
 
+let day = '';
+const changed = new Set<string>();
 function paint() {
-  loadSteps();
-  paintHeader();
-  paintCheck();
-  paintLanes();
-  paintReviews();
-  paintToday();
-  paintStreak();
-  paintWeekly();
-  paintTimeline();
-  paintGoals();
-  const pct = $('.lv-views [data-rm-tab="map"] .rm-tabs__meta');
-  if (pct) pct.textContent = `${totals().pct}%`;
+  const now = today();
+  const all = day !== now || changed.has('*');
+  day = now;
+  const steps = all || changed.has('steps');
+  const activity = all || changed.has('activity');
+  const dates = all || changed.has('start');
+  const week = changed.has('week-plan');
+  const check = steps || changed.has('dod');
+  changed.clear();
+
+  if (steps) {
+    paintHeader();
+    paintGoals();
+  }
+  if (check) {
+    paintCheck();
+    paintLanes();
+  }
+  if (steps || dates) paintTimeline();
+  if (activity) paintStreak();
+  if (steps || activity || week) paintWeekly();
+  const due = paintReviews();
+  paintToday(due);
 }
 
 let raf = 0;
-document.addEventListener('rm:store', () => {
+document.addEventListener('rm:store', (event) => {
+  const [owner, field, id] = ((event as CustomEvent).detail?.key ?? '').split(':');
+  if (owner === KEY && field === 'steps') readSteps(id);
+  changed.add(owner === KEY ? field : '*');
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(paint);
 });

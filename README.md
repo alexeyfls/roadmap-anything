@@ -2,32 +2,28 @@
 
 A Claude skill that interviews a person, writes a learning roadmap for any topic, checks it, and
 delivers it as one HTML page, a Claude artifact with synced progress, or an Astro project.
-`SKILL.md` is the skill itself.
+See [how roadmap generation works](references/workflow.md) for the full workflow from interview
+to delivery and updates. [SKILL.md](SKILL.md) contains the instructions for the assistant.
 
-```
-node scripts/roadmap.mjs check   my-plan             # check brief.json + roadmap.json, plan the months
-node scripts/roadmap.mjs page    my-plan             # → my-plan/roadmap.html
-node scripts/roadmap.mjs project ~/my-site my-plan   # Astro project (--hosting, --kit local)
-```
+## Single-file generation
 
-## Compact generation
-
-Use [the draft format](references/draft.md) for new plans. Keep the brief, draft and optional
-resource registry together. Only the compiled roadmap and brief are needed by the renderer.
-Existing plans without drafts keep working.
+The agent authors only [roadmap.json](references/schema.md). The scripts validate it, plan
+the schedule and build the selected output. Use one of the following commands.
 
 ```sh
-node scripts/roadmap.mjs inspect examples/japanese-n4 --topic hira
-node scripts/roadmap.mjs compile my-plan --batch    # validate work in progress without writing
-node scripts/roadmap.mjs verify my-plan             # list links for review
-node scripts/roadmap.mjs check my-plan --quiet      # compile and plan, errors only
-node scripts/roadmap.mjs page my-plan               # recompile and build HTML
+node scripts/roadmap.mjs check my-plan --batch      # optional validation during authoring, no writes
+node scripts/roadmap.mjs check my-plan --quiet      # checked JSON
+node scripts/roadmap.mjs page my-plan               # self-contained HTML
+node scripts/roadmap.mjs project ~/my-site my-plan  # Astro project
 ```
 
-When `draft.json` exists, edit it. A full compile, check, page or project build replaces
-`roadmap.json` from the draft. Sibling references resolve against saved roadmap or registry
-files each time. Verification is a separate review step. Builds do not contact external sites
-or require a cache. Keep the local confirmation cache private.
+Standalone plans need no brief. If a brief exists, the CLI checks it against the plan.
+Use `inspect my-plan --week` to see sessions or `verify my-plan`
+to list pending links for review.
+
+Existing [draft-based projects](references/draft.md) remain supported. When a draft exists,
+the CLI regenerates the roadmap from it. See [updates](references/updates.md) before editing
+an older project.
 
 ## Layout
 

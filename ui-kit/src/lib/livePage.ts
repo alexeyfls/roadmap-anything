@@ -12,8 +12,7 @@ import {
   phaseStats,
   storageKey,
   trackColor,
-  goalReadiness,
-  type Day,
+  groupByPhase,
   type Progress,
   type Roadmap,
   type Session,
@@ -42,8 +41,10 @@ export function livePage(raw: Roadmap) {
     schedule: { ...raw.schedule, hoursPerDay },
   };
   const key = storageKey(rm);
-  const color = (trackId: string) => trackColor(rm, trackId);
-  const phaseOf = (id: string) => rm.phases.find((p) => p.id === id)!;
+  const colors = new Map(rm.tracks.map((t) => [t.id, trackColor(rm, t.id)]));
+  const color = (trackId: string) => colors.get(trackId) ?? 'var(--rm-ink-3)';
+  const phases = new Map(rm.phases.map((p) => [p.id, p]));
+  const phaseOf = (id: string) => phases.get(id)!;
   const stats = overall(rm, EMPTY);
   const mains = rm.tracks.filter((t) => t.kind === 'main');
 
@@ -56,16 +57,17 @@ export function livePage(raw: Roadmap) {
   };
   const laneName = (s: Session) => rm.schedule.laneNames?.[s.lane] ?? s.label ?? s.lane;
   const weekBlocks = Object.fromEntries(
-    DAYS.map((d) => [
-      d,
-      (week[d] ?? []).map((s) => ({
+    DAYS.map((day) => [
+      day,
+      (week[day] ?? []).map((s) => ({
         lane: s.lane,
         hours: s.hours,
         label: laneName(s),
         color: laneColor[s.lane],
+        prefer: s.prefer,
       })),
     ]),
-  ) as Record<Day, { lane: string; hours: number; label: string; color?: string }[]>;
+  );
 
   const nodes = rm.topics.map((t) => ({
     id: t.id,
@@ -80,14 +82,13 @@ export function livePage(raw: Roadmap) {
     (t.prerequisites ?? []).map((p) => [p, t.id] as [string, string]),
   );
   // A checkpoint follows the last topics of its phase.
-  rm.topics
-    .filter((t) => t.kind === 'checkpoint')
-    .forEach((cp) => {
-      const own = rm.topics.filter((q) => q.phase === cp.phase && q.id !== cp.id);
-      own
-        .filter((q) => !own.some((o) => o.prerequisites?.includes(q.id)))
-        .forEach((q) => edges.push([q.id, cp.id]));
-    });
+  for (const topics of groupByPhase(rm.topics).values()) {
+    const checkpoint = topics.find((t) => t.kind === 'checkpoint');
+    if (!checkpoint) continue;
+    const own = topics.filter((t) => t !== checkpoint);
+    const prerequisites = new Set(own.flatMap((t) => t.prerequisites ?? []));
+    for (const t of own) if (!prerequisites.has(t.id)) edges.push([t.id, checkpoint.id]);
+  }
   const map = {
     nodes,
     edges,
@@ -148,7 +149,7 @@ export function livePage(raw: Roadmap) {
     why: g.why,
     meta: g.meta,
     href: g.url,
-    requirements: goalReadiness(rm, g, EMPTY).map((r) => ({ label: r.label, pct: 0, topics: r.topics })),
+    requirements: (g.requirements ?? []).map((r) => ({ label: r.label, pct: 0, topics: r.topics.length })),
   }));
 
   /**
@@ -295,15 +296,10 @@ export function livePage(raw: Roadmap) {
       prerequisites: t.prerequisites ?? [],
       steps: t.steps!,
       /** Review cards (ids `<topic>:<i>`); none for a checkpoint. */
-      recall: t.kind === 'checkpoint' ? 0 : recallOf(t).length,
+      recall: t.kind === 'checkpoint' ? 0 : t.recall?.length || 1,
     })),
     goals: (rm.goals ?? []).map((g) => (g.requirements ?? []).map((r) => r.topics)),
-    week: Object.fromEntries(
-      DAYS.map((d) => [
-        d,
-        (week[d] ?? []).map((s) => ({ lane: s.lane, hours: s.hours, label: laneName(s), prefer: s.prefer })),
-      ]),
-    ),
+    week: weekBlocks,
     hoursPerDay,
     laneColor,
     when: rm.schedule.when ?? {},

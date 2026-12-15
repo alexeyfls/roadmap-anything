@@ -2,7 +2,7 @@
  * The roadmap as the page ships it (#lv-data, built by livePage.ts) and what follows from it
  * alone: lookups, the planned week, breaks and the start date.
  */
-import { DAYS } from '../roadmap';
+import { DAYS, groupByPhase } from '../roadmap';
 import { daysBetween, mondayOf } from '../dates';
 import { load } from '../store';
 import type { ClientData } from '../livePage';
@@ -13,12 +13,14 @@ export const roadmap: ClientData = JSON.parse(document.getElementById('lv-data')
 export const KEY = roadmap.key;
 
 export const byId = new Map(roadmap.topics.map((t) => [t.id, t]));
-const phaseIdx = new Map(roadmap.phases.map((p, i) => [p.id, i]));
-export const phaseOf = (id: string) => roadmap.phases[phaseIdx.get(id)!];
+const phases = new Map(roadmap.phases.map((p) => [p.id, p]));
+export const phaseOf = (id: string) => phases.get(id)!;
 export const trackOf = (t: CTopic) => phaseOf(t.phase).track;
-/** Topics in phase order. */
-export const ordered = [...roadmap.topics].sort((a, b) => phaseIdx.get(a.phase)! - phaseIdx.get(b.phase)!);
+const groups = groupByPhase(roadmap.topics);
+export const phaseTopics = (id: string) => groups.get(id) ?? [];
+export const ordered = roadmap.phases.flatMap((p) => phaseTopics(p.id));
 export const core = roadmap.topics.filter((t) => t.core);
+export const coreByPhase = groupByPhase(core);
 /** Planned hours a week. */
 export const weekly = DAYS.reduce((s, d) => s + (roadmap.hoursPerDay[d] ?? 0), 0);
 export const studyDays = roadmap.studyDays;

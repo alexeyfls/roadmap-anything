@@ -9,44 +9,47 @@ Turns a topic and a short interview into a roadmap page with four views: **Today
 session), **Roadmap** (tracks as lanes of phases), **Plan** (weekly review, rhythm, timeline) and
 **Goals**. Progress is saved in the browser.
 
-Use Node 20+ and Python 3.9+. Commands below follow `node <skill>/scripts/roadmap.mjs`.
-Work in one folder per plan. Read only the references needed for the current step.
-Never load a whole existing plan, built HTML or UI source for generation.
+## One file to author
+
+During roadmap generation and updates, write **only `<folder>/roadmap.json`** using the file editor.
+Never generate or run custom code, including inline scripts, shell pipelines, converters, templates,
+HTML, CSS or JavaScript. Never edit the kit, schemas, build tools or generated files. Do not create
+briefs, drafts or registries. Use only the existing commands below for processing. If a tool fails,
+fix data errors in the JSON. Report tooling problems instead of writing a workaround.
+
+Use Node 20+ and Python 3.9+. CLI commands below follow `node <skill>/scripts/roadmap.mjs`.
+For an existing plan, read `references/updates.md` first, especially if a draft or brief exists.
 
 ## Workflow
 
-1. **Intake** using `references/intake.md`. Skip answered questions. Write `brief.json` with
-   `schemaVersion: 1` and run `check <folder> --quiet` after each round.
-2. **Outline** for approval in under 25 lines. Give tracks, phases with one-line results and hours,
-   total months, goals, placement cuts and defaults. Skip for under 60 h or “just build it”.
-3. **Author** using `references/draft.md` and `references/authoring.md`. Write `draft.json`.
-   Use `inspect <related-folder>` to find reusable topics and `--topic ID` for details.
-   Reuse only relevant content. Known material becomes optional, partial knowledge reduces hours.
-   For large plans, add 3–5 phases per batch and run `compile <folder> --batch` after each.
-4. **Verify** with `verify <folder>`. Open each pending URL once and confirm it matches all named
-   titles. Record only checked entries with `verify <folder> --confirm HASH ...`. Remove URLs you
-   cannot confirm, keeping useful titles. Never invent URLs. Repeat until no entries remain.
-5. **Check** with `check <folder>` for the final summary. Fix errors and important warnings.
-   For a missed deadline, agree on less scope, more hours or a later date and record it in
-   `brief.changes`. Recheck changes. Never deliver a failing plan.
-6. **Deliver** by `output.type`.
-   - Page — `page <folder>`, attach `<folder>/roadmap.html`.
-   - Artifact — build the page, then publish as below.
-   - Astro — `project <output.astro.dir> <folder> --hosting <output.astro.hosting>`, then
-     `npm install && npm run build` in the project.
+1. **Understand the request.** Keep intake in conversation. Ask only for missing decisions that
+   affect the outcome, starting level, available time or delivery. Use `references/intake.md` as
+   needed. For plans of 60 hours or more, propose a short outline with outcomes, hours, placement
+   cuts and defaults for approval unless the user says to proceed directly.
+2. **Write the curriculum.** Use `references/authoring.md` for content and `references/schema.md`
+   for field details. Use the production schema directly. Include `schemaVersion: 1`, `title`,
+   `schedule.hoursPerDay`, `tracks`, `phases` and a flat `topics` array. Set a stable `key`.
+   Link by ID. Let the planner fill phase months and the weekly schedule unless the learner needs
+   a custom week. For a custom week supply `schedule.week` alone. Never invent fields.
+   Use `inspect <related-folder> --topic ID` for a specific example if useful. Avoid reading
+   entire plans, HTML or kit files. Cite only URLs verified against the named resource. Keep
+   a title alone when unsure. Use `verify <folder>` for a deduplicated review list if needed.
+3. **Run the requested delivery command.** Each validates the plan and schedules it. Fix errors
+   and important warnings, then retry. Never deliver a failed build. For standalone plans,
+   compare the learner’s constraints with the result. For a deadline,
+   run `check <folder>` first and compare the forecast against the available time. If it runs
+   late, agree on scope, hours or date before delivery.
 
-Use `inspect <folder> --week` for the rhythm. Finish with 2–3 lines giving hours, months,
-first-week sessions and, if no start date, how to set “Started on” at the top. Page labels stay English. Content follows the chosen language.
+   | Request | Existing command and result |
+   |---|---|
+   | JSON only | `check <folder> --quiet`, return the checked `roadmap.json` |
+   | Page | `page <folder>`, attach the generated `roadmap.html` |
+   | Artifact | `page <folder>`, then publish the generated page as below |
+   | Astro | `project <dir> <folder> --hosting <hosting>`, then run `npm install` and `npm run build` in the project |
 
-## Updates and contracts
-
-Read `references/updates.md` for later requests. Change the brief first. Preserve `key` (or title
-when no key) and ids for saved progress. When a draft exists, `check`, `page` and `project`
-regenerate `roadmap.json` from it. Otherwise edit the existing roadmap directly.
-
-The schemas in `references/` are binding. Look up specific fields in `schema.md` or the relevant
-schema as needed. Use only supported fields. If a request needs a new field, explain the limit.
-Never edit schemas, checkers or the kit to make a plan pass.
+Use `inspect <folder> --week` or `check <folder>` only if you need the rhythm or totals.
+Summarize the first week, duration and hours when relevant. If no start date is set, mention
+“Started on”. Respect requests for JSON alone. Page labels stay English.
 
 ## Publishing an artifact
 

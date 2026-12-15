@@ -35,7 +35,7 @@ export function createProject({ dir, folders = [], hosting = 'github-pages', kit
   pkg.scripts = {
     dev: 'astro dev',
     check: 'roadmap-kit check',
-    build: 'roadmap-kit check && astro build',
+    build: 'astro build',
     preview: 'astro preview',
     ...pkg.scripts,
   };
@@ -56,11 +56,14 @@ export function createProject({ dir, folders = [], hosting = 'github-pages', kit
 
   for (const folder of folders) {
     const dest = join(dir, 'roadmaps', slugOf(basename(folder)));
-    rmSync(dest, { recursive: true, force: true });
     mkdirSync(dest, { recursive: true });
     for (const name of ['roadmap', 'brief']) {
       const src = join(folder, `${name}.json`);
-      if (!existsSync(src)) continue;
+      if (!existsSync(src)) {
+        // Drop only a previously exported optional brief. Leave other files in the folder alone.
+        if (name === 'brief') rmSync(join(dest, 'brief.json'), { force: true });
+        continue;
+      }
       const { $schema: _old, ...data } = readJSON(src);
       writeJSON(join(dest, `${name}.json`), {
         $schema: `../../node_modules/roadmap-ui-kit/schema/${name}.schema.json`,
@@ -176,11 +179,11 @@ npm run build      # checks every roadmap, then builds the site into dist/
 
 ## Roadmaps
 
-${roadmaps.map((r) => `- \`roadmaps/${r}/\`: \`roadmap.json\` (the plan) and \`brief.json\` (what you asked for)`).join('\n')}
+${roadmaps.map((r) => `- \`roadmaps/${r}/\`: \`roadmap.json\` (the plan) and optional \`brief.json\``).join('\n')}
 
 ${one ? 'The roadmap is the start page.' : 'The start page lists them; each one is at `/<folder>/`.'}
-Change a roadmap through the roadmap skill ("add a topic", "I only have 4 hours now"): it keeps the brief and
-the plan in step and checks both. If you edit the JSON by hand, run \`npm run check\`.
+Change a roadmap through the roadmap skill ("add a topic", "I only have 4 hours now").
+If you edit the JSON by hand, run \`npm run check\`.
 
 Progress is saved in your browser, per roadmap.
 

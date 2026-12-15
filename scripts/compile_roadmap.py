@@ -1,4 +1,4 @@
-"""Expand a compact draft, inspect selected content or manage resource confirmations."""
+"""Check and plan a roadmap, expand a legacy draft, inspect content or manage link confirmations."""
 
 from __future__ import annotations
 
@@ -34,6 +34,8 @@ def read(path):
 
 def write(path, data):
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if path.exists() and path.read_bytes() == text.encode("utf-8"):
+        return
     with TemporaryDirectory(dir=path.parent) as directory:
         tmp = Path(directory) / path.name
         tmp.write_text(text, encoding="utf-8")
@@ -208,20 +210,20 @@ def verify(plan, folder, args):
 
 def compile_plan(plan, brief, folder, args):
     output = folder / "roadmap.json"
-    previous = read(output) if args.keep_months and output.exists() else {}
-    if previous:
+    if args.keep_months and (folder / "draft.json").exists() and output.exists():
+        previous = read(output)
         require_valid(schema_check.check(previous))
-    months = {p["id"]: p["months"] for p in previous.get("phases", []) if "months" in p}
-    for phase in plan["phases"]:
-        if not args.keep_months:
-            phase.pop("months", None)
-        elif isinstance(phase.get("id"), str) and phase["id"] in months:
-            phase.setdefault("months", months[phase["id"]])
+        months = {p["id"]: p["months"] for p in previous["phases"] if "months" in p}
+        for phase in plan["phases"]:
+            if isinstance(phase.get("id"), str) and phase["id"] in months:
+                phase.setdefault("months", months[phase["id"]])
     if args.batch:
         require_valid(schema_check.check(plan))
-        require_valid(planner.reference_errors(plan, partial=True) + planner.brief_errors(brief, plan))
+        require_valid(planner.reference_errors(plan, partial=True))
+        if brief is not None:
+            require_valid(planner.brief_errors(brief, plan))
         return
-    errors, warnings, result = planner.run(plan, brief)
+    errors, warnings, result = planner.run(plan, brief, replan=not args.keep_months)
     require_valid(errors)
     write(output, result["roadmap"])
     if not args.quiet:
@@ -234,7 +236,7 @@ def compile_plan(plan, brief, folder, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    compiler = commands.add_parser("compile")
+    compiler = commands.add_parser("compile", aliases=["check"])
     compiler.add_argument("--quiet", action="store_true")
     compiler.add_argument("--no-summary", action="store_true")
     compiler.add_argument("--batch", action="store_true", help="validate only, skip planning and writing")
@@ -260,15 +262,26 @@ def main():
         registry = read(folder / "resources.json")
         print(json.dumps({k: obj(v, k).get("title") for k, v in registry.items()}, ensure_ascii=False))
         return
-    if args.command == "compile" or (folder / "draft.json").exists():
-        brief = read(folder / "brief.json")
+    draft = (folder / "draft.json").exists()
+    brief_file = folder / "brief.json"
+    roadmap_file = folder / "roadmap.json"
+    if args.command == "check" and not draft and not roadmap_file.exists() and brief_file.exists():
+        require_valid(schema_check.check(read(brief_file), schema_check.load_schema("brief")))
+        if not args.quiet and not args.no_summary:
+            print(f"{brief_file}: valid (brief schema)")
+        return
+    brief = None
+    if draft or args.command == "compile":
+        brief = read(brief_file)
         require_valid(schema_check.check(brief, schema_check.load_schema("brief")))
         plan = expand(folder, brief)
-        if args.command == "compile":
-            compile_plan(plan, brief, folder, args)
-            return
     else:
-        plan = read(folder / "roadmap.json")
+        plan = read(roadmap_file)
+        if args.command == "check" and brief_file.exists():
+            brief = read(brief_file)
+    if args.command in ("check", "compile"):
+        compile_plan(plan, brief, folder, args)
+        return
     require_valid(schema_check.check(plan))
     if args.command == "inspect":
         print(json.dumps(inspect(plan, args), ensure_ascii=False, separators=(",", ":")))

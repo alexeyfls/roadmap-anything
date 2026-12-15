@@ -11,7 +11,7 @@
  * Emits `rm:reviewed` ({ id, rating, due }) after each card and `rm:reviews-done` ({ count }) at the end.
  */
 import Icon from '../primitives/Icon.astro';
-import { scopeAttrs, type WidgetBase } from '../../lib/scope';
+import { scopeAttrs, scriptJson, type WidgetBase } from '../../lib/scope';
 import { REVIEW_GAPS } from '../../lib/roadmap';
 export interface ReviewItem {
   id: string;
@@ -44,7 +44,7 @@ const {
   class: cls,
   style,
 } = Astro.props;
-const data = JSON.stringify({ items, gaps: REVIEW_GAPS, limit });
+const data = scriptJson({ items, gaps: REVIEW_GAPS, limit });
 const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
 ---
 

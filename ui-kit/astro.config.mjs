@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
 
-// src/pages/roadmap/ and lab/graph import 'rm:roadmap': the file in RM_ROADMAP (set by scripts/build-page.mjs),
+// src/pages/roadmap/ and lab/graph import 'rm:roadmap': the file in RM_ROADMAP,
 // or the Japanese example for `npm run dev`.
 const roadmap =
   process.env.RM_ROADMAP ?? fileURLToPath(new URL('../examples/japanese-n4/roadmap.json', import.meta.url));

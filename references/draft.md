@@ -1,4 +1,7 @@
-# Compact authoring
+# Legacy compact authoring
+
+This describes the existing compiler for older projects. New roadmaps use only
+[roadmap.json](schema.md). Do not create a draft during single-file generation.
 
 Save `draft.json` beside `brief.json`. Use standard roadmap fields with topics nested in phases.
 The compiler fills schemaVersion, learner background, outcome, hours and dated deadline, language,

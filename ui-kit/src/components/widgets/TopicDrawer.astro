@@ -24,7 +24,7 @@ const {
   class: cls,
   style,
 } = Astro.props;
-const title = (id: string) => topics.find((t) => t.id === id)?.title ?? id;
+const titles = new Map(topics.map((t) => [t.id, t.title]));
 const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 'Checkpoint' } as const;
 ---
 
@@ -119,7 +119,7 @@ const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 
             <p class="rm-drawer__links">
               {t.prerequisites.map((id) => (
                 <button type="button" class="rm-badge" data-variant="outline" data-rm-open-topic={id}>
-                  {title(id)}
+                  {titles.get(id) ?? id}
                 </button>
               ))}
             </p>

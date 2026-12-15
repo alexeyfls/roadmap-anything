@@ -4,6 +4,8 @@ import { totals } from './progress';
 
 export function paintHeader() {
   const t = totals();
+  const pct = $('.lv-views [data-rm-tab="map"] .rm-tabs__meta');
+  if (pct) pct.textContent = `${t.pct}%`;
   const num = $('.rm-header__pctnum');
   if (num?.firstChild) num.firstChild.nodeValue = String(t.pct);
   const bar = $('.rm-header .rm-bar');

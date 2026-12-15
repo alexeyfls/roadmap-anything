@@ -1,66 +1,59 @@
-// Build one roadmap JSON into a single self-contained page in the kit's design.
-// Usage (from ui-kit/): node scripts/build-page.mjs <roadmap.json> <out.html>
-// 1. Checks the file with ../scripts/build_roadmap.py: the strict schema
-//    (../references/roadmap.schema.json) and the cross-reference rules, and, when a brief.json sits
-//    next to it, that brief and that the roadmap agrees with it. Any error stops the build.
-// 2. Builds from the checked copy, which has every phase's months and the weekly rhythm filled in.
-// 3. Runs `astro build` with RM_ROADMAP set (astro.config.mjs aliases it for src/pages/roadmap/),
-//    then inlines the page.
-import { spawnSync } from 'node:child_process';
+// Standalone pages build just the roadmap route. Keep each build separate from the kit's dist/
+// and from concurrent exports. The public CLI passes a plan it has already checked and scheduled.
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build } from 'astro';
+import { inlinePage } from './inline.mjs';
 
-const [json, out] = process.argv.slice(2);
-if (!json || !out) {
-  console.error('usage: node scripts/build-page.mjs <roadmap.json> <out.html>');
-  process.exit(1);
-}
-const file = resolve(json);
-if (!existsSync(file)) {
-  console.error(`error: no such file: ${file}`);
-  process.exit(1);
-}
-if (!existsSync('node_modules')) {
-  console.error('error: run `npm install` in ui-kit/ first');
-  process.exit(1);
-}
-const checker = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'build_roadmap.py');
+const kit = fileURLToPath(new URL('../', import.meta.url));
 
-const run = (cmd, args, env = {}, quiet = true) => {
-  const r = spawnSync(cmd, args, {
-    stdio: ['ignore', quiet ? 'pipe' : 'inherit', 'inherit'],
-    env: { ...process.env, ...env },
-  });
-  if (r.error) {
-    console.error(`error: cannot run ${cmd}: ${r.error.message}`);
+export async function buildPage(file, out) {
+  const dist = mkdtempSync(join(kit, '.page-'));
+  const cwd = process.cwd();
+  try {
+    // Astro places prerender modules under cwd when the export directory is outside it.
+    process.chdir(kit);
+    await build({
+      configFile: false,
+      srcDir: './routes',
+      outDir: dist,
+      logLevel: 'error',
+      vite: { resolve: { alias: { 'rm:roadmap': file } } },
+      integrations: [
+        {
+          name: 'standalone-roadmap',
+          hooks: {
+            'astro:config:setup': ({ injectRoute }) =>
+              injectRoute({ pattern: '/', entrypoint: join(kit, 'src/pages/roadmap/index.astro') }),
+          },
+        },
+      ],
+    });
+    await inlinePage(dist, join(dist, 'index.html'), out);
+  } finally {
+    process.chdir(cwd);
+    rmSync(dist, { recursive: true, force: true });
+  }
+}
+
+// npm run build:page also accepts unplanned JSON at an arbitrary path. Preserve the input.
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [file, out] = process.argv.slice(2);
+  if (!file || !out) {
+    console.error('usage: node scripts/build-page.mjs <roadmap.json> <out.html>');
     process.exit(1);
   }
-  if (r.status !== 0) {
-    if (r.stdout) process.stdout.write(r.stdout);
-    return null;
+  const tmp = mkdtempSync(join(kit, '.plan-'));
+  try {
+    const checked = join(tmp, 'roadmap.json');
+    const brief = join(dirname(file), 'brief.json');
+    const args = [join(kit, '../scripts/build_roadmap.py'), file, '--emit-json', checked, '--quiet'];
+    if (existsSync(brief)) args.push('--brief', brief);
+    execFileSync('python3', args, { stdio: 'inherit' });
+    await buildPage(checked, resolve(out));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
-  return String(r.stdout ?? '');
-};
-
-const tmp = mkdtempSync(join(tmpdir(), 'roadmap-'));
-const build = () => {
-  const checked = join(tmp, 'roadmap.json');
-  const brief = join(dirname(file), 'brief.json');
-  const extra = existsSync(brief) ? ['--brief', brief] : [];
-  if (run('python3', [checker, file, '--emit-json', checked, '--quiet', ...extra]) === null) {
-    console.error('error: the roadmap does not pass the check above; nothing was built.');
-    return 1;
-  }
-  if (run('npx', ['astro', 'build'], { RM_ROADMAP: checked }) === null) return 1;
-  const done = run('node', ['scripts/inline.mjs', 'dist/roadmap/index.html', resolve(out)]);
-  if (done === null) return 1;
-  process.stdout.write(done);
-  return 0;
-};
-try {
-  process.exitCode = build();
-} finally {
-  rmSync(tmp, { recursive: true, force: true });
 }

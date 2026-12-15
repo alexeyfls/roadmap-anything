@@ -1,7 +1,6 @@
 ---
 /**
- * The generic live roadmap page. scripts/build-page.mjs sets RM_ROADMAP to a roadmap JSON and
- * astro.config.mjs aliases it as 'rm:roadmap'; without it (npm run dev) this is the Japanese example.
+ * Both standalone builds and the dev server alias 'rm:roadmap' to the input JSON.
  */
 import LiveRoadmap from '../../components/LiveRoadmap.astro';
 import raw from 'rm:roadmap';

@@ -41,6 +41,13 @@ def is_core(t: dict, phase: dict) -> bool:
     return t.get("tier", "advanced" if phase.get("advanced") else "core") == "core"
 
 
+def topics_by_phase(d):
+    grouped = {}
+    for topic in d["topics"]:
+        grouped.setdefault(topic["phase"], []).append(topic)
+    return grouped
+
+
 # ---------------------------------------------------------------- checks
 def reference_errors(d: dict, *, partial: bool = False) -> list[str]:
     """Rules a schema cannot express. Keep in step with referenceErrors() in ui-kit/integration/check.mjs."""
@@ -86,8 +93,9 @@ def reference_errors(d: dict, *, partial: bool = False) -> list[str]:
         for g in t.get("goals", []):
             if g not in goals:
                 errs.append(f"topic '{t['id']}': unknown goal '{g}'")
+    groups = topics_by_phase(d)
     for p in d["phases"]:
-        own = [t for t in d["topics"] if t["phase"] == p["id"]]
+        own = groups.get(p["id"], [])
         if not partial and not any(t["kind"] != "checkpoint" for t in own):
             errs.append(f"phase '{p['id']}': has no topics")
         if sum(t["kind"] == "checkpoint" for t in own) > 1:
@@ -139,10 +147,11 @@ def content_warnings(d: dict) -> list[str]:
             out.append(f"topic '{t['id']}': {t['hours']} h is long; split topics over ~30 h")
         if not t.get("resources"):
             out.append(f"topic '{t['id']}': no resources")
+    groups = topics_by_phase(d)
     for p in d["phases"]:
         # study and practice should alternate in list order (the path map and the planner follow it)
         run: list[str] = []
-        for t in [t for t in d["topics"] if t["phase"] == p["id"]] + [{"kind": "build", "tier": "core"}]:
+        for t in groups[p["id"]] + [{"kind": "build", "tier": "core"}]:
             if t["kind"] == "checkpoint" or not is_core(t, phase[p["id"]]):
                 continue
             if t["kind"] in ("learn", "study"):
@@ -268,74 +277,67 @@ def simulate(d: dict, week: dict, months: dict, gated: bool):
     `practice` on their own tracks. A topic waits for its prerequisites; a session prefers topics
     of its `prefer` kind.
     """
-    kind_of = {t["id"]: t["kind"] for t in d["tracks"]}
-    phase = {p["id"]: p for p in d["phases"]}
-    order = [p for p in d["phases"] if not p.get("advanced")]
-    if gated:
-        order.sort(key=lambda p: (months[p["id"]][0], months[p["id"]][1], d["phases"].index(p)))
+    tracks = {t["id"]: t["kind"] for t in d["tracks"]}
+    phases = {p["id"]: p for p in d["phases"] if not p.get("advanced")}
     by_id = {t["id"]: t for t in d["topics"]}
-    in_plan = {
-        t["id"]
-        for t in d["topics"]
-        if t["kind"] != "checkpoint"
-        and t["hours"] > 0
-        and is_core(t, phase[t["phase"]])
-        and not phase[t["phase"]].get("advanced")
-    }
-    rem = {i: by_id[i]["hours"] for i in in_plan}
-    topics = {p["id"]: [t for t in d["topics"] if t["phase"] == p["id"] and t["id"] in in_plan] for p in order}
+    # Ordered dictionaries preserve phase/topic priority and let completed work drop out in O(1).
+    order = sorted(phases, key=months.get) if gated else phases
+    topics = {pid: {} for pid in order}
+    remaining = {}
+    for tid, t in by_id.items():
+        pid = t["phase"]
+        if pid in phases and t["kind"] != "checkpoint" and is_core(t, phases[pid]) and t["hours"] > 1e-6:
+            topics[pid][tid] = t
+            remaining[tid] = t["hours"]
 
-    def track_kind(p):
-        return kind_of[p["track"]]
+    main = {}
+    independent = {"fundamentals": {}, "practice": {}}
+    for pid, pool in topics.items():
+        track = phases[pid]["track"]
+        lane = tracks[track]
+        if lane in independent:
+            independent[lane].update(pool)
+        elif pool:
+            main[pid] = track
 
-    def is_open(t):
-        return rem.get(t["id"], 0) > 1e-6
+    def prerequisite(t):
+        return next((by_id[x] for x in t.get("prerequisites", []) if x in remaining), None)
 
-    def ph_open(p):
-        return any(is_open(t) for t in topics[p["id"]])
+    def pick(lane, kind, month):
+        pool = independent.get(lane)
+        if not pool:
+            if not main:
+                return None
+            pid = next(iter(main))
+            if lane == "second":
+                other = next((p for p in main if main[p] != main[pid] and (not gated or months[p][0] <= month)), None)
+                if other:
+                    pid = other
+                elif kind == "any":
+                    kind = "build"
+            pool = topics[pid]
 
-    def pre_ok(t):
-        return all(x not in in_plan or not is_open(by_id[x]) for x in t.get("prerequisites", []))
-
-    def fits(t, kind):
-        return kind == "any" or t["kind"] == kind or (kind == "learn" and t["kind"] == "study")
-
-    def lanes(month):
-        non = [p for p in order if track_kind(p) not in ("fundamentals", "practice") and ph_open(p)]
-        main = non[0] if non else None
-        second = None
-        if main:
-            second = next(
-                (p for p in non if p["track"] != main["track"] and (not gated or months[p["id"]][0] <= month)), main
-            )
-        fund = next((p for p in order if track_kind(p) == "fundamentals" and ph_open(p)), None)
-        prac = next((p for p in order if track_kind(p) == "practice" and ph_open(p)), None)
-        return {"main": main, "second": second, "fundamentals": fund, "practice": prac}
-
-    def first_open_prerequisite(t, seen):
-        if t["id"] in seen:
-            return t
-        seen.add(t["id"])
-        p = next((by_id[x] for x in t.get("prerequisites", []) if x in in_plan and is_open(by_id[x])), None)
-        return first_open_prerequisite(p, seen) if p else t
-
-    def pick(pool, kind):
-        o = [t for t in pool if is_open(t)]
-        if not o:
-            return None
-        return (
-            next((t for t in o if pre_ok(t) and fits(t, kind)), None)
-            or next((t for t in o if pre_ok(t)), None)
-            or first_open_prerequisite(o[0], set())
-        )
+        ready = None
+        for t in pool.values():
+            if prerequisite(t):
+                continue
+            if kind in ("any", t["kind"]) or (kind == "learn" and t["kind"] == "study"):
+                return t
+            ready = ready or t
+        if ready:
+            return ready
+        # Every topic is blocked. Follow the first chain across tracks (cycles already rejected).
+        t = next(iter(pool.values()))
+        while parent := prerequisite(t):
+            t = parent
+        return t
 
     sch = d["schedule"]
     start = date.fromisoformat(sch["startDate"]) if sch.get("startDate") else date(2027, 1, 4)  # a Monday
     off = [(date.fromisoformat(b["from"]), date.fromisoformat(b["to"])) for b in sch.get("breaks", [])]
     first, last = {}, {}
-    left = sum(rem.values())
     day = 0
-    while day < 5000 and left > 1e-6:
+    while day < 5000 and remaining:
         dt = start + timedelta(days=day)
         month = 1 + math.floor(day / MONTH_DAYS)
         if any(a <= dt <= b for a, b in off):
@@ -347,34 +349,31 @@ def simulate(d: dict, week: dict, months: dict, gated: bool):
                 continue
             h = s["hours"]
             while h > 1e-6:
-                ln = lanes(month)
-                ph = ln.get(lane) or ln["main"]
-                if not ph:
-                    break
-                kind = s.get("prefer", "any")
-                if lane == "second" and ln["second"] is ln["main"] and kind == "any":
-                    kind = "build"
-                if lane in ("fundamentals", "practice") and ln[lane]:
-                    pool = [t for p in order if track_kind(p) == lane for t in topics[p["id"]]]
-                else:
-                    pool = topics[ph["id"]]
-                t = pick(pool, kind)
+                t = pick(lane, s.get("prefer", "any"), month)
                 if not t:
                     break
-                x = min(h, rem[t["id"]])
-                rem[t["id"]] -= x
+                tid, pid = t["id"], t["phase"]
+                first.setdefault(pid, day)
+                x = min(h, remaining[tid])
                 h -= x
-                left -= x
-                first.setdefault(t["phase"], day)
-                if not ph_open(phase[t["phase"]]):
-                    last[t["phase"]] = day
+                remaining[tid] -= x
+                if remaining[tid] <= 1e-6:
+                    del remaining[tid], topics[pid][tid]
+                    own_lane = tracks[phases[pid]["track"]]
+                    if own_lane in independent:
+                        del independent[own_lane][tid]
+                    if not topics[pid]:
+                        main.pop(pid, None)
+                        last[pid] = day
         day += 1
     return first, last, day
 
 
-def plan_months(d: dict, week: dict, topic_hours: float) -> tuple[dict[str, list[int]], list[str]]:
+def plan_months(
+    d: dict, week: dict, topic_hours: float, *, replan: bool = False
+) -> tuple[dict[str, list[int]], list[str]]:
     """Months [start, end] for every phase; given months are kept. Returns (months, warnings)."""
-    given = {p["id"]: p.get("months") for p in d["phases"]}
+    given = {p["id"]: None if replan else p.get("months") for p in d["phases"]}
     if all(given.values()):
         return {k: list(v) for k, v in given.items()}, []
 
@@ -452,7 +451,7 @@ def summary(d: dict, months: dict, weekly: float) -> str:
     return "\n".join(lines)
 
 
-def run(d: dict, b: dict | None) -> tuple[list[str], list[str], dict | None]:
+def run(d: dict, b: dict | None, *, replan: bool = False) -> tuple[list[str], list[str], dict | None]:
     """Check and plan. Returns (errors, warnings, planned roadmap or None)."""
     errs = [f"schema: {e}" for e in schema_check.check(d)]
     if not errs:
@@ -466,20 +465,23 @@ def run(d: dict, b: dict | None) -> tuple[list[str], list[str], dict | None]:
     if errs:
         return errs, [], None
     warns = content_warnings(d)
-    week = d["schedule"].get("week") or auto_week(d)
+    schedule = d["schedule"]
+    week = None if replan and schedule.get("hoursPerDay") else schedule.get("week")
+    week = week or auto_week(d)
     weekly = sum(s["hours"] for ss in week.values() for s in ss)
     topic_hours = weekly - sum(s["hours"] for ss in week.values() for s in ss if s["lane"] == "write")
     if topic_hours <= 0:
         return ["schedule has no study hours"], warns, None
     warns += schedule_warnings(d, week)
-    months, w = plan_months(d, week, topic_hours)
+    months, w = plan_months(d, week, topic_hours, replan=replan)
     warns += w
     if b is not None:
         warns += brief_warnings(b, d, months)
-    out = json.loads(json.dumps(d))
-    for p in out["phases"]:
-        p["months"] = months[p["id"]]
-    out["schedule"]["week"] = week
+    out = {
+        **d,
+        "phases": [{**p, "months": months[p["id"]]} for p in d["phases"]],
+        "schedule": {**d["schedule"], "week": week},
+    }
     return [], warns, {"roadmap": out, "months": months, "weekly": weekly}
 
 
@@ -502,14 +504,7 @@ def main(argv=None) -> int:
     except (OSError, json.JSONDecodeError) as e:
         print(f"error: cannot read {e.filename if isinstance(e, OSError) else 'file'}: {e}", file=sys.stderr)
         return 1
-    if a.replan and isinstance(d, dict):
-        for p in d.get("phases") or []:
-            if isinstance(p, dict):
-                p.pop("months", None)
-        sch = d.get("schedule")
-        if isinstance(sch, dict) and sch.get("hoursPerDay"):
-            sch.pop("week", None)  # derived from hoursPerDay; make it again
-    errs, warns, res = run(d, b)
+    errs, warns, res = run(d, b, replan=a.replan)
     if not a.quiet:
         for w in warns:
             print(f"warning: {w}", file=sys.stderr)

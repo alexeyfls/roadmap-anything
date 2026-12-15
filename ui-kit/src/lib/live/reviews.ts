@@ -35,8 +35,7 @@ function seed(sched: Sched) {
 }
 
 /** Cards due today (as many as one sitting takes): topic cards and weak checkpoint answers. */
-export function dueReviews() {
-  const sched = load<Sched>(`${KEY}:review`, {});
+function dueReviews(sched: Sched) {
   const extra = load<{ id: string; due: string }[]>(`${KEY}:review-extra`, []);
   const day = today();
   const ids = new Set([...known, ...extra.map((e) => e.id)]);
@@ -51,6 +50,9 @@ let reviewed = false;
 document.addEventListener('rm:reviewed', () => (reviewed = true));
 
 export function paintReviews() {
-  seed(load<Sched>(`${KEY}:review`, {}));
-  $('#due-reviews')?.toggleAttribute('data-due', reviewed || dueReviews() > 0);
+  const sched = load<Sched>(`${KEY}:review`, {});
+  seed(sched);
+  const due = dueReviews(sched);
+  $('#due-reviews')?.toggleAttribute('data-due', reviewed || due > 0);
+  return due;
 }

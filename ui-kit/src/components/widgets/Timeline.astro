@@ -68,6 +68,7 @@ const {
             {r.bars.map((b) => (
               <span
                 class="rm-gantt__bar"
+                data-phase={b.id}
                 title={b.title ?? b.label}
                 style={`grid-column:${b.from} / ${b.to + 1};--_v:${b.pct ?? 0};${b.color ? `--_c:${b.color};` : ''}`}
               >

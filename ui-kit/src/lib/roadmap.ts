@@ -211,6 +211,17 @@ export const hoursOf = (t: Topic) => (t.kind === 'checkpoint' ? 0 : (t.hours ?? 
 export const isCore = (t: Topic, rm: Roadmap) =>
   (t.tier ?? (rm.phases.find((p) => p.id === t.phase)?.advanced ? 'advanced' : 'core')) === 'core';
 
+/** Preserve topic order within each phase, on the server and in the live page. */
+export function groupByPhase<T extends { phase: string }>(topics: T[]) {
+  const grouped = new Map<string, T[]>();
+  for (const topic of topics) {
+    const group = grouped.get(topic.phase);
+    if (group) group.push(topic);
+    else grouped.set(topic.phase, [topic]);
+  }
+  return grouped;
+}
+
 export function topicProgress(t: Topic, p: Progress): number {
   const n = t.steps?.length ?? 0;
   if (!n) return (p.steps[t.id] ?? 0) > 0 ? 1 : 0;

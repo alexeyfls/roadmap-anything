@@ -8,6 +8,7 @@
  * Rendered by PathMap with layout="lanes". Without JS the lanes simply stack their cards.
  */
 import Icon from '../primitives/Icon.astro';
+import { laneIcon } from '../../lib/icons';
 import { fmtHours } from '../../lib/scope';
 import type { Status, TopicKind } from '../../lib/roadmap';
 
@@ -45,26 +46,19 @@ const pre = new Map(nodes.map((n) => [n.id, [] as string[]]));
 edges.forEach(([a, b]) => pre.get(b)!.push(a));
 
 // topics per phase, topologically ordered inside the phase (stable: data order breaks ties)
-const groups = rawGroups.filter((g) => nodes.some((n) => n.group === g.id));
-const topicsOf = new Map(
-  groups.map((g) => {
-    const own = nodes.filter((n) => n.group === g.id);
-    const ids = new Set(own.map((n) => n.id));
-    const out: LaneNode[] = [],
-      seen = new Set<string>();
-    const visit = (n: LaneNode) => {
-      if (seen.has(n.id)) return;
-      seen.add(n.id);
-      pre
-        .get(n.id)!
-        .filter((p) => ids.has(p))
-        .forEach((p) => visit(byId.get(p)!));
-      out.push(n);
-    };
-    own.forEach(visit);
-    return [g.id, out] as const;
-  }),
-);
+const topicsOf = new Map(rawGroups.map((g) => [g.id, [] as LaneNode[]]));
+const seen = new Set<string>();
+function visit(node: LaneNode) {
+  if (seen.has(node.id)) return;
+  seen.add(node.id);
+  for (const id of pre.get(node.id)!) {
+    const parent = byId.get(id)!;
+    if (parent.group === node.group) visit(parent);
+  }
+  topicsOf.get(node.group)?.push(node);
+}
+nodes.forEach(visit);
+const groups = rawGroups.filter((g) => topicsOf.get(g.id)!.length);
 
 // phase links: every cross-phase prerequisite, collapsed, then transitively reduced
 const groupOf = (id: string) => byId.get(id)!.group;
@@ -123,16 +117,6 @@ const isDone = (n: LaneNode) => n.status === 'done';
 const phaseDone = (id: string) => topicsOf.get(id)!.every(isDone);
 
 const first = nodes.find((n) => n.status === 'doing') ?? nodes.find((n) => n.status === 'todo');
-const glyph = (n: LaneNode) =>
-  n.status === 'done'
-    ? 'check'
-    : n.status === 'locked'
-      ? 'lock'
-      : n.kind === 'checkpoint'
-        ? 'trophy'
-        : n.status === 'doing'
-          ? 'half'
-          : 'circle';
 const laneStats = lanes.map((l) => {
   const ts = cards.filter((c) => c.lane === l.id).flatMap((c) => c.topics);
   return { done: ts.filter(isDone).length, total: ts.length };
@@ -176,7 +160,7 @@ const laneStats = lanes.map((l) => {
             data-done={phaseDone(a) ? '' : undefined}
             data-cross={laneOfGroup.get(a) !== laneOfGroup.get(b) ? '' : undefined}
             style={(() => {
-              const c = lanes[laneOf.get(groups.find((g) => g.id === a)!.lane)!]?.color;
+              const c = lanes[laneOfGroup.get(a)!]?.color;
               return c ? `--_c:${c}` : undefined;
             })()}
             marker-end="url(#rm-lanes-arrow)"
@@ -265,7 +249,7 @@ const laneStats = lanes.map((l) => {
                               aria-label={`${t.title}, ${t.status}${t.hours ? `, ${t.hours} hours` : ''}`}
                             >
                               <span class="rm-lanes__glyph">
-                                <Icon name={glyph(t)} size={12} stroke={2.5} />
+                                <Icon name={laneIcon(t.status, t.kind)} size={12} stroke={2.5} />
                               </span>
                               <span class="rm-lanes__title">{t.title}</span>
                               {here ? (

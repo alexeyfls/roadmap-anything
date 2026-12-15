@@ -199,6 +199,29 @@ class AuthoringTest(unittest.TestCase):
         self.cli("project", self.folder, "--hosting", "none", folder=project)
         self.assertEqual(load(dest / "roadmap.json")["topics"][0]["hours"], 6)
 
+    def test_standalone_replans_once_and_preserves_project_files(self):
+        folder = self.parent / "standalone"
+        folder.mkdir()
+        source = folder / "roadmap.json"
+        data = load(ROOT / "examples/japanese-n4/roadmap.json")
+        expected = [phase.pop("months") for phase in data["phases"]]
+        data["schedule"].pop("week")
+        save(source, data)
+        self.cli("check", "--batch", folder=folder)
+        self.assertEqual(load(source), data)
+        self.cli("check", "--quiet", folder=source)
+        self.assertEqual([phase["months"] for phase in load(source)["phases"]], expected)
+        modified = source.stat().st_mtime_ns
+        site = self.parent / "site"
+        self.cli("project", folder, folder=site)
+        self.assertEqual(modified, source.stat().st_mtime_ns)
+        dest = site / "roadmaps" / folder.name
+        note = dest / "notes.txt"
+        note.write_text("keep", encoding="utf-8")
+        self.cli("project", dest, folder=site)
+        self.assertEqual(note.read_text(encoding="utf-8"), "keep")
+        self.assertEqual(load(dest / source.name)["topics"], data["topics"])
+
     def test_quiet_legacy_and_brief(self):
         self.topic.pop("resources")
         save(self.draft, self.plan)

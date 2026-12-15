@@ -67,12 +67,11 @@ const report = (errors) =>
 
 export default function roadmapKit(options = {}) {
   const dirOption = options.dir ?? 'roadmaps';
-  let dir;
   return {
     name: 'roadmap-ui-kit',
     hooks: {
       'astro:config:setup': ({ config, injectRoute, updateConfig, logger, command }) => {
-        dir = resolve(fileURLToPath(config.root), dirOption);
+        const dir = resolve(fileURLToPath(config.root), dirOption);
         const first = loadRoadmaps(dir);
         first.warnings.forEach((w) => logger.warn(w));
         if (first.errors.length && command === 'build') throw new Error(report(first.errors));
@@ -91,7 +90,7 @@ export default function roadmapKit(options = {}) {
                 resolveId: (id) => (id === VIRTUAL ? RESOLVED : undefined),
                 load(id) {
                   if (id !== RESOLVED) return;
-                  const { roadmaps, errors, files } = loadRoadmaps(dir);
+                  const { roadmaps, errors, files } = command === 'build' ? first : loadRoadmaps(dir);
                   files.forEach((f) => this.addWatchFile(f));
                   if (errors.length) throw new Error(report(errors));
                   return `export default ${JSON.stringify(roadmaps)};`;

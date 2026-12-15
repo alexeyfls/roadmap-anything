@@ -37,3 +37,6 @@ export function vars(values: Record<string, string | number | undefined | null>,
 }
 
 export const fmtHours = (h: number) => (Number.isInteger(h) ? `${h} h` : `${h.toFixed(1)} h`);
+
+/** Keep plain text inside a JSON script element, including literal HTML examples. */
+export const scriptJson = (data: object) => JSON.stringify(data).replaceAll('<', '\\u003c');

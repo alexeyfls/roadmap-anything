@@ -22,6 +22,7 @@ import TopicDrawer from './widgets/TopicDrawer.astro';
 import LiveBoot from './live/LiveBoot.astro';
 import LiveTopBar from './live/LiveTopBar.astro';
 import CheckpointSheet from './live/CheckpointSheet.astro';
+import { scriptJson } from '../lib/scope';
 import { livePage } from '../lib/livePage';
 import type { Roadmap } from '../lib/roadmap';
 
@@ -115,7 +116,7 @@ const widgets = {
   <TopicDrawer {...P.drawer} />
   <CheckpointSheet phases={P.quizPhases} storageKey={P.key} />
 
-  <script type="application/json" id="lv-data" set:html={JSON.stringify(P.client)} />
+  <script type="application/json" id="lv-data" set:html={scriptJson(P.client)} />
   <script>
     import '../lib/live/index';
   </script>

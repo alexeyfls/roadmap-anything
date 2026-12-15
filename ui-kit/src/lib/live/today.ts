@@ -5,9 +5,8 @@ import { breakOn, roadmap, startDate, weekScale } from './data';
 import { $, $$, esc, glyph } from './dom';
 import { stepsDone } from './progress';
 import { sessionsFor } from './sessions';
-import { dueReviews } from './reviews';
 
-export function paintToday() {
+export function paintToday(due: number) {
   const card = $('.rm-today');
   if (!card) return;
   const day = today();
@@ -39,7 +38,6 @@ export function paintToday() {
     return;
   }
   // Reviews come first, on rest days too: they take minutes and keep the gaps on time.
-  const due = dueReviews();
   const review = due
     ? '<li class="rm-today__item" data-kind="review" style="--_c:var(--rm-ink-2)">' +
       `<span class="rm-today__lane">Review · about ${Math.max(2, Math.round(due * 1.5))} min</span>` +

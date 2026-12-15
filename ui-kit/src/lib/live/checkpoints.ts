@@ -3,7 +3,7 @@
  * themselves are in live/CheckpointSheet.astro.
  */
 import { load } from '../store';
-import { KEY, core, phaseOf, roadmap } from './data';
+import { KEY, coreByPhase, phaseOf, roadmap } from './data';
 import { $, $$, glyph } from './dom';
 import { prog } from './progress';
 
@@ -14,18 +14,16 @@ const passed = (id: string) => {
   return n > 0 && a.length >= n && a.slice(0, n).every((v) => v === 'got' || v === true);
 };
 const phaseTopicsDone = (id: string) => {
-  const ts = core.filter((t) => t.phase === id && t.kind !== 'checkpoint');
+  const ts = (coreByPhase.get(id) ?? []).filter((t) => t.kind !== 'checkpoint');
   return ts.length > 0 && ts.every((t) => prog(t) >= 1);
 };
 /** The earliest phase (by plan month) whose topics are all done but whose checkpoint is not passed. */
-const dueQuiz = () =>
-  roadmap.quizzes
-    .map((q) => phaseOf(q.id))
-    .sort((a, b) => (a.months?.[0] ?? 99) - (b.months?.[0] ?? 99))
-    .find((p) => phaseTopicsDone(p.id) && !passed(p.id));
+const quizPhases = roadmap.quizzes
+  .map((q) => phaseOf(q.id))
+  .sort((a, b) => (a.months?.[0] ?? 99) - (b.months?.[0] ?? 99));
 
 export function paintCheck() {
-  const due = dueQuiz();
+  const due = quizPhases.find((p) => phaseTopicsDone(p.id) && !passed(p.id));
   $('#due-check')?.toggleAttribute('data-due', !!due);
   if (due) {
     $('[data-lv-check-label]')!.textContent = `Checkpoint · ${due.id}`;
@@ -49,6 +47,7 @@ export function paintCheck() {
     }
     const ok = passed(id),
       isDue = due?.id === id;
+    if (b.textContent && b.hasAttribute('data-passed') === ok && b.hasAttribute('data-due') === isDue) return;
     b.toggleAttribute('data-passed', ok);
     b.toggleAttribute('data-due', isDue);
     b.innerHTML = `${glyph(ok ? 'check' : 'trophy')} ${ok ? 'Checkpoint passed' : isDue ? 'Checkpoint due' : 'Checkpoint'}`;
