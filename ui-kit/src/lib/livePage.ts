@@ -226,7 +226,7 @@ export function livePage(raw: Roadmap) {
         sizes: ['full'],
       },
     ],
-    'due-check': [{ widget: 'checkpoint-quiz', slot: 'check-plan', sizes: ['full'] }],
+    'due-check': [{ widget: 'checkpoint-quiz', slot: 'check-today', sizes: ['full'] }],
     lanes: [{ widget: 'path-map', slot: 'map', sizes: ['full'] }],
     'plan-week': [
       { widget: 'weekly-review', slot: 'review-plan', sizes: ['half'] },

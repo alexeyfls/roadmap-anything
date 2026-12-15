@@ -138,6 +138,7 @@ const laneStats = lanes.map((l) => {
         </span>
       </header>
     ))}
+    <div class="rm-lanes__progress" aria-hidden="true" hidden></div>
     <svg class="rm-lanes__links" aria-hidden="true">
       <defs>
         <marker
@@ -243,6 +244,7 @@ const laneStats = lanes.map((l) => {
                               data-status={t.status}
                               data-kind={t.kind ?? 'learn'}
                               data-current={here ? '' : undefined}
+                              aria-current={here ? 'step' : undefined}
                               data-topic={t.id}
                               data-pre={pre.get(t.id)!.join(' ') || undefined}
                               data-rm-open-topic={t.id}
@@ -338,6 +340,15 @@ const laneStats = lanes.map((l) => {
     // 2. route phase links through the gutters
     const svg = root.querySelector<SVGSVGElement>('.rm-lanes__links')!;
     const o = svg.getBoundingClientRect();
+    // Use the same origin as the links so folding a phase or changing tracks moves the guide.
+    const guide = root.querySelector<HTMLElement>('.rm-lanes__progress')!;
+    const current = root.querySelector<HTMLElement>('.rm-lanes__row[data-current]');
+    guide.hidden = !current?.offsetHeight;
+    if (current && !guide.hidden) {
+      const row = current.getBoundingClientRect();
+      guide.style.top = `${row.top - o.top}px`;
+      guide.style.setProperty('--_marker', `${row.left - o.left}px`);
+    }
     const box = new Map<string, Box>();
     cards.forEach((c) => {
       const r = c.getBoundingClientRect();
@@ -533,12 +544,14 @@ const laneStats = lanes.map((l) => {
     .rm-lanes {
       --_lane: 236px;
       --_gap: 36px;
+      --_inset: calc(var(--_gap) / 2);
 
       max-width: 100%;
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scroll-snap-type: x proximity;
-      scroll-padding-inline: calc(var(--_gap) / 2);
+      scroll-padding-inline: var(--_inset);
+      padding-inline: var(--_inset);
       padding-bottom: var(--rm-space-2);
     }
 
@@ -547,8 +560,28 @@ const laneStats = lanes.map((l) => {
       display: grid;
       grid-template-columns: repeat(var(--_n), minmax(var(--_lane), 1fr));
       gap: var(--rm-space-3) var(--_gap);
-      padding-inline: calc(var(--_gap) / 2);
       min-width: min-content;
+    }
+
+    .rm-lanes__progress {
+      position: absolute;
+      grid-row: 2;
+      grid-column: 1 / -1;
+      inset-inline: calc(var(--_gap) / -2);
+      z-index: 0;
+      pointer-events: none;
+      border-top: 1px dashed color-mix(in oklab, var(--rm-accent) 65%, transparent);
+    }
+
+    .rm-lanes__progress::before {
+      content: '';
+      position: absolute;
+      left: var(--_marker);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rm-accent);
+      translate: -50% -50%;
     }
 
     /* lane headers */

@@ -28,7 +28,7 @@ answers, keep goals near, and plan for running late (`learning-science.md`).
 
 Estimate for this person. A book chapter with exercises 2–4 h; a short course 10–20 h; a small
 project 8–20 h; a portfolio project 20–40 h. Add about 25 % for a beginner, 10–15 % with a related
-skill. Cut until `check`'s total fits their hours and deadline. Say in `notes.footer` that hours
+skill. Use the delivery report to check hours and deadline. Agree on any scope cuts. Say in `notes.footer` that hours
 are estimates and the weekly review compares them with their real pace.
 
 ## Style

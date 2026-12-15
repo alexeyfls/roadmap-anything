@@ -1,12 +1,12 @@
 /** Today: the day's sessions with the next step of each, or why nothing is planned. */
 import { fmtHours as fmtH } from '../scope';
 import { dateOf, dayOf, longDate, today } from '../dates';
-import { breakOn, roadmap, startDate, weekScale } from './data';
+import { activity, breakOn, roadmap, startDate, weekScale } from './data';
 import { $, $$, esc, glyph } from './dom';
-import { stepsDone } from './progress';
+import { nextStepIndex } from './progress';
 import { sessionsFor } from './sessions';
 
-export function paintToday(due: number) {
+export function paintToday() {
   const card = $('.rm-today');
   if (!card) return;
   const day = today();
@@ -37,24 +37,14 @@ export function paintToday(due: number) {
     card.insertAdjacentHTML('beforeend', `<p class="rm-muted">${msg}</p>`);
     return;
   }
-  // Reviews come first, on rest days too: they take minutes and keep the gaps on time.
-  const review = due
-    ? '<li class="rm-today__item" data-kind="review" style="--_c:var(--rm-ink-2)">' +
-      `<span class="rm-today__lane">Review · about ${Math.max(2, Math.round(due * 1.5))} min</span>` +
-      `<a class="rm-today__topic" href="#plan">${due} card${due === 1 ? '' : 's'} due from finished topics</a>` +
-      '<p class="rm-today__step">Answer from memory first, then check.</p></li>'
-    : '';
-  const startReviews = `<a class="rm-btn" data-rm-foot data-variant="primary" data-rm-start href="#plan">${glyph('play')} Start with the reviews</a>`;
   if (!ss.length) {
-    card.insertAdjacentHTML(
-      'beforeend',
-      review
-        ? `<ol class="rm-today__list">${review}</ol>${startReviews}`
-        : '<p class="rm-muted">Rest day. Nothing is planned today.</p>',
-    );
+    card.insertAdjacentHTML('beforeend', '<p class="rm-muted">Rest day. No study sessions planned.</p>');
     return;
   }
+  const logged = activity()[day] ?? 0;
+  const met = logged >= total;
   const plan = [
+    met ? 'You’ve logged today’s planned hours.' : logged > 0 && `${fmtH(logged)} logged today.`,
     roadmap.when[dayOf(day)],
     weekScale(day) < 1 && 'Your sessions are shorter this week.',
   ].filter(Boolean) as string[];
@@ -64,7 +54,7 @@ export function paintToday(due: number) {
       const t = s.topic;
       if (!t)
         return `<li class="rm-today__item" style="--_c:${s.color}"><span class="rm-today__lane">${esc(s.label)} · ${fmtH(s.hours)}</span><span class="rm-today__topic">${esc(s.lane === 'write' && roadmap.writeUp ? roadmap.writeUp : 'Nothing open in this lane')}</span></li>`;
-      const n = stepsDone(t);
+      const n = nextStepIndex(t);
       const step = t.steps[n];
       return (
         `<li class="rm-today__item" style="--_c:${s.color}"><span class="rm-today__lane">${esc(s.label)} · ${fmtH(s.hours)}</span>` +
@@ -76,12 +66,17 @@ export function paintToday(due: number) {
       );
     })
     .join('');
-  card.insertAdjacentHTML('beforeend', `<ol class="rm-today__list">${review}${items}</ol>`);
+  card.insertAdjacentHTML('beforeend', `<ol class="rm-today__list">${items}</ol>`);
   const first = ss.find((s) => s.topic)?.topic;
-  if (due) card.insertAdjacentHTML('beforeend', startReviews);
-  else if (first)
+  if (first) {
+    const action = met
+      ? 'Keep studying'
+      : logged || nextStepIndex(first) > 0
+        ? 'Continue session'
+        : 'Start session';
     card.insertAdjacentHTML(
       'beforeend',
-      `<button type="button" class="rm-btn" data-rm-foot data-variant="primary" data-rm-start data-rm-open-topic="${first.id}">${glyph('play')} Start the first session</button>`,
+      `<button type="button" class="rm-btn" data-rm-foot data-variant="${met ? 'outline' : 'primary'}" data-rm-start data-rm-open-topic="${first.id}">${glyph('play')} ${action}</button>`,
     );
+  }
 }

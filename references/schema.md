@@ -32,8 +32,8 @@ Optional, intake answers kept for later updates: `background` (shown in the head
 
 ## schedule (R)
 
-Give `hoursPerDay` and `check` builds `week` (rebuilding it every run); or omit `hoursPerDay` and
-write `week` yourself.
+Give `hoursPerDay` to generate a fresh week for inspection and delivery. For a custom week,
+omit `hoursPerDay` and write `week` yourself. The authored file stays unchanged.
 
 ```jsonc
 "schedule": {

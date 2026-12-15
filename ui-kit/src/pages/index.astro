@@ -1008,6 +1008,25 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
     gap: var(--rm-space-6);
   }
 
+  /* The dotted frame is the viewport for both scrollable map demos. */
+  #path-map .sg-spec__stage {
+    padding-inline: 0;
+  }
+
+  #path-map .sg-grid,
+  #path-map .sg-stack > .rm-path > .rm-path__head,
+  #path-map .rm-graph {
+    padding-inline: var(--rm-space-6);
+  }
+
+  #path-map .sg-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  }
+
+  #path-map .rm-lanes {
+    --_inset: max(var(--rm-space-6), var(--_gap) / 2);
+  }
+
   .sg-compact {
     display: grid;
     gap: 6px;

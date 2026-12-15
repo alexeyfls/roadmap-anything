@@ -10,8 +10,8 @@ Checks, in order:
   3. with --brief: the brief matches its schema, and the roadmap agrees with it.
 
 Then it plans the core path day by day from the weekly rhythm, skipping breaks, and gives every
-phase its months. Months already set are kept; --replan plans them all again (and remakes
-schedule.week from hoursPerDay). --emit-json writes the roadmap back with `months` on every phase
+phase its months. Months already set are kept unless --replan is passed. Daily availability always
+takes priority over a previously generated week. --emit-json writes the roadmap back with `months` on every phase
 and `schedule.week`; it may be the input file itself.
 
 Exit 1 on any error (nothing is written); warnings never stop it. Standard library only.
@@ -204,26 +204,56 @@ def brief_errors(b: dict, d: dict) -> list[str]:
     return errs
 
 
-def brief_warnings(b: dict, d: dict, months: dict[str, list[int]]) -> list[str]:
+def brief_warnings(b: dict, d: dict) -> list[str]:
     out = []
     gtype = b["goal"]["type"]
     if gtype == "career" and not d.get("goals"):
         out.append("brief goal.type is career, but the roadmap has no goals (role cards)")
     if gtype == "exam" and not d.get("milestones"):
         out.append("brief goal.type is exam, but the roadmap has no milestone for the exam")
-    deadline, start = b.get("deadline", "none"), b["time"].get("startDate")
-    if deadline != "none" and start:
-        end = date.fromisoformat(start) + timedelta(days=round(core_end(d, months) * MONTH_DAYS))
-        if end.isoformat() > deadline:
-            out.append(
-                f"the core path ends about {end.isoformat()}, after the deadline {deadline}: "
-                "cut scope, add hours or move the date"
-            )
     return out
 
 
+def forecast(d, brief, days, weekly):
+    learner = d.get("learner", {})
+    start = d["schedule"].get("startDate")
+    warnings = []
+    budget = learner.get("hoursPerWeek")
+    if budget and not math.isclose(weekly, budget, abs_tol=0.005):
+        warnings.append(f"scheduled {weekly:g} h/week differs from learner.hoursPerWeek ({budget:g})")
+    if days is None:
+        return None, [*warnings, "core work still remains after 5000 days. Check lanes and available hours."]
+    finish = date.fromisoformat(start) + timedelta(days=days - 1) if start and days else None
+    deadlines = dict.fromkeys([learner.get("deadline"), (brief or {}).get("deadline")])
+    for value in deadlines:
+        if not value or value.strip().lower() in ("none", "no deadline"):
+            continue
+        try:
+            deadline = date.fromisoformat(value)
+            if deadline.isoformat() != value:
+                raise ValueError
+        except ValueError:
+            warnings.append(f"cannot check deadline '{value}'. Use YYYY-MM-DD for automatic comparison.")
+            continue
+        if not start:
+            warnings.append(f"set schedule.startDate to check the deadline {deadline}")
+        elif finish and finish > deadline:
+            late = (finish - deadline).days
+            unit = "day" if late == 1 else "days"
+            warnings.append(
+                f"core finishes {finish}, {late} {unit} after the deadline {deadline}. "
+                "Cut scope, add hours or move the date."
+            )
+    return finish, warnings
+
+
+def planned_week(d):
+    schedule = d["schedule"]
+    return auto_week(d) if "hoursPerDay" in schedule else schedule["week"]
+
+
 def day_hours(sch: dict) -> dict[str, float]:
-    if sch.get("hoursPerDay"):
+    if "hoursPerDay" in sch:
         return {k: float(v) for k, v in sch["hoursPerDay"].items() if v > 0}
     return {k: sum(s["hours"] for s in v) for k, v in (sch.get("week") or {}).items() if v}
 
@@ -270,7 +300,7 @@ def auto_week(d: dict) -> dict:
 
 # ---------------------------------------------------------------- planner
 def simulate(d: dict, week: dict, months: dict, gated: bool):
-    """Plan the core path day by day. Returns the first and last plan day of each phase, and the end day.
+    """Return first and last day by phase, elapsed days and whether the core work finished.
 
     Lanes: `main` works on the earliest open foundation/main phase, `second` on an open phase of
     another track (gated: only once its planned start month has come), `fundamentals` and
@@ -366,16 +396,14 @@ def simulate(d: dict, week: dict, months: dict, gated: bool):
                         main.pop(pid, None)
                         last[pid] = day
         day += 1
-    return first, last, day
+    return first, last, day, not remaining
 
 
 def plan_months(
     d: dict, week: dict, topic_hours: float, *, replan: bool = False
-) -> tuple[dict[str, list[int]], list[str]]:
-    """Months [start, end] for every phase; given months are kept. Returns (months, warnings)."""
+) -> tuple[dict[str, list[int]], list[str], int | None]:
+    """Months [start, end] for every phase; given months are kept. Returns months, warnings and elapsed days."""
     given = {p["id"]: None if replan else p.get("months") for p in d["phases"]}
-    if all(given.values()):
-        return {k: list(v) for k, v in given.items()}, []
 
     def to_month(day):
         return 1 + math.floor(day / MONTH_DAYS)
@@ -383,11 +411,12 @@ def plan_months(
     core = [p for p in d["phases"] if not p.get("advanced")]
     # pass 1 without gating gives every phase a start month; pass 2 gates the second lane on it
     months = {p["id"]: [1, 1] for p in d["phases"]}
-    first, last, end = simulate(d, week, months, gated=False)
+    first, last, end, _ = simulate(d, week, months, gated=False)
     for p in core:
         if p["id"] in first:
             months[p["id"]] = [to_month(first[p["id"]]), to_month(last.get(p["id"], end))]
-    first, last, end = simulate(d, week, months, gated=True)
+    months.update({k: list(v) for k, v in given.items() if v})
+    first, last, end, complete = simulate(d, week, months, gated=True)
     for p in d["phases"]:
         if given[p["id"]]:
             months[p["id"]] = list(given[p["id"]])
@@ -408,7 +437,7 @@ def plan_months(
         for p in core
         if p["id"] not in first and not given[p["id"]]
     ]
-    return months, warns
+    return months, warns, end if complete else None
 
 
 def core_end(d: dict, months: dict) -> int:
@@ -432,14 +461,24 @@ def schedule_warnings(d: dict, week: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- output
-def summary(d: dict, months: dict, weekly: float) -> str:
+def summary(d: dict, result: dict, *, compact=False) -> str:
+    months, weekly = result["months"], result["weekly"]
     phase = {p["id"]: p for p in d["phases"]}
     track_of = {p["id"]: p["track"] for p in d["phases"]}
     core = [t for t in d["topics"] if t["kind"] != "checkpoint" and is_core(t, phase[t["phase"]])]
     lines = [
         f"{d['title']}: {len(d['phases'])} phases, {sum(t['kind'] != 'checkpoint' for t in d['topics'])} topics, "
-        f"{sum(t['hours'] for t in core):g} core hours, about {core_end(d, months)} months at {weekly:g} h/week"
+        f"{sum(t['hours'] for t in core):g} core hours at {weekly:g} h/week"
     ]
+    if result["days"] is None:
+        lines[0] += ", finish unknown"
+    else:
+        count = core_end(d, months)
+        lines[0] += f", about {count} month{'s' if count != 1 else ''}"
+    if result["finish"]:
+        lines[0] += f", projected finish {result['finish']}"
+    if compact:
+        return lines[0]
     for tr in sorted(d["tracks"], key=lambda t: KIND_ORDER[t["kind"]]):
         lines.append(f"  {tr['name']:<28} {sum(t['hours'] for t in core if track_of[t['phase']] == tr['id']):>6g} h")
     lines.append("  phases:")
@@ -465,24 +504,24 @@ def run(d: dict, b: dict | None, *, replan: bool = False) -> tuple[list[str], li
     if errs:
         return errs, [], None
     warns = content_warnings(d)
-    schedule = d["schedule"]
-    week = None if replan and schedule.get("hoursPerDay") else schedule.get("week")
-    week = week or auto_week(d)
+    week = planned_week(d)
     weekly = sum(s["hours"] for ss in week.values() for s in ss)
     topic_hours = weekly - sum(s["hours"] for ss in week.values() for s in ss if s["lane"] == "write")
     if topic_hours <= 0:
         return ["schedule has no study hours"], warns, None
     warns += schedule_warnings(d, week)
-    months, w = plan_months(d, week, topic_hours, replan=replan)
+    months, w, days = plan_months(d, week, topic_hours, replan=replan)
     warns += w
+    finish, issues = forecast(d, b, days, weekly)
+    warns += issues
     if b is not None:
-        warns += brief_warnings(b, d, months)
+        warns += brief_warnings(b, d)
     out = {
         **d,
         "phases": [{**p, "months": months[p["id"]]} for p in d["phases"]],
         "schedule": {**d["schedule"], "week": week},
     }
-    return [], warns, {"roadmap": out, "months": months, "weekly": weekly}
+    return [], warns, {"roadmap": out, "months": months, "weekly": weekly, "finish": finish, "days": days}
 
 
 def main(argv=None) -> int:
@@ -514,7 +553,7 @@ def main(argv=None) -> int:
         print(f"{len(errs)} error(s); nothing written.", file=sys.stderr)
         return 1
     if not a.quiet and not a.no_summary:
-        print(summary(d, res["months"], res["weekly"]))
+        print(summary(d, res))
     if a.emit_json:
         Path(a.emit_json).write_text(json.dumps(res["roadmap"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 0

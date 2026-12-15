@@ -19,10 +19,9 @@ Run the requested CLI command
 
 ## 1. Clarify only what matters
 
-Use the [intake guide](intake.md) to fill gaps in the outcome, starting level, available hours,
-deadline and delivery preference. Keep answers in conversation. For a plan of 60 hours or more,
-ask for approval of a short outline unless the learner asks to proceed directly. Skip approval
-for smaller plans.
+Use the [intake guide](intake.md) to fill gaps in outcome, starting level and availability.
+Honor stated constraints and default to a standalone page. Continue unless a meaningful
+trade-off needs the learner's decision or they asked to review the outline.
 
 ## 2. Write the learning content once
 
@@ -47,13 +46,14 @@ study and projects. At that pace 250 core hours need at least 20 study weeks bef
 
 Use Node 20+ and Python 3.9+. From the skill directory, choose one command for the requested
 result. Each command validates and plans the roadmap. A separate compile or check is normally
-unnecessary. The planner writes calculated fields back into the JSON. For a large work in progress,
+unnecessary. The planner adds calculated fields only to the deliverable.
+For a large work in progress,
 `check my-plan --batch` validates without writing, deferring forward topic references and empty
 phases to the full check.
 
 | Result | Command | What happens next |
 |---|---|---|
-| Checked JSON | `node scripts/roadmap.mjs check my-plan --quiet` | Return `my-plan/roadmap.json`. |
+| Checked JSON | `node scripts/roadmap.mjs check my-plan --out my-plan/planned.json` | Return `my-plan/planned.json`. |
 | Standalone page | `node scripts/roadmap.mjs page my-plan` | Return the generated `my-plan/roadmap.html`. |
 | Artifact | `node scripts/roadmap.mjs page my-plan` | Publish the generated page using the [artifact instructions](../SKILL.md#publishing-an-artifact) when requested and available. |
 | Astro project | `node scripts/roadmap.mjs project my-site my-plan --hosting none` | Use the requested hosting option. Run `npm install` and `npm run build` inside the generated project. |
@@ -63,13 +63,14 @@ the failure without writing replacement code.
 
 ### When extra review is useful
 
-- **Deadline or strict time budget.** Run `node scripts/roadmap.mjs check my-plan` for totals
-  and `node scripts/roadmap.mjs inspect my-plan --week` for sessions. Without a brief, the
-  scripts cannot compare the result against the original request. Compare the forecast with
-  the learner's dates and availability. Resolve conflicts before delivery.
-- **Links.** `node scripts/roadmap.mjs verify my-plan` lists uncached URLs grouped by title set.
-  It does not visit them. Check each pending destination once. Remove unconfirmed URLs while
-  retaining useful titles. The script can cache reviewed links with `verify my-plan --confirm HASH`.
+- **Deadline or strict time budget.** Every delivery reports core hours, duration and weekly
+  hours. With `schedule.startDate` and `learner.deadline` in YYYY-MM-DD, it compares the last
+  simulated study day with the deadline. The deadline itself is available for study. Missing
+  starts, free-text deadlines, mismatched weekly hours and late finishes produce warnings.
+  Resolve conflicts before sharing the result. Use `inspect my-plan --week` for session detail.
+- **Links.** The report lists unconfirmed URLs with their titles and confirmation IDs.
+  It does not visit them. Check each destination once. Remove unconfirmed URLs while retaining
+  useful titles. Cache reviewed links with `verify my-plan --confirm HASH ...`.
 - **Updates.** Inspect only the relevant phase or topic. Preserve progress IDs. For an older
   folder containing a draft or brief, follow the [update guide](updates.md) before editing.
 

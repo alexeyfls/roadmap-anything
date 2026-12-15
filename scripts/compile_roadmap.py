@@ -162,7 +162,7 @@ def inspect(plan, args):
                 return topic
         raise ValueError(f"unknown topic '{args.topic}'")
     if args.week:
-        return plan["schedule"].get("week") or planner.auto_week(plan)
+        return planner.planned_week(plan)
     if args.resources:
         return list(links(plan).values())
     if args.phase:
@@ -190,17 +190,22 @@ def links(plan):
     return result
 
 
-def verify(plan, folder, args):
+def link_cache(folder):
     path = folder.parent / ".roadmap-verified.json"
     cache = read(path) if path.exists() else {}
     now = int(time.time())
     cache = {k: v for k, v in cache.items() if type(v) is int and 0 <= now - v < 30 * 86400}
+    return path, cache
+
+
+def verify(plan, folder, args):
+    path, cache = link_cache(folder)
     current = links(plan)
     if args.confirm:
         unknown = set(args.confirm) - current.keys()
         if unknown:
             raise ValueError(f"unknown confirmation: {', '.join(sorted(unknown))}")
-        cache.update(dict.fromkeys(args.confirm, now))
+        cache.update(dict.fromkeys(args.confirm, int(time.time())))
         write(path, cache)
         return
     for key, pair in current.items():
@@ -225,22 +230,74 @@ def compile_plan(plan, brief, folder, args):
         return
     errors, warnings, result = planner.run(plan, brief, replan=not args.keep_months)
     require_valid(errors)
-    write(output, result["roadmap"])
+    if args.command == "import":
+        target = args.destination.resolve()
+        if target.exists():
+            raise ValueError("import requires a new destination folder")
+        if "hoursPerDay" in plan["schedule"]:
+            plan["schedule"].pop("week", None)
+        if not args.keep_months:
+            for phase in plan["phases"]:
+                phase.pop("months", None)
+        if brief is not None:
+            # Older compiled plans can leave the deadline and learner context in the brief.
+            inherit(plan, brief)
+        plan.pop("$schema", None)
+        require_valid(schema_check.check(plan))
+        target.mkdir(parents=True)
+        write(target / "roadmap.json", plan)
+    elif args.command == "compile":
+        write(output, result["roadmap"])
+    elif args.out:
+        target = args.out.resolve()
+        if target == output.resolve() or target in [
+            (folder / name).resolve() for name in ("brief.json", "draft.json", "resources.json")
+        ]:
+            raise ValueError("choose a separate output file to preserve the source")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        write(target, result["roadmap"])
     if not args.quiet:
         for warning in warnings:
             print(f"warning: {warning}", file=sys.stderr)
         if not args.no_summary:
-            print(planner.summary(plan, result["months"], result["weekly"]))
+            print(planner.summary(plan, result, compact=args.compact))
+            report_links(plan, folder)
+
+
+def report_links(plan, folder):
+    resources = links(plan)
+    if not resources:
+        return
+    try:
+        _, cache = link_cache(folder)
+    except (ValueError, OSError) as error:
+        print(f"warning: cannot read link cache: {error}", file=sys.stderr)
+        cache = {}
+    pending = [(key, pair) for key, pair in resources.items() if key not in cache]
+    if pending:
+        print(f"Links pending review ({len(pending)})")
+        for key, (url, titles) in pending:
+            print(f"  {key}  {', '.join(titles)} — {url}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    compiler = commands.add_parser("compile", aliases=["check"])
-    compiler.add_argument("--quiet", action="store_true")
-    compiler.add_argument("--no-summary", action="store_true")
-    compiler.add_argument("--batch", action="store_true", help="validate only, skip planning and writing")
-    compiler.add_argument("--keep-months", action="store_true")
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--quiet", action="store_true")
+    common.add_argument("--no-summary", action="store_true")
+    common.add_argument("--compact", action="store_true")
+    common.add_argument("--keep-months", action="store_true")
+    common.add_argument("folder", type=Path)
+    compiler = commands.add_parser("compile", parents=[common])
+    compiler.add_argument("--batch", action="store_true")
+    check = commands.add_parser("check", parents=[common])
+    mode = check.add_mutually_exclusive_group()
+    mode.add_argument("--batch", action="store_true")
+    mode.add_argument("--out", type=Path)
+    importer = commands.add_parser("import", parents=[common])
+    importer.add_argument("destination", type=Path)
+    importer.set_defaults(batch=False)
     view = commands.add_parser("inspect")
     select = view.add_mutually_exclusive_group()
     select.add_argument("--phase")
@@ -252,7 +309,7 @@ def main():
     mode = verification.add_mutually_exclusive_group()
     mode.add_argument("--confirm", nargs="+")
     mode.add_argument("--refresh", action="store_true")
-    for command in (compiler, view, verification):
+    for command in (view, verification):
         command.add_argument("folder", type=Path)
     args = parser.parse_args()
     folder = args.folder.resolve()
@@ -265,7 +322,7 @@ def main():
     draft = (folder / "draft.json").exists()
     brief_file = folder / "brief.json"
     roadmap_file = folder / "roadmap.json"
-    if args.command == "check" and not draft and not roadmap_file.exists() and brief_file.exists():
+    if args.command == "check" and not args.out and not draft and not roadmap_file.exists() and brief_file.exists():
         require_valid(schema_check.check(read(brief_file), schema_check.load_schema("brief")))
         if not args.quiet and not args.no_summary:
             print(f"{brief_file}: valid (brief schema)")
@@ -277,9 +334,9 @@ def main():
         plan = expand(folder, brief)
     else:
         plan = read(roadmap_file)
-        if args.command == "check" and brief_file.exists():
+        if args.command in ("check", "import") and brief_file.exists():
             brief = read(brief_file)
-    if args.command in ("check", "compile"):
+    if args.command in ("check", "compile", "import"):
         compile_plan(plan, brief, folder, args)
         return
     require_valid(schema_check.check(plan))

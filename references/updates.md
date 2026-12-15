@@ -7,14 +7,11 @@ the requested delivery command again. Use the same artifact slug or Astro projec
 
 ## Check for older formats before editing
 
-- A sibling `draft.json` takes precedence. Running check, page or project there regenerates
-  the roadmap and can discard direct edits. Use a separate working folder containing only
-  the last compiled `roadmap.json`. Preserve the original source files and tell the learner
-  where the standalone version lives. If the draft contains newer changes, compile it with
-  the existing CLI first and use the successful output.
-- A sibling `brief.json` adds consistency checks. When a requested change would conflict with
-  it, use the separate standalone folder approach. Never delete or rewrite the old inputs.
-- For a standalone plan, edit the existing file in place.
+- For a legacy draft or a conflicting brief, run `import <old-folder> <new-folder>` once.
+  Use a new folder. The command validates the legacy inputs and writes a standalone
+  `roadmap.json` with the same IDs, key and custom week. Update that copy and tell the learner
+  where it lives. Keep the originals. A draft still takes precedence for legacy reads.
+- For a standalone plan, edit the existing file. Checks and exports leave the source intact.
 
 ## Common requests
 
@@ -29,5 +26,5 @@ the requested delivery command again. Use the same artifact slug or Astro projec
 | Change delivery | Run the chosen command with the same plan. For data alone return the checked JSON. |
 | Restore progress | Use “Your data” to transfer a backup. An artifact with sync already shares progress. |
 
-`check` normally replans months. Use `check <folder> --keep-months` when preserving existing
-months in the checked JSON is explicitly requested. Page and project commands replan.
+Use `check <folder> --keep-months --out <folder>/planned.json` to export existing phase
+months when explicitly requested. Page and project commands replan.

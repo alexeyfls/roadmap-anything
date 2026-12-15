@@ -76,6 +76,7 @@ class AuthoringTest(unittest.TestCase):
             self.assertNotIn("Traceback", result.stderr)
         elif "--quiet" in args or "--batch" in args:
             self.assertEqual(result.stdout + result.stderr, "")
+        self.warnings = result.stderr
         return result.stdout
 
     def test_compile_and_inspect(self):
@@ -119,7 +120,7 @@ class AuthoringTest(unittest.TestCase):
         self.assertEqual(result["learner"]["deadline"], self.brief["deadline"])
         result["phases"][0]["months"] = [2, 3]
         save(self.output, result)
-        self.cli("check", "--keep-months", "--quiet")
+        self.cli("compile", "--keep-months", "--quiet")
         self.assertEqual(load(self.output)["phases"][0]["months"], [2, 3])
         week["mon"][0]["hours"] = 2
         save(self.draft, self.plan)
@@ -135,7 +136,7 @@ class AuthoringTest(unittest.TestCase):
             ["other/hira", {"from": "other/hira", "id": "again", "hours": 2, "needs": ["hira"], "recall": None}]
         )
         save(self.draft, self.plan)
-        self.cli("check", "--quiet")
+        self.cli("compile", "--quiet")
         first, hira, again = load(self.output)["topics"]
         self.assertEqual(first["resources"][0]["note"], "Page 1")
         self.assertEqual(hira, {**load(other / "roadmap.json")["topics"][0], "phase": "a"})
@@ -193,7 +194,8 @@ class AuthoringTest(unittest.TestCase):
         self.cli("project", self.folder, "--hosting", "none", folder=project)
         dest = project / "roadmaps" / "plan"
         self.assertEqual({p.name for p in dest.iterdir()}, {"brief.json", "roadmap.json"})
-        self.assertEqual(load(dest / "roadmap.json")["topics"], load(self.output)["topics"])
+        self.assertFalse(self.output.exists())
+        self.assertEqual(load(dest / "roadmap.json")["topics"][0]["hours"], 4)
         self.topic["hours"] = 6
         save(self.draft, self.plan)
         self.cli("project", self.folder, "--hosting", "none", folder=project)
@@ -210,17 +212,91 @@ class AuthoringTest(unittest.TestCase):
         self.cli("check", "--batch", folder=folder)
         self.assertEqual(load(source), data)
         self.cli("check", "--quiet", folder=source)
-        self.assertEqual([phase["months"] for phase in load(source)["phases"]], expected)
+        self.assertEqual(load(source), data)
+        planned = folder / "planned.json"
+        self.cli("check", "--out", planned, folder=source)
+        self.assertEqual([phase["months"] for phase in load(planned)["phases"]], expected)
+        self.assertIn("week", load(planned)["schedule"])
+        self.cli("check", "--out", source, folder=source, error="separate output")
+        self.assertEqual(load(source), data)
         modified = source.stat().st_mtime_ns
         site = self.parent / "site"
         self.cli("project", folder, folder=site)
         self.assertEqual(modified, source.stat().st_mtime_ns)
+        self.assertEqual(load(source), data)
         dest = site / "roadmaps" / folder.name
         note = dest / "notes.txt"
         note.write_text("keep", encoding="utf-8")
         self.cli("project", dest, folder=site)
         self.assertEqual(note.read_text(encoding="utf-8"), "keep")
         self.assertEqual(load(dest / source.name)["topics"], data["topics"])
+
+    def test_import_and_forecast(self):
+        dest = self.parent / "new"
+        self.cli("import", dest)
+        self.assertFalse(self.output.exists())
+        self.cli("import", dest, error="new destination")
+        source = dest / "roadmap.json"
+        data = load(source)
+        self.assertEqual([source], list(dest.iterdir()))
+        self.assertNotIn("months", data["phases"][0])
+        self.assertNotIn("week", data["schedule"])
+        self.assertEqual(data["key"], "kana")
+        data["schedule"].update(startDate="2027-01-04", breaks=[{"from": "2027-01-11", "to": "2027-01-17"}])
+        data["learner"]["deadline"] = "2027-01-17"
+        save(source, data)
+        report = self.cli("check", folder=dest)
+        self.assertIn("projected finish 2027-01-18", report)
+        self.assertIn("1 day after the deadline 2027-01-17", self.warnings)
+        data["learner"]["deadline"] = "2027-01-18"
+        save(source, data)
+        self.cli("check", folder=dest)
+        self.assertNotIn("after the deadline", self.warnings)
+        data["schedule"].pop("startDate")
+        data["schedule"].pop("breaks")
+        save(source, data)
+        self.cli("check", folder=dest)
+        self.assertIn("set schedule.startDate", self.warnings)
+        data["learner"]["deadline"] = "next year"
+        save(source, data)
+        self.cli("check", folder=dest)
+        self.assertIn("cannot check deadline", self.warnings)
+
+    def test_import_compiled_plan_preserves_brief_and_custom_week(self):
+        week = {"mon": [{"lane": "main", "hours": 3, "label": "My lab"}]}
+        self.plan["schedule"] = {"week": week}
+        save(self.draft, self.plan)
+        self.cli("compile", "--quiet")
+        self.draft.unlink()
+        data = load(self.output)
+        data.pop("learner")
+        save(self.output, data)
+        self.brief["deadline"] = "2027-05-01"
+        save(self.folder / "brief.json", self.brief)
+        dest = self.parent / "standalone"
+        self.cli("import", dest)
+        result = load(dest / "roadmap.json")
+        self.assertEqual(result["schedule"]["week"], week)
+        self.assertNotIn("hoursPerDay", result["schedule"])
+        self.assertEqual(result["learner"]["deadline"], self.brief["deadline"])
+        self.assertEqual(load(self.output), data)
+
+    def test_refresh_week_and_report_links(self):
+        self.cli("compile", "--quiet")
+        self.draft.unlink()
+        (self.folder / "brief.json").unlink()
+        data = load(self.output)
+        data["schedule"]["hoursPerDay"]["mon"] = 2
+        save(self.output, data)
+        self.assertEqual(json.loads(self.cli("inspect", "--week"))["mon"][0]["hours"], 2)
+        key, url, _ = json.loads(self.cli("verify"))
+        report = self.cli("project", self.folder, folder=self.parent / "site")
+        self.assertIn("learner.hoursPerWeek", self.warnings)
+        self.assertIn(url, report)
+        self.assertIn(key, report)
+        self.cli("verify", "--confirm", key)
+        self.assertNotIn(url, self.cli("check"))
+        self.assertEqual(load(self.output), data)
 
     def test_quiet_legacy_and_brief(self):
         self.topic.pop("resources")

@@ -12,11 +12,13 @@ import type { Topic } from '../../lib/roadmap';
 interface Props extends WidgetBase {
   topics: (Topic & { phaseLabel?: string; color?: string; stepsDone?: number })[];
   storageKey?: string;
+  sessionLog?: boolean;
   side?: 'right' | 'left';
   width?: string;
 }
 const {
   topics,
+  sessionLog = false,
   storageKey = 'rm-kit',
   side = 'right',
   width = '520px',
@@ -89,6 +91,11 @@ const kindLabel = { learn: 'Learn', build: 'Build', study: 'Study', checkpoint: 
             doneWhen={t.doneWhen}
             storageKey={storageKey}
           />
+        )}
+        {sessionLog && (
+          <button type="button" class="rm-btn" data-variant="primary" data-lv-log={t.id}>
+            Finish and log session
+          </button>
         )}
         {t.outOfScope && (
           <p class="rm-drawer__scope">

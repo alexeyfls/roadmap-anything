@@ -173,6 +173,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
       const i = pool.findIndex((it) => it.topic !== last);
       queue.push(pool.splice(i < 0 ? 0 : i, 1)[0]);
     }
+    root.toggleAttribute('data-has-reviews', queue.length > 0);
     let pos = 0,
       got = 0;
 
@@ -237,7 +238,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
         const step = r === 'got' ? Math.min(st.step + 1, gaps.length - 1) : r === 'shaky' ? st.step : 0;
         const nextDue = addDays(today, r === 'missed' ? 1 : gaps[step]);
         sched[it.id] = { step, due: nextDue };
-        save(key, sched);
+        save(key, { ...load(key, {}), [it.id]: sched[it.id] });
         if (r === 'got') got++;
         document.dispatchEvent(
           new CustomEvent('rm:reviewed', { detail: { id: it.id, rating: r, due: nextDue } }),
@@ -252,7 +253,7 @@ const uid = `rm-review-${Math.random().toString(36).slice(2, 8)}`;
       const id = `cp:${d.source}:${d.q}`;
       if (all.some((x) => x.id === id)) {
         sched[id] = { step: 0, due: addDays(today, 1) };
-        save(key, sched);
+        save(key, { ...load(key, {}), [id]: sched[id] });
         return;
       }
       const it: Item = {

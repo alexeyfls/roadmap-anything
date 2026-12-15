@@ -5,9 +5,9 @@ import { readSteps } from './progress';
 import { paintHeader } from './header';
 import { paintCheck } from './checkpoints';
 import { paintLanes } from './lanes';
-import { paintReviews } from './reviews';
+import { seedReviews } from './reviews';
 import { paintToday } from './today';
-import { paintWrap } from './wrap';
+import { startWrap } from './wrap';
 import { paintStreak } from './streak';
 import { paintWeekly } from './weekly';
 import { paintTimeline } from './timeline';
@@ -41,8 +41,8 @@ function paint() {
   if (steps || dates) paintTimeline();
   if (activity) paintStreak();
   if (steps || activity || week) paintWeekly();
-  const due = paintReviews();
-  paintToday(due);
+  if (steps) seedReviews();
+  if (steps || dates || week || activity) paintToday();
 }
 
 let raf = 0;
@@ -55,7 +55,7 @@ document.addEventListener('rm:store', (event) => {
 });
 startTopBar();
 paint();
-paintWrap();
+startWrap();
 startViews();
 startBackup();
 startSync();

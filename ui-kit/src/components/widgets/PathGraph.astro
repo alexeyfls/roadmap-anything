@@ -204,7 +204,10 @@ const icon = (n: GraphNode) =>
     document.querySelectorAll<HTMLElement>('.rm-graph').forEach((g) => {
       if (g.scrollWidth <= g.clientWidth || g.dataset.centred) return;
       const n = g.querySelector<HTMLElement>('.rm-graph__start')?.closest<HTMLElement>('.rm-graph__node');
-      if (n) g.scrollLeft = n.offsetLeft - g.clientWidth / 2;
+      if (n) {
+        const node = n.getBoundingClientRect();
+        g.scrollLeft += node.left + node.width / 2 - g.getBoundingClientRect().left - g.clientWidth / 2;
+      }
       g.dataset.centred = '';
     });
   centre();

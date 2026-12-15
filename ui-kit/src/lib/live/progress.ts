@@ -4,8 +4,13 @@ import { load } from '../store';
 import { KEY, byId, core, phaseTopics, roadmap, type CTopic } from './data';
 
 const done = new Map<string, number>();
+export function nextStepIndex(t: CTopic) {
+  const ticks = load<boolean[]>(`${KEY}:steps:${t.id}`, []);
+  return t.steps.findIndex((_, i) => !ticks[i]);
+}
 export function readSteps(id: string) {
-  done.set(id, load<boolean[]>(`${KEY}:steps:${id}`, []).filter(Boolean).length);
+  const ticks = load<boolean[]>(`${KEY}:steps:${id}`, []);
+  done.set(id, byId.get(id)?.steps.filter((_, i) => ticks[i]).length ?? 0);
 }
 for (const topic of roadmap.topics) readSteps(topic.id);
 export const stepsDone = (t: CTopic) => done.get(t.id) ?? 0;

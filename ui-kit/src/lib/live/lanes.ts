@@ -21,6 +21,8 @@ export function paintLanes() {
     row.setAttribute('aria-label', `${t.title}, ${st}${t.hours ? `, ${t.hours} hours` : ''}`);
     row.querySelector('.rm-lanes__start, .rm-lanes__hours')?.remove();
     row.toggleAttribute('data-current', here);
+    if (here) row.setAttribute('aria-current', 'step');
+    else row.removeAttribute('aria-current');
     if (here)
       row.insertAdjacentHTML(
         'beforeend',

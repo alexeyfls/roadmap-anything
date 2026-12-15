@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Python owns validation and scheduling. Node handles the two delivery formats.
 import { spawnSync } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -10,7 +11,8 @@ import { createProject, HOSTING, slugOf } from './project.mjs';
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT = join(SKILL, 'ui-kit');
 const USAGE = `usage:
-  roadmap.mjs check   <folder> [--keep-months] [--quiet] [--batch]
+  roadmap.mjs check   <folder> [--keep-months] [--quiet] [--batch | --out <file.json>]
+  roadmap.mjs import  <legacy folder> <new folder>
   roadmap.mjs page    <folder> [--out <file.html>]
   roadmap.mjs project <project dir> [<folder> ...] [--hosting ${HOSTING.join('|')}] [--kit <spec>|local]
   roadmap.mjs inspect <folder> [--phase ID | --topic ID | --week | --resources | --registry]
@@ -30,22 +32,33 @@ function run(cmd, args, cwd) {
 
 const python = (...args) => run('python3', [join(SKILL, 'scripts/compile_roadmap.py'), ...args]);
 
+const sourceDir = (arg) => (statSync(arg).isDirectory() ? resolve(arg) : dirname(resolve(arg)));
+
+// Stage only delivery data. The source stays untouched even when a later build step fails.
+let staging;
 function checkedFolder(arg) {
-  if (!arg) fail(USAGE);
-  python('check', arg, '--no-summary');
-  const dir = statSync(arg).isDirectory() ? resolve(arg) : dirname(resolve(arg));
-  if (!existsSync(join(dir, 'roadmap.json'))) fail(`error: ${arg} has no roadmap.json yet`);
-  return dir;
+  const dir = sourceDir(arg);
+  if (!staging) {
+    staging = mkdtempSync(join(tmpdir(), 'roadmap-'));
+    process.once('exit', () => rmSync(staging, { recursive: true, force: true }));
+  }
+  const staged = join(staging, basename(dir));
+  python('check', dir, '--compact', '--out', join(staged, 'roadmap.json'));
+  const brief = join(dir, 'brief.json');
+  if (existsSync(brief)) copyFileSync(brief, join(staged, 'brief.json'));
+  return staged;
 }
 
 async function page(folder, out) {
   const dir = checkedFolder(folder);
+  const destination = resolve(out ?? join(sourceDir(folder), 'roadmap.html'));
+  if (!/\.html?$/i.test(destination)) fail('error: choose an HTML output file');
   if (!existsSync(join(KIT, 'node_modules'))) {
     console.log('installing the ui-kit (once)…');
     run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], KIT);
   }
   const { buildPage } = await import('../ui-kit/scripts/build-page.mjs');
-  await buildPage(join(dir, 'roadmap.json'), resolve(out ?? join(dir, 'roadmap.html')));
+  await buildPage(join(dir, 'roadmap.json'), destination);
 }
 
 function project([target, ...inputs], { hosting = 'github-pages', kit }) {
@@ -53,10 +66,14 @@ function project([target, ...inputs], { hosting = 'github-pages', kit }) {
   if (!HOSTING.includes(hosting)) fail(`error: --hosting must be one of ${HOSTING.join(', ')}`);
   const dir = resolve(target);
   if (!inputs.length && !existsSync(join(dir, 'roadmaps'))) fail('error: give at least one roadmap folder');
-  const folders = inputs.map(checkedFolder);
-  for (const folder of folders) {
-    if (!slugOf(basename(folder))) fail(`error: cannot make a URL name from ${folder}`);
+  const slugs = new Set();
+  for (const input of inputs) {
+    const slug = slugOf(basename(sourceDir(input)));
+    if (!slug) fail(`error: cannot make a URL name from ${input}`);
+    if (slugs.has(slug)) fail(`error: multiple roadmaps would overwrite roadmaps/${slug}`);
+    slugs.add(slug);
   }
+  const folders = inputs.map(checkedFolder);
   const r = createProject({ dir, folders, hosting, kit, kitDir: KIT });
   console.log(
     `${relative(process.cwd(), dir) || '.'}: ${r.roadmaps.length} roadmap${r.roadmaps.length === 1 ? '' : 's'} (${r.roadmaps.join(', ')}), roadmap-ui-kit ${r.version} (${r.spec}), hosting ${hosting}`,
@@ -65,7 +82,7 @@ function project([target, ...inputs], { hosting = 'github-pages', kit }) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (['check', 'compile', 'inspect', 'verify'].includes(cmd)) {
+if (['check', 'import', 'compile', 'inspect', 'verify'].includes(cmd)) {
   python(cmd, ...args);
 } else if (cmd === 'page' || cmd === 'project') {
   const string = { type: 'string' };

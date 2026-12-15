@@ -5,8 +5,8 @@ description: Builds an interactive, self-paced learning roadmap for any topic (a
 
 # roadmap-anything
 
-Turns a topic and a short interview into a roadmap page with four views: **Today** (next step per
-session), **Roadmap** (tracks as lanes of phases), **Plan** (weekly review, rhythm, timeline) and
+Turns a topic and a short interview into a roadmap page with four views: **Today** (due reviews, sessions, logging and checkpoints),
+**Roadmap** (tracks as lanes of phases), **Plan** (weekly review, rhythm, timeline) and
 **Goals**. Progress is saved in the browser.
 
 ## One file to author
@@ -22,10 +22,10 @@ For an existing plan, read `references/updates.md` first, especially if a draft 
 
 ## Workflow
 
-1. **Understand the request.** Keep intake in conversation. Ask only for missing decisions that
-   affect the outcome, starting level, available time or delivery. Use `references/intake.md` as
-   needed. For plans of 60 hours or more, propose a short outline with outcomes, hours, placement
-   cuts and defaults for approval unless the user says to proceed directly.
+1. **Understand the request.** Ask one short group of questions only for missing details about
+   the outcome, starting point and available time. Respect stated constraints. Default to a
+   standalone page. Use `references/intake.md` as needed. Proceed at any plan size unless the
+   learner requests an outline or a real trade-off needs their decision.
 2. **Write the curriculum.** Use `references/authoring.md` for content and `references/schema.md`
    for field details. Use the production schema directly. Include `schemaVersion: 1`, `title`,
    `schedule.hoursPerDay`, `tracks`, `phases` and a flat `topics` array. Set a stable `key`.
@@ -33,21 +33,21 @@ For an existing plan, read `references/updates.md` first, especially if a draft 
    a custom week. For a custom week supply `schedule.week` alone. Never invent fields.
    Use `inspect <related-folder> --topic ID` for a specific example if useful. Avoid reading
    entire plans, HTML or kit files. Cite only URLs verified against the named resource. Keep
-   a title alone when unsure. Use `verify <folder>` for a deduplicated review list if needed.
-3. **Run the requested delivery command.** Each validates the plan and schedules it. Fix errors
-   and important warnings, then retry. Never deliver a failed build. For standalone plans,
-   compare the learner’s constraints with the result. For a deadline,
-   run `check <folder>` first and compare the forecast against the available time. If it runs
-   late, agree on scope, hours or date before delivery.
+   a title alone when unsure.
+3. **Run the requested delivery command.** Each validates and schedules the plan. Review the
+   forecast, warnings and pending links in the report. Use ISO dates for a fixed deadline and
+   start. If the plan runs late, agree on scope, hours or date before sharing it. Check pending
+   destinations once, removing any unconfirmed URL. Fix errors and rebuild after changes.
+   Never deliver a failed build. The source stays unchanged.
 
    | Request | Existing command and result |
    |---|---|
-   | JSON only | `check <folder> --quiet`, return the checked `roadmap.json` |
+   | JSON only | `check <folder> --out <folder>/planned.json`, return `planned.json` |
    | Page | `page <folder>`, attach the generated `roadmap.html` |
    | Artifact | `page <folder>`, then publish the generated page as below |
    | Astro | `project <dir> <folder> --hosting <hosting>`, then run `npm install` and `npm run build` in the project |
 
-Use `inspect <folder> --week` or `check <folder>` only if you need the rhythm or totals.
+Use `inspect <folder> --week` for session details. Use `--kit local` for Astro when the requested UI changes are unpublished.
 Summarize the first week, duration and hours when relevant. If no start date is set, mention
 “Started on”. Respect requests for JSON alone. Page labels stay English.
 

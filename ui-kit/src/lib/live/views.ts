@@ -5,8 +5,8 @@ const tabs = $$('.lv-views [data-rm-tab]');
 const VIEWS = tabs.map((t) => t.dataset.rmTab!);
 const ALIAS: Record<string, string> = {
   overview: 'today',
-  check: 'plan',
-  review: 'plan',
+  check: 'today',
+  review: 'today',
   week: 'plan',
   schedule: 'plan',
   roles: 'goals',
@@ -17,7 +17,7 @@ const viewOf = (hash: string) => {
   return VIEWS.includes(v) ? v : 'today';
 };
 let first = true;
-const go = (id: string) => {
+export const go = (id: string) => {
   const t = tabs.find((x) => x.dataset.rmTab === id);
   if (t && t.getAttribute('aria-selected') !== 'true') t.click();
 };

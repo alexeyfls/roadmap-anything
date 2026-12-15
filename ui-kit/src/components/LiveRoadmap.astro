@@ -70,8 +70,8 @@ const widgets = {
       {P.views.map((v) => (
         <div data-rm-panel={v.id}>
           <RoadmapLayout widgets={widgets} header={v.header} sections={v.sections}>
-            {v.id === 'plan' && (
-              <div slot="check-plan" class="rm-card lv-due" data-lv-check-card>
+            {v.id === 'today' && (
+              <div slot="check-today" class="rm-card lv-due" data-lv-check-card>
                 <div>
                   <p class="rm-eyebrow" data-lv-check-label>
                     Checkpoint
@@ -113,7 +113,7 @@ const widgets = {
     <footer class="lv-foot rm-muted">{P.rm.notes?.footer}</footer>
   </main>
 
-  <TopicDrawer {...P.drawer} />
+  <TopicDrawer {...P.drawer} sessionLog />
   <CheckpointSheet phases={P.quizPhases} storageKey={P.key} />
 
   <script type="application/json" id="lv-data" set:html={scriptJson(P.client)} />
@@ -159,8 +159,9 @@ const widgets = {
     padding-top: var(--rm-space-6);
   }
 
-  /* Plan sections that only show when due. */
-  .rm-section:is(#due-reviews, #due-check):not([data-due]) {
+  /* Today sections that only show when due. */
+  #due-reviews:not(:has([data-rm-review][data-has-reviews])),
+  #due-check:not([data-due]) {
     display: none;
   }
 
@@ -211,12 +212,24 @@ const widgets = {
     border-color: var(--rm-doing);
   }
 
-  /* seven lanes need ~1900px: the map widens past the page column up to the window, then scrolls */
-  .lv-map {
-    --_w: min(calc(100vw - 2 * clamp(16px, 4vw, 32px) - 16px), 1960px);
+  /* Let the map scroll to both window edges while keeping its headings inset. */
+  .lv-views .rm-page:has(> #lanes) {
+    --lv-inset: var(--rm-page-pad, clamp(16px, 4vw, 32px));
 
-    width: max(100%, var(--_w));
-    margin-inline: min(0px, calc((100% - var(--_w)) / 2));
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .lv-views #lanes > .rm-section__head {
+    margin-inline: max(var(--lv-inset), (100% - var(--rm-page-max, 1200px)) / 2);
+  }
+
+  .lv-map .rm-path__head {
+    padding-inline: var(--lv-inset);
+  }
+
+  .lv-map .rm-lanes {
+    --_inset: max(var(--lv-inset), var(--_gap) / 2, (100% - 1960px) / 2);
   }
 
   .lv-jump {

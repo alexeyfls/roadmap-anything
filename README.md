@@ -11,19 +11,21 @@ The agent authors only [roadmap.json](references/schema.md). The scripts validat
 the schedule and build the selected output. Use one of the following commands.
 
 ```sh
-node scripts/roadmap.mjs check my-plan --batch      # optional validation during authoring, no writes
-node scripts/roadmap.mjs check my-plan --quiet      # checked JSON
+node scripts/roadmap.mjs check my-plan              # read-only validation and report
+node scripts/roadmap.mjs check my-plan --out my-plan/planned.json  # scheduled JSON
 node scripts/roadmap.mjs page my-plan               # self-contained HTML
 node scripts/roadmap.mjs project ~/my-site my-plan  # Astro project
 ```
 
-Standalone plans need no brief. If a brief exists, the CLI checks it against the plan.
-Use `inspect my-plan --week` to see sessions or `verify my-plan`
-to list pending links for review.
+For an Astro project using this checkout’s UI, add `--kit local`. The default uses the published package.
 
-Existing [draft-based projects](references/draft.md) remain supported. When a draft exists,
-the CLI regenerates the roadmap from it. See [updates](references/updates.md) before editing
-an older project.
+The source stays unchanged. The report includes core hours, weekly pace, a forecast and
+pending links. Supply `schedule.startDate` and `learner.deadline` as YYYY-MM-DD for a deadline
+check. Use `inspect my-plan --week` for the current schedule. Use `verify my-plan --confirm HASH ...`
+after checking links. The CLI does not visit external sites.
+
+To update a [legacy draft](references/draft.md), run `node scripts/roadmap.mjs import old-plan new-plan`
+and edit the standalone copy. See [updates](references/updates.md).
 
 ## Layout
 
@@ -47,6 +49,8 @@ npm run lint                  # ESLint, Stylelint, Ruff
 npm test                      # roadmap authoring CLI tests
 npm run check                 # format, lint, authoring, types, types vs schema, Python vs JS checker
 
+node scripts/roadmap.mjs page examples/japanese-n4 --out build/flow-test.html
+node tools/test-today.mjs build/flow-test.html      # desktop and mobile learning loop
 node tools/snapshot.mjs page.html > after.json   # what each view shows with saved progress; diff across refactors
 node tools/perf.mjs page.html --cpu 4            # size, DOM, load, script and layout time
 ```
