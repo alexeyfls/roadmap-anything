@@ -97,6 +97,12 @@ export function livePage(raw: Roadmap) {
       .map((t) => ({ id: t.id, name: t.short ?? t.name, color: color(t.id) })),
     groups: rm.phases.map((p) => ({ id: p.id, lane: p.track, label: p.id, title: p.title })),
   };
+  /** The track rail over the lane map: each lane's name, colour and topic count. */
+  const rail = map.lanes.map((l) => ({
+    name: l.name,
+    color: l.color,
+    total: nodes.filter((n) => phaseOf(n.group).track === l.id).length,
+  }));
 
   const header: Item = {
     widget: 'roadmap-header',
@@ -317,6 +323,7 @@ export function livePage(raw: Roadmap) {
     weeklyReview,
     drawer,
     map,
+    rail,
     client,
     quizPhases,
     phaseStats: (id: string) => phaseStats(rm, id, EMPTY),

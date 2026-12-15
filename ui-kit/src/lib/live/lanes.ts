@@ -4,6 +4,7 @@ import { laneIcon } from '../icons';
 import { byId, ordered, phaseTopics } from './data';
 import { $, $$, glyph } from './dom';
 import { status } from './progress';
+import { paintRail } from './rail';
 
 export function paintLanes() {
   const root = $('.rm-lanes');
@@ -56,19 +57,6 @@ export function paintLanes() {
     const done = phaseDone.get(link.dataset.from!);
     if (done !== undefined) link.toggleAttribute('data-done', done);
   }
+  paintRail();
   root.dispatchEvent(new Event('toggle')); // re-place cards: their heights may have changed
 }
-
-// Wide maps scroll horizontally. Land on the first unfinished phase, even in a sparse column.
-$<HTMLSelectElement>('[data-lv-jump]')?.addEventListener('change', (event) => {
-  const select = event.currentTarget as HTMLSelectElement;
-  if (!select.value) return;
-  const lane = $$('.rm-lanes__lane')[Number(select.value)];
-  select.value = '';
-  if (!lane) return;
-  const card = $('.rm-lanes__card:not([data-state="done"])', lane) ?? $('.rm-lanes__card', lane);
-  if (!card) return;
-  card.tabIndex = -1;
-  card.focus({ preventScroll: true });
-  card.scrollIntoView({ block: 'start', inline: 'center' });
-});

@@ -22,6 +22,7 @@ import TopicDrawer from './widgets/TopicDrawer.astro';
 import LiveBoot from './live/LiveBoot.astro';
 import LiveTopBar from './live/LiveTopBar.astro';
 import CheckpointSheet from './live/CheckpointSheet.astro';
+import TrackRail from './live/TrackRail.astro';
 import { scriptJson } from '../lib/scope';
 import { livePage } from '../lib/livePage';
 import type { Roadmap } from '../lib/roadmap';
@@ -86,18 +87,9 @@ const widgets = {
             )}
             {v.id === 'map' && (
               <div slot="map" class="lv-map">
-                {P.map.lanes.length > 1 && (
-                  <select class="rm-btn lv-jump" aria-label="Jump to track" data-lv-jump>
-                    <option value="">Jump to track</option>
-                    {P.map.lanes.map((lane, i) => (
-                      <option value={i}>{lane.name}</option>
-                    ))}
-                  </select>
-                )}
+                {P.map.lanes.length > 1 && <TrackRail tracks={P.rail} />}
                 <PathMap
                   layout="lanes"
-                  label="All tracks"
-                  title={`${P.rm.title}, by prerequisite`}
                   nodes={P.map.nodes}
                   edges={P.map.edges}
                   lanes={P.map.lanes}
@@ -230,14 +222,6 @@ const widgets = {
 
   .lv-map .rm-lanes {
     --_inset: max(var(--lv-inset), var(--_gap) / 2, (100% - 1960px) / 2);
-  }
-
-  .lv-jump {
-    display: block;
-    margin: 0 auto var(--rm-space-3);
-    max-width: 100%;
-    min-height: 44px;
-    appearance: auto;
   }
 
   .lv-views .rm-header {
