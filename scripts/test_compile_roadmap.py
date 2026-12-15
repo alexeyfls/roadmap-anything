@@ -106,9 +106,10 @@ class AuthoringTest(unittest.TestCase):
         self.assertEqual(load(self.output), plan)
 
     def test_documented_example(self):
-        for name, filename in [("draft", "draft.json"), ("intake", "brief.json")]:
-            doc = (ROOT / "references" / f"{name}.md").read_text(encoding="utf-8")
-            save(self.folder / filename, json.loads(doc.split("```json")[1].split("```")[0]))
+        blocks = (ROOT / "references" / "draft.md").read_text(encoding="utf-8").split("```json")[1:]
+        brief, draft = (json.loads(block.split("```")[0]) for block in blocks)
+        save(self.folder / "brief.json", brief)
+        save(self.draft, draft)
         self.cli("compile", "--quiet")
         self.assertEqual(load(self.output)["topics"][1]["prerequisites"], ["cards"])
 
@@ -447,6 +448,26 @@ class AuthoringTest(unittest.TestCase):
         self.cli("page", folder=folder, error="progress key changed")
         self.cli("check", "--out", folder / "planned.json", folder=folder, error="progress key changed")
         self.assertFalse((folder / "planned.json").exists())
+
+    def test_repeated_messages_are_condensed(self):
+        from compile_roadmap import condense
+
+        errors = [f"schema: $.topics[{i}](t{i}): missing required field 'why'" for i in range(40)]
+        errors.append("prerequisite cycle: a -> b -> a")
+        lines = condense(errors)
+        ids = ", ".join(f"t{i}" for i in range(8))
+        self.assertEqual(lines[0], f"schema: $.topics[*]: missing required field 'why' — 40 places: {ids} +32 more")
+        self.assertEqual(lines[1:], errors[-1:])
+        self.assertEqual(condense(errors[:2]), errors[:2])
+        self.assertIn("t39", condense(errors, full=True)[0])
+        distinct = [f"topic 'x{i}': {i} h is long" for i in range(40)]
+        self.assertEqual(len(condense(distinct)), 31)
+        self.assertEqual(len(condense(distinct, full=True)), 40)
+        broken = json.loads(json.dumps(self.plan))
+        for i in range(5):
+            broken["phases"][0]["topics"].append({**self.topic, "id": f"k{i}", "done_when": "x"})
+        save(self.draft, broken)
+        self.cli("compile", error="unknown field 'done_when' (did you mean 'doneWhen'?) — 5 places: k0, k1")
 
     def test_inspect_lines(self):
         folder, data = self.standalone()

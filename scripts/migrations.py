@@ -13,6 +13,7 @@ Changes that older pages tolerate (a field nobody reads any more) go in TIDY ins
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Callable
 
@@ -123,6 +124,4 @@ def migrate(plan: dict) -> list[str]:
 
 def pending(plan: dict) -> list[str]:
     """Notes migrate() would produce, without changing `plan`."""
-    import copy
-
-    return migrate(copy.deepcopy(plan))
+    return migrate(json.loads(json.dumps(plan)))  # a plain-JSON copy, much cheaper than deepcopy

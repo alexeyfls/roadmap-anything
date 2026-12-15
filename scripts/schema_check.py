@@ -17,6 +17,7 @@ Annotations ($schema, $id, $defs, title, description) are ignored.
 from __future__ import annotations
 
 import difflib
+import functools
 import json
 import re
 from pathlib import Path
@@ -54,7 +55,9 @@ KEYWORDS = {
 } | ANNOTATIONS
 
 
+@functools.cache
 def load_schema(name: str = "roadmap") -> dict:
+    """Parsed once per process; callers must not change the result."""
     return json.loads((REFERENCES / f"{name}.schema.json").read_text(encoding="utf-8"))
 
 
@@ -84,6 +87,7 @@ def _show(v) -> str:
 class _Checker:
     def __init__(self, root: dict):
         self.root = root
+        self.vetted: set[int] = set()  # schema nodes whose keywords were already checked
 
     def resolve(self, ref: str) -> dict:
         if not ref.startswith("#/"):
@@ -98,9 +102,11 @@ class _Checker:
             return []
         if s is False:
             return [f"{path}: not allowed here"]
-        unknown = set(s) - KEYWORDS
-        if unknown:
-            raise ValueError(f"schema keyword(s) not supported by schema_check.py: {sorted(unknown)}")
+        if id(s) not in self.vetted:
+            unknown = set(s) - KEYWORDS
+            if unknown:
+                raise ValueError(f"schema keyword(s) not supported by schema_check.py: {sorted(unknown)}")
+            self.vetted.add(id(s))
         errs: list[str] = []
         if "$ref" in s:
             errs += self.check(v, self.resolve(s["$ref"]), path)

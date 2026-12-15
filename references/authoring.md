@@ -2,7 +2,8 @@
 
 What to write in the fields (`schema.md` says which fields exist). For a style example use
 `inspect <skill>/examples/japanese-n4 --topic hira` if needed. In short: make people produce
-answers, keep goals near, and plan for running late (`learning-science.md`).
+answers, keep goals near, and plan for running late. This page already applies the research, so
+there is no need to read `learning-science.md` (it is for changing the kit's widgets).
 
 ## Structure
 

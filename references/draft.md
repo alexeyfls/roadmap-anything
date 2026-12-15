@@ -8,6 +8,12 @@ The compiler fills schemaVersion, learner background, outcome, hours and dated d
 theme, days, when, start date and breaks from the brief. It plans months and the weekly rhythm.
 For a custom rhythm, give `schedule.week` alone and match the brief's daily totals.
 
+Its `brief.json`, as the old intake wrote it:
+
+```json
+{"schemaVersion":1,"goal":{"type":"skill","outcome":"Read kana"},"start":{"background":"Beginner"},"time":{"hoursPerWeek":6,"days":{"tue":1,"thu":1,"sat":3,"sun":1}},"output":{"type":"page"}}
+```
+
 A minimal example showing syntax. Follow `authoring.md` for full topic depth.
 
 ```json

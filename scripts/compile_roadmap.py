@@ -58,9 +58,42 @@ def items(value, label):
     return value
 
 
+# The subject of a message: a list position with its id ("$.topics[12](raft)") or a quoted id ("topic 'raft'").
+SUBJECT = re.compile(r"\[\d+\](?:\(([^)]*)\))?|'([^']*)'")
+MESSAGE_LIMIT = 30
+
+
+def condense(messages, full=False):
+    """One line per repeated message, listing its subjects, so one systematic mistake in a large
+    plan costs one line instead of hundreds. Without `full`, ids per line and lines are capped."""
+    groups = {}
+    for message in messages:
+        match = SUBJECT.search(message)
+        if not match:
+            groups.setdefault(message, [])
+            continue
+        listed = match.group(0).startswith("[")
+        template = message[: match.start()] + ("[*]" if listed else "'*'") + message[match.end() :]
+        name = (match.group(1) or match.group(0)) if listed else match.group(2)
+        groups.setdefault(template, []).append((message, name))
+    lines = []
+    for template, members in groups.items():
+        if len(members) < 3:
+            lines += [message for message, _ in members] or [template]
+            continue
+        names = [name for _, name in members]
+        shown = names if full else names[:8]
+        more = f" +{len(names) - len(shown)} more" if len(names) > len(shown) else ""
+        lines.append(f"{template} — {len(names)} places: {', '.join(shown)}{more}")
+    if not full and len(lines) > MESSAGE_LIMIT:
+        hidden = len(lines) - MESSAGE_LIMIT
+        lines = [*lines[:MESSAGE_LIMIT], f"+{hidden} more; fix these and run again"]
+    return lines
+
+
 def require_valid(errors):
     if errors:
-        raise ValueError("\nerror: ".join(errors))
+        raise ValueError("\nerror: ".join(condense(errors)))
 
 
 def inherit(plan, brief):
@@ -292,7 +325,7 @@ def report(plan, folder, warnings, args, draft=False):
     state = baseline.snapshot(plan, warnings, [key for key, *_ in links_now], months, headline)
     guards = baseline.progress_warnings(old, state)
     seen = set(previous["warnings"]) if previous else set()
-    for warning in [*guards, *(w for w in warnings if w not in seen)]:
+    for warning in condense([*guards, *(w for w in warnings if w not in seen)], full=args.full):
         print(f"warning: {warning}", file=sys.stderr)
     if args.no_summary:
         return

@@ -27,12 +27,3 @@ Estimate capacity from weekly hours and available weeks, subtracting breaks and 
 for write-ups. If the outcome does not fit, agree on less scope, more time or a later date.
 Offer an outline when requested or when a concrete choice would help.
 Explain the trade-off in hours, scope or dates. Plan size alone never requires approval.
-
-## Legacy fixture
-
-The following example is retained for tests of the previous brief and draft format. Do not
-create this file in the single-file workflow.
-
-```json
-{"schemaVersion":1,"goal":{"type":"skill","outcome":"Read kana"},"start":{"background":"Beginner"},"time":{"hoursPerWeek":6,"days":{"tue":1,"thu":1,"sat":3,"sun":1}},"output":{"type":"page"}}
-```
