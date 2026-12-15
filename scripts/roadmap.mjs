@@ -11,12 +11,13 @@ import { createProject, HOSTING, slugOf } from './project.mjs';
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT = join(SKILL, 'ui-kit');
 const USAGE = `usage:
-  roadmap.mjs check   <folder> [--keep-months] [--quiet] [--batch | --out <file.json>]
-  roadmap.mjs import  <legacy folder> <new folder>
-  roadmap.mjs page    <folder> [--out <file.html>]
-  roadmap.mjs project <project dir> [<folder> ...] [--hosting ${HOSTING.join('|')}] [--kit <spec>|local]
-  roadmap.mjs inspect <folder> [--phase ID | --topic ID | --week | --resources | --registry]
+  roadmap.mjs check   <folder> [--keep-months] [--quiet] [--full] [--rekey] [--batch | --out <file.json>]
+  roadmap.mjs page    <folder> [--out <file.html>] [--full] [--rekey]
+  roadmap.mjs project <project dir> [<folder> ...] [--hosting ${HOSTING.join('|')}] [--kit <spec>|local] [--full] [--rekey]
+  roadmap.mjs inspect <folder> [--phase ID | --topic ID | --week | --resources | --registry] [--lines]
   roadmap.mjs verify  <folder> [--confirm HASH ... | --refresh]
+  roadmap.mjs migrate <folder> [--dry-run]
+  roadmap.mjs import  <legacy folder> <new folder>
   roadmap.mjs compile <folder> [--batch] [--quiet] [--keep-months]`;
 
 function fail(message) {
@@ -36,6 +37,7 @@ const sourceDir = (arg) => (statSync(arg).isDirectory() ? resolve(arg) : dirname
 
 // Stage only delivery data. The source stays untouched even when a later build step fails.
 let staging;
+let reportFlags = [];
 function checkedFolder(arg) {
   const dir = sourceDir(arg);
   if (!staging) {
@@ -43,7 +45,7 @@ function checkedFolder(arg) {
     process.once('exit', () => rmSync(staging, { recursive: true, force: true }));
   }
   const staged = join(staging, basename(dir));
-  python('check', dir, '--compact', '--out', join(staged, 'roadmap.json'));
+  python('check', dir, '--compact', ...reportFlags, '--out', join(staged, 'roadmap.json'));
   const brief = join(dir, 'brief.json');
   if (existsSync(brief)) copyFileSync(brief, join(staged, 'brief.json'));
   return staged;
@@ -82,16 +84,22 @@ function project([target, ...inputs], { hosting = 'github-pages', kit }) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (['check', 'import', 'compile', 'inspect', 'verify'].includes(cmd)) {
+if (['check', 'import', 'compile', 'inspect', 'verify', 'migrate'].includes(cmd)) {
   python(cmd, ...args);
 } else if (cmd === 'page' || cmd === 'project') {
   const string = { type: 'string' };
+  const flag = { type: 'boolean' };
   try {
     const { positionals, values } = parseArgs({
       args,
       allowPositionals: true,
-      options: cmd === 'page' ? { out: string } : { hosting: string, kit: string },
+      options: {
+        full: flag,
+        rekey: flag,
+        ...(cmd === 'page' ? { out: string } : { hosting: string, kit: string }),
+      },
     });
+    reportFlags = ['full', 'rekey'].filter((name) => values[name]).map((name) => `--${name}`);
     if (cmd === 'project') project(positionals, values);
     else if (positionals.length === 1) await page(positionals[0], values.out);
     else fail(USAGE);

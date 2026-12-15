@@ -50,8 +50,9 @@ A minimal example showing syntax. Follow `authoring.md` for full topic depth.
 - `compile <folder> --batch` checks the accumulated draft silently without planning or writing.
   Include all tracks and referenced goals and phases, plus at least one topic. Empty phases and
   forward topic links wait for the full check. `check <folder>` validates without writing.
-  Only legacy `compile <folder>` replaces `roadmap.json` on success. Import into a new folder
-  with `import <folder> <new-folder>` before switching to standalone edits. Use `--quiet` for errors only.
+  Only legacy `compile <folder>` replaces `roadmap.json` on success. Before switching to standalone
+  edits, run `migrate <folder>` (in place, with a backup) or `import <folder> <new-folder>` (a copy).
+  Use `--quiet` for errors only.
 - `verify <folder>` lists pending [hash, URL, titles] rows. It makes no network requests.
   After checking the actual pages, pass their hashes together to `verify <folder> --confirm HASH ...`.
   Confirmations expire after 30 days in `.roadmap-verified.json` in the parent folder. Changed

@@ -71,8 +71,9 @@ the failure without writing replacement code.
 - **Links.** The report lists unconfirmed URLs with their titles and confirmation IDs.
   It does not visit them. Check each destination once. Remove unconfirmed URLs while retaining
   useful titles. Cache reviewed links with `verify my-plan --confirm HASH ...`.
-- **Updates.** Inspect only the relevant phase or topic. Preserve progress IDs. For an older
-  folder containing a draft or brief, follow the [update guide](updates.md) before editing.
+- **Updates.** Follow the [update guide](updates.md): `migrate` an older folder once, read only
+  the lines being changed, and preserve the key, topic IDs and step order. After the first check,
+  reports list only changes since the previous check. `--full` lists everything.
 
 ## Enforcing the boundary
 

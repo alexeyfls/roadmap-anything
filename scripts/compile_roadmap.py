@@ -1,4 +1,4 @@
-"""Check and plan a roadmap, expand a legacy draft, inspect content or manage link confirmations."""
+"""Check and plan a roadmap, migrate older folders, inspect content or manage link confirmations."""
 
 from __future__ import annotations
 
@@ -6,12 +6,16 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
 import time
+from bisect import bisect_right
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import baseline
 import build_roadmap as planner
+import migrations
 import schema_check
 
 
@@ -230,6 +234,10 @@ def compile_plan(plan, brief, folder, args):
         return
     errors, warnings, result = planner.run(plan, brief, replan=not args.keep_months)
     require_valid(errors)
+    args.result = result
+    if args.command != "import" and not args.rekey:
+        problem = baseline.key_error(baseline.load(folder), {"key": migrations.effective_key(plan)})
+        require_valid([problem] if problem else [])
     if args.command == "import":
         target = args.destination.resolve()
         if target.exists():
@@ -256,28 +264,161 @@ def compile_plan(plan, brief, folder, args):
             raise ValueError("choose a separate output file to preserve the source")
         target.parent.mkdir(parents=True, exist_ok=True)
         write(target, result["roadmap"])
-    if not args.quiet:
-        for warning in warnings:
-            print(f"warning: {warning}", file=sys.stderr)
-        if not args.no_summary:
-            print(planner.summary(plan, result, compact=args.compact))
-            report_links(plan, folder)
+    report(plan, folder, warnings, args, draft=brief is not None and (folder / "draft.json").exists())
 
 
-def report_links(plan, folder):
+def pending_links(plan, folder):
     resources = links(plan)
     if not resources:
-        return
+        return []
     try:
         _, cache = link_cache(folder)
     except (ValueError, OSError) as error:
         print(f"warning: cannot read link cache: {error}", file=sys.stderr)
         cache = {}
-    pending = [(key, pair) for key, pair in resources.items() if key not in cache]
-    if pending:
-        print(f"Links pending review ({len(pending)})")
-        for key, (url, titles) in pending:
+    return [(key, *pair) for key, pair in resources.items() if key not in cache]
+
+
+def report(plan, folder, warnings, args, draft=False):
+    """Print what the agent needs after an edit: new warnings and links only, unless --full."""
+    if args.quiet:
+        baseline.seed(folder, plan)
+        return
+    links_now = pending_links(plan, folder)
+    old = baseline.load(folder)
+    previous = old if old and old["reported"] and not args.full else None
+    headline = planner.summary(plan, args.result, compact=True)
+    months = {p: list(m) for p, m in args.result["months"].items()}
+    state = baseline.snapshot(plan, warnings, [key for key, *_ in links_now], months, headline)
+    guards = baseline.progress_warnings(old, state)
+    seen = set(previous["warnings"]) if previous else set()
+    for warning in [*guards, *(w for w in warnings if w not in seen)]:
+        print(f"warning: {warning}", file=sys.stderr)
+    if args.no_summary:
+        return
+    print(headline if previous or args.compact else planner.summary(plan, args.result))
+    if previous:
+        print(baseline.changes(previous, state))
+        unchanged = sum(1 for w in warnings if w in seen)
+        if unchanged:
+            print(f"{unchanged} earlier warning{'s' * (unchanged != 1)} unchanged (--full lists them)")
+    known = set(previous["links"]) if previous else set()
+    new = [row for row in links_now if row[0] not in known]
+    if links_now:
+        older = len(links_now) - len(new)
+        suffix = f"; {older} earlier still pending, `verify <folder>` lists all" if older else ""
+        print(f"Links pending review ({len(new)} new{suffix})" if previous else f"Links pending review ({len(new)})")
+        for key, url, titles in new:
             print(f"  {key}  {', '.join(titles)} — {url}")
+    if args.command == "import":
+        return
+    upgrades = migrations.pending(plan) if not draft else ["convert the legacy draft"]
+    if upgrades or (folder / "brief.json").exists():
+        print("note: this folder uses an older format; `migrate <folder> --dry-run` shows the upgrade")
+    baseline.save(folder, state)
+
+
+def migrate_folder(folder, args):
+    """Upgrade a folder in place to a standalone, current roadmap.json. The old files go to .backup/."""
+    source, draft, brief_file = folder / "roadmap.json", folder / "draft.json", folder / "brief.json"
+    brief = None
+    if brief_file.exists():
+        brief = read(brief_file)
+        require_valid(schema_check.check(brief, schema_check.load_schema("brief")))
+    if draft.exists():
+        if brief is None:
+            raise ValueError(f"{draft} needs its brief.json to be converted")
+        plan = expand(folder, brief)
+        notes = ["converted the legacy draft.json and brief.json into a standalone roadmap.json"]
+    elif source.exists():
+        plan = read(source)
+        notes = []
+    else:
+        raise ValueError(f"{folder}: no roadmap.json or draft.json to migrate")
+    notes += migrations.migrate(plan)
+    if brief is not None and not draft.exists():
+        before = json.dumps(plan, sort_keys=True)
+        inherit(plan, brief)
+        changed = json.dumps(plan, sort_keys=True) != before
+        notes.append(
+            "folded brief.json into learner and schedule; updates now edit roadmap.json alone"
+            if changed
+            else "retired brief.json (the roadmap already holds its details); updates now edit roadmap.json alone"
+        )
+    if not notes:
+        print(f"{folder.name}: up to date (schemaVersion {migrations.LATEST})")
+        return
+    errors, _, _ = planner.run(plan, None)
+    require_valid([f"after migration: {e}" for e in errors])
+    for note in notes:
+        print(f"- {note}")
+    if args.dry_run:
+        print("dry run: nothing written")
+        return
+    backup = folder / ".backup" / time.strftime("%Y%m%d-%H%M%S")
+    backup.mkdir(parents=True, exist_ok=False)
+    if source.exists():
+        shutil.copy2(source, backup / source.name)
+    write(source, plan)
+    for retired in (draft, brief_file):
+        if retired.exists():
+            retired.replace(backup / retired.name)
+    baseline.seed(folder, plan)
+    print(f"{source}: migrated; the previous files are in {backup.relative_to(folder)}/")
+
+
+def line_spans(text):
+    """1-based [first, last] line of every phase and topic object in a roadmap.json text."""
+    decoder = json.JSONDecoder()
+    newlines = [i for i, c in enumerate(text) if c == "\n"]
+
+    def line(offset):
+        return bisect_right(newlines, offset - 1) + 1
+
+    def skip(i):
+        while i < len(text) and text[i] in " \t\r\n":
+            i += 1
+        return i
+
+    spans = {"phases": {}, "topics": {}}
+    i = skip(0)
+    if text[i : i + 1] != "{":
+        raise ValueError("roadmap.json: expected an object")
+    i = skip(i + 1)
+    while i < len(text) and text[i] != "}":
+        name, i = decoder.raw_decode(text, i)
+        i = skip(skip(i) + 1)  # the colon
+        if name in spans and text[i] == "[":
+            i = skip(i + 1)
+            while text[i] != "]":
+                value, end = decoder.raw_decode(text, i)
+                if isinstance(value, dict) and isinstance(value.get("id"), str):
+                    spans[name][value["id"]] = [line(i), line(end - 1)]
+                i = skip(end)
+                if text[i] == ",":
+                    i = skip(i + 1)
+            i += 1
+        else:
+            _, i = decoder.raw_decode(text, i)
+        i = skip(i)
+        if text[i] == ",":
+            i = skip(i + 1)
+    return spans
+
+
+def lines(folder, args):
+    spans = line_spans((folder / "roadmap.json").read_text(encoding="utf-8"))
+    if args.topic:
+        if args.topic not in spans["topics"]:
+            raise ValueError(f"unknown topic '{args.topic}'")
+        return spans["topics"][args.topic]
+    if args.phase:
+        if args.phase not in spans["phases"]:
+            raise ValueError(f"unknown phase '{args.phase}'")
+        plan = read(folder / "roadmap.json")
+        ids = [t["id"] for t in plan["topics"] if t.get("phase") == args.phase]
+        return {"phase": spans["phases"][args.phase], "topics": {i: spans["topics"][i] for i in ids}}
+    return spans
 
 
 def main():
@@ -288,6 +429,8 @@ def main():
     common.add_argument("--no-summary", action="store_true")
     common.add_argument("--compact", action="store_true")
     common.add_argument("--keep-months", action="store_true")
+    common.add_argument("--full", action="store_true", help="report every warning and pending link")
+    common.add_argument("--rekey", action="store_true", help="accept a changed progress key")
     common.add_argument("folder", type=Path)
     compiler = commands.add_parser("compile", parents=[common])
     compiler.add_argument("--batch", action="store_true")
@@ -305,11 +448,14 @@ def main():
     select.add_argument("--resources", action="store_true")
     select.add_argument("--week", action="store_true")
     select.add_argument("--registry", action="store_true")
+    view.add_argument("--lines", action="store_true", help="where phases and topics sit in roadmap.json")
     verification = commands.add_parser("verify")
     mode = verification.add_mutually_exclusive_group()
     mode.add_argument("--confirm", nargs="+")
     mode.add_argument("--refresh", action="store_true")
-    for command in (view, verification):
+    migration = commands.add_parser("migrate")
+    migration.add_argument("--dry-run", action="store_true")
+    for command in (view, verification, migration):
         command.add_argument("folder", type=Path)
     args = parser.parse_args()
     folder = args.folder.resolve()
@@ -319,7 +465,15 @@ def main():
         registry = read(folder / "resources.json")
         print(json.dumps({k: obj(v, k).get("title") for k, v in registry.items()}, ensure_ascii=False))
         return
+    if args.command == "migrate":
+        migrate_folder(folder, args)
+        return
     draft = (folder / "draft.json").exists()
+    if args.command == "inspect" and args.lines:
+        if draft or args.week or args.resources:
+            raise ValueError("--lines locates phases and topics in a standalone roadmap.json")
+        print(json.dumps(lines(folder, args), separators=(",", ":")))
+        return
     brief_file = folder / "brief.json"
     roadmap_file = folder / "roadmap.json"
     if args.command == "check" and not args.out and not draft and not roadmap_file.exists() and brief_file.exists():
@@ -334,6 +488,9 @@ def main():
         plan = expand(folder, brief)
     else:
         plan = read(roadmap_file)
+        problem = migrations.version_problem(plan)
+        if problem:
+            raise ValueError(problem)
         if args.command in ("check", "import") and brief_file.exists():
             brief = read(brief_file)
     if args.command in ("check", "compile", "import"):

@@ -18,7 +18,9 @@ briefs, drafts or registries. Use only the existing commands below for processin
 fix data errors in the JSON. Report tooling problems instead of writing a workaround.
 
 Use Node 20+ and Python 3.9+. CLI commands below follow `node <skill>/scripts/roadmap.mjs`.
-For an existing plan, read `references/updates.md` first, especially if a draft or brief exists.
+For an existing plan, follow `references/updates.md` instead of the workflow below: upgrade an
+older folder with `migrate`, read only the lines you change (`inspect --lines`), and keep the key,
+topic IDs and step order so saved progress stays valid.
 
 ## Workflow
 
@@ -35,7 +37,7 @@ For an existing plan, read `references/updates.md` first, especially if a draft 
    entire plans, HTML or kit files. Cite only URLs verified against the named resource. Keep
    a title alone when unsure.
 3. **Run the requested delivery command.** Each validates and schedules the plan. Review the
-   forecast, warnings and pending links in the report. Use ISO dates for a fixed deadline and
+   forecast, warnings and pending links in the report. Repeat runs report only what changed. Use ISO dates for a fixed deadline and
    start. If the plan runs late, agree on scope, hours or date before sharing it. Check pending
    destinations once, removing any unconfirmed URL. Fix errors and rebuild after changes.
    Never deliver a failed build. The source stays unchanged.

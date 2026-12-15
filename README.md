@@ -24,8 +24,10 @@ pending links. Supply `schedule.startDate` and `learner.deadline` as YYYY-MM-DD 
 check. Use `inspect my-plan --week` for the current schedule. Use `verify my-plan --confirm HASH ...`
 after checking links. The CLI does not visit external sites.
 
-To update a [legacy draft](references/draft.md), run `node scripts/roadmap.mjs import old-plan new-plan`
-and edit the standalone copy. See [updates](references/updates.md).
+To upgrade a roadmap made by an older version (a [legacy draft](references/draft.md), a brief beside
+the plan, retired fields), run `node scripts/roadmap.mjs migrate my-plan --dry-run`, then without
+`--dry-run`. It rewrites the folder in place and keeps the old files in `my-plan/.backup/`. Repeat
+checks report only what changed since the last one. See [updates](references/updates.md).
 
 ## Layout
 
