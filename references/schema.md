@@ -1,134 +1,41 @@
-# Roadmap JSON (schemaVersion 1)
+# roadmap.json v1
 
-`roadmap.schema.json` decides; this page explains it. `check` validates the schema, then what a
-schema can't: every referenced id exists, no prerequisite cycles, one checkpoint per phase,
-track-kind limits. Unknown or misspelled fields (`done_when`) are errors.
+See [example](basic.json) or [full schema](roadmap.schema.json). Use nonempty plain text. IDs are unique per kind, 1–40 ASCII letters, digits, underscores or hyphens. No hyphens in the progress key. Unknown fields and cyclic prerequisites fail validation.
 
-**R** = required. Ids: 1–40 of letters, digits, `-`, `_`, unique per kind. Text is plain (no HTML
-or Markdown) and not empty.
+Require `schemaVersion` 1, `title` (≤80 characters), `schedule` and nonempty arrays `tracks`, `phases`, `topics`. Set a stable `key` (defaults to title-derived). Optional `logo` (1–2 characters), `language` (BCP 47, default en), theme and fields below.
 
-```jsonc
-{
-  "$schema": "<skill>/references/roadmap.schema.json",   // optional, for editor checks
-  "schemaVersion": 1,                          // R
-  "title": "Japanese to JLPT N4",             // R, ≤ 80 chars
-  "key": "jpN4",                               // progress storage key; default from title; never change later
-  "logo": "JP",                                // 1–2 chars for the top bar; default first letter of title
-  "language": "en",                            // BCP 47 tag of the content; default en
-  "theme": {"preset": "precision", "mode": "dark"},
-  "learner": {...}, "schedule": {...},         // schedule R
-  "tracks": [...], "phases": [...], "topics": [...],   // R
-  "goals": [...], "milestones": [...], "notes": {...}
-}
-```
+`learner` accepts background, outcome, hoursPerWeek, deadline, horizon, learningStyle, constraints and notes.
 
-Kept for older pages, not shown by the current one: `primaryGoal`, `labels`, `about`,
-`schedule.paceRates`, `schedule.note`, `notes.schedule`, topic `usedBy`. Leave them out.
+## Schedule
 
-## learner
+Map days (mon–sun) to hours in `hoursPerDay` for automatic planning. Each day gets one study lane. For custom splits supply `week` instead, mapping days to session arrays.
 
-Optional, intake answers kept for later updates: `background` (shown in the header), `outcome`,
-`hoursPerWeek`, `deadline`, `horizon`, `learningStyle`, `constraints`, `notes`.
+- Sessions require lane, hours and label. Optional prefer values are learn, build or any.
+- main covers foundation and main tracks. second favors another main track. Give fundamentals and practice their own sessions. write reserves time outside topic work.
+- Optional `writeUp` requires title and accepts hours, day (default last study day) and note. `laneNames` maps lanes to labels. `when` maps days to time and place.
+- `startDate` anchors months until “Started on” overrides it. Required for `breaks`, an array of inclusive from/to dates with optional label. Use YYYY-MM-DD.
+- Check sessions with `inspect <folder> --week`.
 
-## schedule (R)
+## Curriculum
 
-Give `hoursPerDay` to generate a fresh week for inspection and delivery. For a custom week,
-omit `hoursPerDay` and write `week` yourself. The authored file stays unchanged.
+- Track requires id, name and kind. Use 1–4 main tracks and at most one each of foundation, fundamentals and practice. Optional short and description.
+- Phase requires id, track ID (`track`), label, title, summary and definitionOfDone (1–8 questions). Optional advanced flag and goals (IDs, default all). Planner computes months.
+- Topic requires id, phase ID (`phase`), kind, title and doneWhen. For learn, study and build add positive hours, what, why and steps (1–10). Allow one checkpoint per phase, hours zero or omitted.
+- Only tier core counts toward the schedule. Use optional for known material and advanced for extra depth. Default core unless phase is advanced.
+- Optional topic fields include prerequisites (topic IDs), goals (IDs), outOfScope, resources (≤6 with title, optional HTTPS url and note) and recall (≤6 q/a pairs). Steps split hours evenly. Progress depends on step and card positions.
 
-```jsonc
-"schedule": {
-  "hoursPerDay": {"tue": 1, "thu": 1, "sat": 3, "sun": 1.5},
-  "week": {"sat": [{"lane": "main", "hours": 3, "label": "Long block", "prefer": "build"}]},
-  "writeUp": {"hours": 0.5, "day": "sun", "title": "Write five sentences about your week", "note": "…"},
-  "laneNames": {"practice": "Drills"},
-  "when": {"tue": "19:30 at the desk", "sat": "10:00 at the library"},
-  "startDate": "2027-01-04",
-  "breaks": [{"from": "2027-07-01", "to": "2027-07-31", "label": "Summer trip"}]
-}
-```
+## Goals and notes
 
-- Days: `mon tue wed thu fri sat sun`. A session needs `lane`, `hours`, `label`.
-- `lane`: `main` (first open main or foundation phase), `second` (another main track, else main),
-  `fundamentals`, `practice`, `write` (the write-up; no topic).
-- `prefer`: `learn`, `build` or `any`; the planner picks that kind first.
-- Auto week: the write-up goes on `writeUp.day` (default the last study day); each day goes to one
-  lane, about 45 % main, 20 % second (2+ main tracks), 20 % fundamentals, 15 % practice, largest
-  days first. A main day of 3 h+ is a build block.
-- `when`: time and place per study day (an if-then plan). Shown on Today, the rhythm and the review.
-- `startDate`: months count from it; the page uses it until the person sets "Started on".
-- `breaks` (need `startDate`): both ends included. The planner skips them; the page shows them on
-  Today, counts them as rest and adds them to the forecast.
-- A fundamentals or practice track needs a session in its lane, or its topics never get scheduled.
+- `goals` entries require id, title and why. Optional subtitle, meta, url, requirements (array of objects with label and a topics array of IDs), tag (Bridge, Primary, Secondary, Stretch, Goal, Option or Longterm).
+- `milestones` entries require label and afterPhases (IDs). Each follows the last listed phase to finish.
+- `notes` accepts goals (intro) and footer.
 
-## tracks (R)
+## Theme
 
-```jsonc
-{"id": "core", "name": "Core Japanese", "kind": "main", "short": "Core", "description": "…"}
-```
-
-`kind`: `foundation` (0–1), `main` (1–4), `fundamentals` (0–1), `practice` (0–1); colours are fixed
-per kind. `short` is the lane label (default `name`).
-
-## phases (R)
-
-```jsonc
-{
-  "id": "C1", "track": "core", "label": "Core 1", "title": "Kana and first sentences",  // R
-  "summary": "What this phase gives you.",                                            // R
-  "definitionOfDone": ["A question you can answer without notes?"],                   // R, 1–8
-  "months": [1, 2],     // computed by check
-  "advanced": false,    // after the core path; its topics default to tier advanced
-  "goals": ["N4"]       // goals it serves; default all
-}
-```
-
-## topics (R)
-
-```jsonc
-{
-  "id": "hira", "phase": "C1", "kind": "learn", "title": "Hiragana",   // R
-  "hours": 8,             // R, > 0; checkpoints 0 or omitted
-  "tier": "core",         // core | advanced | optional; only core is planned and counted
-  "what": "…", "why": "…",                    // R unless checkpoint
-  "steps": ["Imperative step."],               // R unless checkpoint, 1–10
-  "doneWhen": "An observable result.",         // R
-  "prerequisites": ["topicId"],
-  "outOfScope": "What not to do here.",
-  "resources": [{"title": "…", "url": "https://…", "note": "Which part."}],  // 0–6; https only
-  "goals": ["N4"],
-  "recall": [{"q": "Read aloud: さくら", "a": "sakura"}]   // 0–6
-}
-```
-
-- `kind`: `learn` and `study` (understand, theory), `build` (make or practise), `checkpoint` (0 h,
-  one per phase).
-- Progress counts hours; each step is worth `hours / steps`.
-- `recall` feeds a spaced review queue (1, 3, 7, 21, 60 days after the topic is done). The live
-  page doesn't show it yet.
-
-## goals, milestones, notes
-
-```jsonc
-{"id": "N4", "title": "Pass JLPT N4", "why": "When to go for it.",   // R
- "subtitle": "December exam", "tag": "Primary", "meta": "Exam fee", "url": "https://…",
- "requirements": [{"label": "Grammar", "topics": ["g1", "g2"]}]}
-
-{"label": "Book the exam", "afterPhases": ["C3", "V2"]}    // a line after the latest of these phases
-
-"notes": {"goals": "Lead of the Goals view", "footer": "Page footer"}
-```
-
-`tag`: Bridge, Primary, Secondary, Stretch, Goal, Option or Longterm. Goals appear as a view only
-when there are any.
-
-## theme
-
-Only when the person asks for a look.
-
-```jsonc
-"theme": {"preset": "playful", "mode": "light", "accent": "coral"}
-```
-
-`preset`: `precision`, `board`, `community`, `playful`. `mode`: `light`, `dark` (the page's switch
-overrides it). Optional: `accent` (blue teal green amber coral ink), `radius` (sharp soft round),
-`density` (compact comfortable spacious), `font` (inter nunito system mono), `depth` (flat press).
+- preset — precision, board, community, playful
+- mode — light, dark
+- accent — blue, teal, green, amber, coral, ink
+- radius — sharp, soft, round
+- density — compact, comfortable, spacious
+- font — inter, nunito, system, mono
+- depth — flat, press

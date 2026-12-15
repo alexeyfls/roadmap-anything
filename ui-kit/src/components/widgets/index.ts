@@ -4,6 +4,7 @@
  */
 import RoadmapHeader from './RoadmapHeader.astro';
 import TodayPanel from './TodayPanel.astro';
+import CatchUp from './CatchUp.astro';
 import PathMap from './PathMap.astro';
 import TrackSwitcher from './TrackSwitcher.astro';
 import TopicDrawer from './TopicDrawer.astro';
@@ -20,6 +21,7 @@ import WeeklyReview from './WeeklyReview.astro';
 export const allWidgets = {
   'roadmap-header': RoadmapHeader,
   'today-panel': TodayPanel,
+  'catch-up': CatchUp,
   'path-map': PathMap,
   'track-switcher': TrackSwitcher,
   'topic-drawer': TopicDrawer,

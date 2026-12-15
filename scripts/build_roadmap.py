@@ -466,12 +466,16 @@ def summary(d: dict, result: dict, *, compact=False) -> str:
     phase = {p["id"]: p for p in d["phases"]}
     track_of = {p["id"]: p["track"] for p in d["phases"]}
     core = [t for t in d["topics"] if t["kind"] != "checkpoint" and is_core(t, phase[t["phase"]])]
+    n, m, hours = len(d["phases"]), sum(t["kind"] != "checkpoint" for t in d["topics"]), sum(t["hours"] for t in core)
     lines = [
-        f"{d['title']}: {len(d['phases'])} phases, {sum(t['kind'] != 'checkpoint' for t in d['topics'])} topics, "
-        f"{sum(t['hours'] for t in core):g} core hours at {weekly:g} h/week"
+        f"{d['title']}: {n} phase{'s' if n != 1 else ''}, {m} topic{'s' if m != 1 else ''}, "
+        f"{hours:g} core hour{'s' if hours != 1 else ''} at {weekly:g} h/week"
     ]
-    if result["days"] is None:
+    days = result["days"]
+    if days is None:
         lines[0] += ", finish unknown"
+    elif days < 28:
+        lines[0] += f", {days} calendar day{'s' if days != 1 else ''} from start"
     else:
         count = core_end(d, months)
         lines[0] += f", about {count} month{'s' if count != 1 else ''}"
@@ -521,7 +525,18 @@ def run(d: dict, b: dict | None, *, replan: bool = False) -> tuple[list[str], li
         "phases": [{**p, "months": months[p["id"]]} for p in d["phases"]],
         "schedule": {**d["schedule"], "week": week},
     }
-    return [], warns, {"roadmap": out, "months": months, "weekly": weekly, "finish": finish, "days": days}
+    return (
+        [],
+        warns,
+        {
+            "roadmap": out,
+            "months": months,
+            "weekly": weekly,
+            "finish": finish,
+            "days": days,
+            "forecastWarnings": issues,
+        },
+    )
 
 
 def main(argv=None) -> int:

@@ -225,6 +225,7 @@ export function livePage(raw: Roadmap) {
         },
       },
     ],
+    'catch-up': [{ widget: 'catch-up' }],
     'due-reviews': [
       {
         widget: 'review-queue',

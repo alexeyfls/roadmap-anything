@@ -6,6 +6,7 @@ import { paintHeader } from './header';
 import { paintCheck } from './checkpoints';
 import { paintLanes } from './lanes';
 import { seedReviews } from './reviews';
+import { paintCatchUp } from './catchUp';
 import { paintToday } from './today';
 import { startWrap } from './wrap';
 import { paintStreak } from './streak';
@@ -40,6 +41,7 @@ function paint() {
     paintLanes();
   }
   if (steps || dates) paintTimeline();
+  if (dates || steps || week) paintCatchUp(dates || week);
   if (activity) paintStreak();
   if (steps || activity || week) paintWeekly();
   if (steps) seedReviews();

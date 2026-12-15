@@ -7,6 +7,7 @@ import type { Item } from './layout';
 
 /** One demo item per widget id (collections carry `items`). */
 export const demo: Record<string, Item> = {
+  'catch-up': { widget: 'catch-up', props: { items: D.catchUpItems } },
   'today-panel': {
     widget: 'today-panel',
     props: {

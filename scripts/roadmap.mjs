@@ -11,9 +11,12 @@ import { createProject, HOSTING, slugOf } from './project.mjs';
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT = join(SKILL, 'ui-kit');
 const USAGE = `usage:
-  roadmap.mjs check   <folder> [--keep-months] [--quiet] [--full] [--rekey] [--batch | --out <file.json>]
+  roadmap.mjs check   <folder> [--keep-months] [--quiet] [--accept-progress-change] [--full] [--rekey] [--batch | --out <file.json>]
   roadmap.mjs page    <folder> [--out <file.html>] [--full] [--rekey]
   roadmap.mjs project <project dir> [<folder> ...] [--hosting ${HOSTING.join('|')}] [--kit <spec>|local] [--full] [--rekey]
+  roadmap.mjs adjust <folder> [--hours N] [--deadline DATE] [--break FROM TO] [--theme PRESET] [--optional ID] [--dry-run] [--progress FILE] [--as-of DATE]
+  roadmap.mjs replan <folder> --progress FILE [--as-of DATE]
+  roadmap.mjs inspect <folder> [--fields NAME ... | --search TEXT | --dependencies ID | --summary]
   roadmap.mjs inspect <folder> [--phase ID | --topic ID | --week | --resources | --registry] [--lines]
   roadmap.mjs verify  <folder> [--confirm HASH ... | --refresh]
   roadmap.mjs migrate <folder> [--dry-run]
@@ -84,7 +87,7 @@ function project([target, ...inputs], { hosting = 'github-pages', kit }) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (['check', 'import', 'compile', 'inspect', 'verify', 'migrate'].includes(cmd)) {
+if (['adjust', 'replan', 'check', 'import', 'compile', 'inspect', 'verify', 'migrate'].includes(cmd)) {
   python(cmd, ...args);
 } else if (cmd === 'page' || cmd === 'project') {
   const string = { type: 'string' };

@@ -1,69 +1,33 @@
 # roadmap-anything
 
-A Claude skill that interviews a person, writes a learning roadmap for any topic, checks it, and
-delivers it as one HTML page, a Claude artifact with synced progress, or an Astro project.
-See [how roadmap generation works](references/workflow.md) for the full workflow from interview
-to delivery and updates. [SKILL.md](SKILL.md) contains the instructions for the assistant.
+Turn a learning goal into weekly sessions, recall questions and progress checks. Copy this repo to `~/.claude/skills/roadmap-anything/` or upload a ZIP without node_modules.
 
-## Single-file generation
+> I know kana. Help me prepare for JLPT N4 in seven hours a week. Keep weekdays short.
 
-The agent authors only [roadmap.json](references/schema.md). The scripts validate it, plan
-the schedule and build the selected output. Use one of the following commands.
+Claude returns an offline HTML page by default. Ask for a chat outline, scheduled JSON, Astro site or [synced Claude artifact](references/workflow.md#publishing-an-artifact). For changes, provide the original plan folder. Transfer browser progress through **Your data**.
+
+## CLI
+
+Checks require Python 3.9+ and Node 20+. Builds need Node 22.23.4+ and npm 9.6.5+. From the repo root, try the one-hour example.
 
 ```sh
-node scripts/roadmap.mjs check my-plan              # read-only validation and report
-node scripts/roadmap.mjs check my-plan --out my-plan/planned.json  # scheduled JSON
-node scripts/roadmap.mjs page my-plan               # self-contained HTML
-node scripts/roadmap.mjs project ~/my-site my-plan  # Astro project
+mkdir -p roadmaps/demo
+cp references/basic.json roadmaps/demo/roadmap.json
+node scripts/roadmap.mjs page roadmaps/demo
 ```
 
-For an Astro project using this checkout’s UI, add `--kit local`. The default uses the published package.
+Open `roadmaps/demo/roadmap.html`. The first build installs kit dependencies. Edit [roadmap.json](references/schema.md) and rebuild. Each [export](SKILL.md#deliver) validates and schedules the source. Use `--out` for a custom page path.
 
-The source stays unchanged. The report includes core hours, weekly pace, a forecast and
-pending links. Supply `schedule.startDate` and `learner.deadline` as YYYY-MM-DD for a deadline
-check. Use `inspect my-plan --week` for the current schedule. Use `verify my-plan --confirm HASH ...`
-after checking links. The CLI does not visit external sites.
+- [Updates and forecasts](references/updates.md) cover inspect, adjust, replan and [legacy migration](references/draft.md).
+- [Astro projects](references/workflow.md#astro) take a destination then one or more plan folders. Hosting defaults to GitHub Pages.
+- `verify <folder>` lists pending links without visiting them. Confirmations expire after 30 days. Use `--refresh` to list all.
 
-To upgrade a roadmap made by an older version (a [legacy draft](references/draft.md), a brief beside
-the plan, retired fields), run `node scripts/roadmap.mjs migrate my-plan --dry-run`, then without
-`--dry-run`. It rewrites the folder in place and keeps the old files in `my-plan/.backup/`. Repeat
-checks report only what changed since the last one. See [updates](references/updates.md).
+## Development
 
-## Layout
+For enforced JSON-only authoring, restrict the model to schema-constrained output. A trusted runner should control paths and commands. The CLI cannot restrict agent tools.
 
-| Path | What |
-|---|---|
-| `SKILL.md` | The skill: rules, workflow, later requests |
-| `scripts/` | CLI (`roadmap.mjs`), checker and planner (`build_roadmap.py`, stdlib only), schema validator, project writer |
-| `references/` | Schemas, intake, schema guide, writing guide, learning science |
-| `examples/japanese-n4/` | A complete brief and roadmap |
-| `ui-kit/` | Widgets, the live page and the `roadmap-ui-kit` package (`ui-kit/README.md`) |
-| `tools/` | Page snapshot and performance checks |
-| `build/`, `roadmaps/` | Local output and personal roadmaps (not in git) |
+Run `npm install` and `npm install --prefix ui-kit`. Use `npm test` for CLI tests, `npm run check` for all checks and `npm run format` for Prettier and Ruff (via uvx). For new fields update the schema, both checkers and [types](ui-kit/src/lib/roadmap.ts).
 
-## Develop
+Build a page from [Japanese N4](examples/japanese-n4/) for browser tests. Pass its HTML path to `node tools/test-today.mjs`, `snapshot.mjs` or `perf.mjs` in [tools](tools/). Set `CHROME_PATH` to override system Chrome.
 
-```
-npm install && npm install --prefix ui-kit
-npm run dev --prefix ui-kit   # styleguide, live example, layout lab
-npm run format                # Prettier + Ruff
-npm run lint                  # ESLint, Stylelint, Ruff
-npm test                      # roadmap authoring CLI tests
-npm run check                 # format, lint, authoring, types, types vs schema, Python vs JS checker
-
-node scripts/roadmap.mjs page examples/japanese-n4 --out build/flow-test.html
-node tools/test-today.mjs build/flow-test.html      # desktop and mobile learning loop
-node tools/snapshot.mjs page.html > after.json   # what each view shows with saved progress; diff across refactors
-node tools/perf.mjs page.html --cpu 4            # size, DOM, load, script and layout time
-```
-
-The tools use system Chrome (`CHROME_PATH` to override). Ruff runs via `uvx`.
-
-- A new roadmap field changes the schema, both checkers and `ui-kit/src/lib/roadmap.ts`; `npm run check` proves they agree.
-- CSS: BEM classes (`rm-card__head`), private variables `--_x`, everything in `@layer rm.*`.
-- Widgets use `lib/store.ts` and `lib/dates.ts`, never `localStorage` or `toISOString()` directly.
-- Prettier skips Markdown and roadmap JSON.
-
-## Install
-
-Copy the folder to `~/.claude/skills/`, or zip it without `ui-kit/node_modules` and add it as a skill.
+[Skill](SKILL.md) · [Authoring](references/authoring.md) · [UI kit](ui-kit/README.md)

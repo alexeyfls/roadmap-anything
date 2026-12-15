@@ -9,6 +9,7 @@ import Base from '../layouts/Base.astro';
 import RoadmapLayout from './layout/RoadmapLayout.astro';
 import RoadmapHeader from './widgets/RoadmapHeader.astro';
 import TodayPanel from './widgets/TodayPanel.astro';
+import CatchUp from './widgets/CatchUp.astro';
 import StreakCard from './widgets/StreakCard.astro';
 import SessionWrap from './live/SessionLog.astro';
 import WeekRhythm from './widgets/WeekRhythm.astro';
@@ -38,6 +39,7 @@ const theme = P.rm.theme ?? { preset: 'precision', mode: 'dark' };
 const widgets = {
   'roadmap-header': RoadmapHeader,
   'today-panel': TodayPanel,
+  'catch-up': CatchUp,
   'review-queue': ReviewQueue,
   'streak-card': StreakCard,
   'session-wrap': SessionWrap,
@@ -153,6 +155,7 @@ const widgets = {
 
   /* Today sections that only show when due. */
   #due-reviews:not(:has([data-rm-review][data-has-reviews])),
+  #catch-up:not(:has(.rm-catch:not([hidden]))),
   #due-check:not([data-due]) {
     display: none;
   }

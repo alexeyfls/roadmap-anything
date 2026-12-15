@@ -7,6 +7,7 @@ import { widgets, presets, pageRecipe } from '../registry';
 
 import RoadmapHeader from '../components/widgets/RoadmapHeader.astro';
 import TodayPanel from '../components/widgets/TodayPanel.astro';
+import CatchUp from '../components/widgets/CatchUp.astro';
 import PathMap from '../components/widgets/PathMap.astro';
 import TrackSwitcher from '../components/widgets/TrackSwitcher.astro';
 import TopicDrawer from '../components/widgets/TopicDrawer.astro';
@@ -44,7 +45,7 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
 
 <Base
   title="Roadmap UI kit — styleguide"
-  description="Fourteen themeable widgets for learning roadmaps, built around a study loop: today, reviews, wrap-up, weekly review and checkpoints, plus maps, timelines and goals."
+  description="Fifteen themeable widgets for learning roadmaps, built around a study loop: today, reviews, wrap-up, weekly review and checkpoints, plus maps, timelines and goals."
 >
   <a class="sg-skip" href="#main">
     Skip to content
@@ -520,6 +521,9 @@ const trackTokens = ['foundation', '1', '2', '3', '4', 'fundamentals', 'practice
           />
           <TrackSwitcher variant="pills" name="Filter" tabs={D.tabs.map((t) => ({ ...t, pct: undefined }))} />
         </div>
+      </Specimen>
+      <Specimen meta={W['catch-up']}>
+        <CatchUp items={D.catchUpItems} />
       </Specimen>
     </main>
 

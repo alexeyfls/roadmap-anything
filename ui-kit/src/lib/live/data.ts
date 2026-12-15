@@ -44,9 +44,11 @@ export const breakDaysFrom = (iso: string) =>
  * set to "Lighter next week", else 1. Applied on the page itself (WeeklyReview, `applies: page`).
  */
 export const LIGHTER = 0.7;
-export const weekScale = (iso: string) => {
+export const lighterWeek = () => {
   const p = load<{ choice?: string; at?: string } | null>(`${KEY}:week-plan`, null);
-  return p?.choice === 'lighter' && p.at && mondayOf(p.at.slice(0, 10)) === mondayOf(iso) ? LIGHTER : 1;
+  return p?.choice === 'lighter' && p.at ? mondayOf(p.at.slice(0, 10)) : undefined;
 };
+export const weekScale = (iso: string, week = lighterWeek() ?? '') =>
+  week && week === mondayOf(iso) ? LIGHTER : 1;
 /** Hours rounded to a quarter. */
 export const quarter = (h: number) => Math.max(0.25, Math.round(h * 4) / 4);

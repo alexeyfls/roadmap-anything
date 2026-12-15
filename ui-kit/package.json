@@ -58,7 +58,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check && node scripts/check-schema.mjs && node scripts/test-checkers.mjs",
+    "check": "astro check && node scripts/check-schema.mjs && node scripts/test-checkers.mjs && node scripts/test-catch-up.mjs",
     "build:page": "node scripts/build-page.mjs",
     "check:schema": "node scripts/check-schema.mjs",
     "test:checkers": "node scripts/test-checkers.mjs",

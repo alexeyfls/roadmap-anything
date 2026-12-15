@@ -1,63 +1,28 @@
 ---
 name: roadmap-anything
-description: Builds an interactive, self-paced learning roadmap for any topic (a language, a career switch, an instrument, an exam, a craft) from a short interview, delivered as one HTML page, a Claude artifact with synced progress, or an Astro project that updates with the UI kit. Tracks, phases, topics with steps and "done when" checks, a day-by-day plan with breaks, progress tracking and optional goals. Use when someone asks for a roadmap, study plan, learning path or curriculum, or asks to update, extend, rebalance, restyle or re-deliver a roadmap that this skill made.
+description: Create, adjust or export self-paced learning roadmaps, study plans and curricula as HTML, JSON, Claude artifacts or Astro sites.
 ---
 
-# roadmap-anything
+Edit only `<folder>/roadmap.json`. CLI `node <skill>/scripts/roadmap.mjs`. No custom code, drafts or generated file edits. Fix data errors in source. Report tool failures.
 
-Turns a topic and a short interview into a roadmap page with four views: **Today** (due reviews, sessions, logging and checkpoints),
-**Roadmap** (tracks as lanes of phases), **Plan** (weekly review, rhythm, timeline) and
-**Goals**. Progress is saved in the browser.
+- Outline only → give outcomes, sequence and hours in chat.
+- Existing plan → skip intake. See [updates](references/updates.md) for edits or forecasts. For re-exports go to delivery.
+- New plan → check tool availability. Checks need Python 3.9+ and Node 20+. Builds need Node 22.23.4+ and npm 9.6.5+.
 
-## One file to author
+## Create
 
-During roadmap generation and updates, write **only `<folder>/roadmap.json`** using the file editor.
-Never generate or run custom code, including inline scripts, shell pipelines, converters, templates,
-HTML, CSS or JavaScript. Never edit the kit, schemas, build tools or generated files. Do not create
-briefs, drafts or registries. Use only the existing commands below for processing. If a tool fails,
-fix data errors in the JSON. Report tooling problems instead of writing a workaround.
+1. Ask once for missing outcome, level and availability. For “just build it” default to beginner, Tue 1h, Thu 1h, Sat 3h, Sun 1h. Check capacity and constraints first. Use [intake](references/intake.md) for placement or trade-offs.
+2. Follow [basic.json](references/basic.json) for short plans or [authoring](references/authoring.md) for larger ones. Look up [fields](references/schema.md) as needed. Use the learner’s language, session-sized steps, recall and measurable checks. UI labels stay English.
+3. Set a stable key and unique IDs. Write one track, phase or topic per line. Omit months. Use `schedule.hoursPerDay` for automatic planning or `schedule.week` alone for custom sessions. Split days to cover required lanes. Use YYYY-MM-DD for start and deadline.
 
-Use Node 20+ and Python 3.9+. CLI commands below follow `node <skill>/scripts/roadmap.mjs`.
-For an existing plan, follow `references/updates.md` instead of the workflow below: upgrade an
-older folder with `migrate`, read only the lines you change (`inspect --lines`), and keep the key,
-topic IDs and step order so saved progress stays valid.
+## Deliver
 
-## Workflow
+Choose one command per revision.
 
-1. **Understand the request.** Ask one short group of questions only for missing details about
-   the outcome, starting point and available time. Respect stated constraints. Default to a
-   standalone page. Use `references/intake.md` as needed. Proceed at any plan size unless the
-   learner requests an outline or a real trade-off needs their decision.
-2. **Write the curriculum.** Use `references/authoring.md` for content and `references/schema.md`
-   for field details. Use the production schema directly. Include `schemaVersion: 1`, `title`,
-   `schedule.hoursPerDay`, `tracks`, `phases` and a flat `topics` array. Set a stable `key`.
-   Link by ID. Let the planner fill phase months and the weekly schedule unless the learner needs
-   a custom week. For a custom week supply `schedule.week` alone. Never invent fields.
-   Use `inspect <related-folder> --topic ID` for a specific example if useful. Avoid reading
-   entire plans, HTML or kit files. Cite only URLs verified against the named resource. Keep
-   a title alone when unsure.
-3. **Run the requested delivery command.** Each validates and schedules the plan. Review the
-   forecast, warnings and pending links in the report. Repeat runs report only what changed. Use ISO dates for a fixed deadline and
-   start. If the plan runs late, agree on scope, hours or date before sharing it. Check pending
-   destinations once, removing any unconfirmed URL. Fix errors and rebuild after changes.
-   Never deliver a failed build. The source stays unchanged.
+- HTML (default) → `page <folder>`. Attach roadmap.html.
+- JSON only → `check <folder> --out <folder>/planned.json`. Return only planned.json.
+- [Astro or artifact](references/workflow.md) → follow linked instructions.
 
-   | Request | Existing command and result |
-   |---|---|
-   | JSON only | `check <folder> --out <folder>/planned.json`, return `planned.json` |
-   | Page | `page <folder>`, attach the generated `roadmap.html` |
-   | Artifact | `page <folder>`, then publish the generated page as below |
-   | Astro | `project <dir> <folder> --hosting <hosting>`, then run `npm install` and `npm run build` in the project |
+Resolve scheduling and progress risks before sharing. Agree on changes to scope, hours or dates. Check pending links once. Run `verify <folder> --confirm HASH ...` for valid links. Drop unverified URLs but keep titles. Rebuild after edits. Never share failed output.
 
-Use `inspect <folder> --week` for session details. Use `--kit local` for Astro when the requested UI changes are unpublished.
-Summarize the first week, duration and hours when relevant. If no start date is set, mention
-“Started on”. Respect requests for JSON alone. Page labels stay English.
-
-## Publishing an artifact
-
-1. Publish `roadmap.html` as `index.html`, titled with the roadmap title.
-2. Declare `db` with rules `[{"path": "", "read": "view", "write": "admin"}]` so progress syncs
-   across devices.
-3. Republish changes to the same slug; never a second artifact.
-
-Without artifact tools, offer a page or an Astro project.
+For new plans give the first task, first week’s pace and duration. Mention “Started on” if undated. For updates summarize changes only.

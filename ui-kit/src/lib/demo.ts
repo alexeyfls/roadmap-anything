@@ -2,6 +2,9 @@
  * Demo props built from a real roadmap file (examples/japanese-n4/roadmap.json with computed months) and
  * a fixed progress state. This is also the reference for how a skill maps roadmap JSON to widgets.
  */
+import { catchUpItemsFor } from './catchUp';
+import { livePage } from './livePage';
+import { plannedFinishes } from './plannedFinishes';
 import raw from '../../../examples/japanese-n4/roadmap.json';
 import {
   DAYS,
@@ -367,3 +370,16 @@ export const weeklyReview = (() => {
 export const s0Recall = rm.topics
   .filter((t) => t.phase === 'S0' || t.id === 'sounds')
   .flatMap((t) => t.recall ?? []);
+
+const { client } = livePage(rm);
+export const catchUpItems = catchUpItemsFor(
+  client,
+  plannedFinishes(client, progress.startedOn!, TODAY),
+  (t) =>
+    topicStatus(
+      rm.topics.find((topic) => topic.id === t.id)!,
+      progress,
+      rm,
+    ),
+  (t) => progress.steps[t.id] ?? 0,
+);

@@ -3,7 +3,7 @@
 A large plan prints hundreds of warning and link lines; after a small edit the agent needs the
 few that are new, plus guards for the learner's saved progress (key, topic ids, step order).
 The state lives in the user's cache, never in the roadmap folder, so it is never shipped.
-Losing it only means the next report is a full one.
+A missing cache loses history. Seed before edits on a new machine.
 """
 
 from __future__ import annotations
@@ -47,7 +47,12 @@ def snapshot(plan: dict, warnings=(), links=(), months=None, headline: str | Non
         "months": months,
         "phases": [p["id"] for p in plan["phases"]],
         "topics": {
-            t["id"]: {"hash": _hash(t), "steps": [_hash(s)[:8] for s in t.get("steps", [])]} for t in plan["topics"]
+            t["id"]: {
+                "hash": _hash(t),
+                "steps": [_hash(s)[:8] for s in t.get("steps", [])],
+                "recall": [_hash(r["q"])[:8] for r in t.get("recall", [])],
+            }
+            for t in plan["topics"]
         },
         "warnings": list(warnings),
         "links": list(links),
@@ -86,26 +91,27 @@ def progress_warnings(old: dict | None, new: dict) -> list[str]:
     if not old:
         return []
     out = []
-    removed = [i for i in old["topics"] if i not in new["topics"]]
+    trusted = old.get("protected", old["topics"])
+    removed = [i for i in trusted if i not in new["topics"]]
     if removed:
         out.append(
             f"removed topic ids lose their saved progress: {', '.join(removed)} "
             "(to rename or move a topic, keep its id)"
         )
-    shifted = []
-    for tid, before in old["topics"].items():
-        after = new["topics"].get(tid)
-        if not after or before["steps"] == after["steps"]:
-            continue
-        a, b = before["steps"], after["steps"]
-        moved = any(h in b and b.index(h) != i for i, h in enumerate(a))
-        if len(b) < len(a) or moved:
-            shifted.append(tid)
-    if shifted:
-        out.append(
-            f"steps were removed or reordered in {', '.join(shifted)}: ticks are saved by position, so "
-            "ticked steps now point at different ones. Append new steps and reword in place instead"
-        )
+    for field, label in (("steps", "steps"), ("recall", "recall questions")):
+        shifted = []
+        for tid, before in trusted.items():
+            after = new["topics"].get(tid)
+            if not after or field not in before:
+                continue
+            a, b = before[field], after[field]
+            if len(b) < len(a) or any(h != b[i] and h in b for i, h in enumerate(a)):
+                shifted.append(tid)
+        if shifted:
+            out.append(
+                f"{label} were removed or reordered in {', '.join(shifted)}: progress is saved by position. "
+                "Append new items and reword in place instead"
+            )
     return out
 
 

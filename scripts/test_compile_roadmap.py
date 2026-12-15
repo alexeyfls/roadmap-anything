@@ -438,6 +438,12 @@ class AuthoringTest(unittest.TestCase):
         self.assertIn("lose their saved progress: setup", self.warnings)
         self.assertIn("reordered in kata", self.warnings)
         self.cli("check", folder=folder)
+        self.assertIn("setup", self.warnings)
+        self.assertIn("reordered in kata", self.warnings)
+        self.cli("page", folder=folder, error="reordered in kata")
+        self.assertFalse((folder / "roadmap.html").exists())
+        self.cli("check", "--accept-progress-change", folder=folder)
+        self.cli("check", folder=folder)
         self.assertNotIn("setup", self.warnings)
         self.assertIn("https://", self.cli("check", "--full", folder=folder))
         data["title"] = "A new title"
@@ -468,6 +474,166 @@ class AuthoringTest(unittest.TestCase):
             broken["phases"][0]["topics"].append({**self.topic, "id": f"k{i}", "done_when": "x"})
         save(self.draft, broken)
         self.cli("compile", error="unknown field 'done_when' (did you mean 'doneWhen'?) — 5 places: k0, k1")
+
+    def basic(self):
+        data = load(ROOT / "references/basic.json")
+        folder = self.parent / "basic"
+        folder.mkdir()
+        shutil.copy2(ROOT / "references/basic.json", folder / "roadmap.json")
+        return folder, data
+
+    def test_targeted_inspection(self):
+        folder, data = self.basic()
+        text = (folder / "roadmap.json").read_text().splitlines()
+
+        def inspect(*args):
+            return json.loads(self.cli("inspect", *args, folder=folder))
+
+        fields = inspect("--fields", "learner", "schedule", "theme", "--lines")
+        self.assertIsNone(fields["theme"])
+        for key in ("learner", "schedule"):
+            a, b = fields[key]
+            self.assertEqual(json.loads("{" + "\n".join(text[a - 1 : b]).rstrip(",") + "}")[key], data[key])
+        self.assertEqual(inspect("--fields", "schedule"), {"schedule": data["schedule"]})
+        self.assertEqual(inspect("--search", "expense")[0][0], "sum")
+        self.assertIn("1 core hour at", inspect("--summary")["summary"])
+        data["topics"][1]["prerequisites"] = ["sum"]
+        save(folder / "roadmap.json", data)
+        self.assertEqual(inspect("--dependencies", "sum")["dependents"], ["test"])
+        self.cli("adjust", "--optional", "sum", folder=folder, error="resolve dependencies")
+
+    def test_adjust_backup_and_preservation(self):
+        folder, data = self.basic()
+        path = folder / "roadmap.json"
+        data.pop("learner")
+        data["schedule"]["startDate"] = "2027-01-02"
+        save(path, data)
+        original = path.read_bytes()
+        options = [
+            "--hours",
+            "2",
+            "--break",
+            "2027-01-02",
+            "2027-01-03",
+            "--theme",
+            "board",
+            "--deadline",
+            "2027-01-09",
+        ]
+        preview = json.loads(self.cli("adjust", *options, "--dry-run", folder=folder))
+        self.assertFalse(preview["saved"])
+        self.assertEqual(path.read_bytes(), original)
+        self.assertFalse((folder / ".backup").exists())
+        report = json.loads(self.cli("adjust", *options, folder=folder))
+        self.assertTrue(report["saved"])
+        self.assertEqual((folder / report["backup"]).read_bytes(), original)
+        updated = load(path)
+        self.assertIn("2027-01-09", report["after"])
+        self.assertEqual(updated["learner"], {"hoursPerWeek": 2, "deadline": "2027-01-09"})
+        self.assertEqual(updated["schedule"]["hoursPerDay"], {"sat": 2})
+        self.assertEqual(updated["theme"], {"preset": "board"})
+        self.assertIn(json.dumps(data["topics"]).encode(), path.read_bytes())
+        self.assertFalse(json.loads(self.cli("adjust", "--theme", "board", folder=folder))["saved"])
+        self.cli("adjust", "--optional", "sum", folder=folder)
+        self.assertEqual(load(path)["topics"][0]["tier"], "optional")
+        self.assertEqual(load(path)["topics"][1], data["topics"][1])
+
+    def test_adjust_refuses_invalid_edits(self):
+        folder, data = self.basic()
+        path = folder / "roadmap.json"
+        for options, reason in [
+            (["--break", "2027-02-01", "2027-02-03"], "startDate"),
+            (["--deadline", "2027-02-29"], "calendar date"),
+            (["--hours", "nan"], "positive weekly"),
+            (["--theme", "missing"], "preset"),
+            (["--optional", "test"], "checkpoint"),
+        ]:
+            self.cli("adjust", *options, folder=folder, error=reason)
+            self.assertEqual(load(path), data)
+        data["schedule"] = {"week": {"mon": [{"lane": "main", "hours": 2, "label": "Study"}]}}
+        save(path, data)
+        self.cli("adjust", "--hours", "6", folder=folder, error="custom sessions")
+        self.assertEqual(load(path), data)
+        self.assertFalse((folder / ".backup").exists())
+
+    def test_remaining_forecast(self):
+        folder, data = self.basic()
+        path = folder / "roadmap.json"
+        data["topics"][0]["hours"] = 6
+        data["schedule"].update(startDate="2027-01-02", breaks=[{"from": "2027-01-09", "to": "2027-01-09"}])
+        data["learner"]["deadline"] = "2027-01-23"
+        save(path, data)
+        backup = self.parent / "progress.json"
+        copy = {
+            "format": "roadmap-progress",
+            "version": 1,
+            "key": data["key"],
+            "data": {
+                "csvTotals:steps:sum": "[true,false,false]",
+                "csvTotals:activity": json.dumps({"2026-12-23": 4, "2027-01-02": 8}),
+                "csvTotals:log": "private-value",
+            },
+        }
+        save(backup, copy)
+        opts = ["--progress", backup, "--as-of", "2027-01-02"]
+        r = json.loads(self.cli("replan", *opts, folder=folder))
+        self.assertEqual((r["completedHours"], r["remainingHours"], r["partialTopics"]), (2, 4, 1))
+        self.assertEqual(r["loggedHoursPerWeekLast4FullWeeks"], 1)
+        self.assertEqual(r["finish"], "2027-01-30")
+        self.assertIn("7 days after", r["warnings"][0])
+        self.assertEqual(load(path), data)
+        change = json.loads(self.cli("adjust", "--hours", "2", *opts, folder=folder))
+        self.assertEqual(change["before"], r)
+        self.assertEqual(change["after"]["finish"], "2027-01-16")
+        self.assertEqual(change["after"]["finishAtLoggedPace"], "2027-01-30")
+        self.assertEqual(load(path)["topics"], data["topics"])
+        self.assertEqual(load(backup), copy)
+        self.assertNotIn("private-value", path.read_text() + str(change))
+        copy["data"]["csvTotals:steps:sum"] = "[true,true,true]"
+        save(backup, copy)
+        complete = json.loads(self.cli("replan", *opts, folder=folder))
+        self.assertEqual((complete["finish"], complete["completedTopics"]), ("complete", 1))
+        copy["data"]["csvTotals:steps:sum"] = "[1]"
+        save(backup, copy)
+        self.cli("adjust", "--hours", "4", *opts, folder=folder, error="incompatible")
+        self.assertEqual(load(path)["schedule"]["hoursPerDay"], {"sat": 2})
+        copy["key"] = "another"
+        save(backup, copy)
+        self.cli("replan", *opts, folder=folder, error="different roadmap")
+
+    def test_incomplete_delivery_and_recovery(self):
+        folder, data = self.standalone()
+        path = folder / "roadmap.json"
+        data["schedule"] = {"hoursPerDay": {"sat": 7}, "startDate": "2027-01-02"}
+        save(path, data)
+        self.assertIn("finish unknown", self.cli("check", folder=folder))
+        self.cli("page", folder=folder, error="no practice session")
+        self.assertFalse((folder / "roadmap.html").exists())
+        data["schedule"] = {
+            "week": {
+                "sat": [
+                    {"lane": "main", "hours": 5, "label": "Study"},
+                    {"lane": "practice", "hours": 2, "label": "Drills"},
+                ]
+            },
+            "startDate": "2027-01-02",
+        }
+        save(path, data)
+        self.assertIn("2027-10-09", self.cli("check", "--out", folder / "planned.json", folder=folder))
+
+    def test_recall_guard_before_delivery(self):
+        folder, data = self.basic()
+        self.cli("inspect", "--lines", "--topic", "sum", folder=folder)
+        data["topics"][0]["recall"].reverse()
+        save(folder / "roadmap.json", data)
+        self.cli("page", "--out", folder / "wrong.txt", folder=folder, error="recall questions")
+        self.cli("check", folder=folder)
+        self.assertIn("recall questions", self.warnings)
+        data["topics"][0]["recall"].reverse()
+        data["topics"][0]["steps"].append("Try another file.")
+        save(folder / "roadmap.json", data)
+        self.cli("check", folder=folder)
+        self.assertNotIn("reordered", self.warnings)
 
     def test_inspect_lines(self):
         folder, data = self.standalone()

@@ -386,6 +386,27 @@ export const widgets: WidgetMeta[] = [
     ],
     events: ['rm:tab'],
   },
+  {
+    n: 15,
+    id: 'catch-up',
+    name: 'Catch up',
+    file: 'CatchUp.astro',
+    summary: 'Unfinished topics past their planned finish date. Open a topic to pick up where you left off.',
+    use: ['overview', 'returning after a break'],
+    data: 'Planned sessions, topic hours, prerequisites and checked steps',
+    layout: { sizes: ['full'], surface: 'card' },
+    role: 'support',
+    local: 'Reads the start date, lighter week and checked steps on this device.',
+    evidence: 'A short list of concrete tasks makes it easier to restart (4, 9).',
+    props: [
+      [
+        'items',
+        'CatchUpItem[]',
+        'Unfinished topics in priority order, with planned ISO dates and step counts',
+      ],
+    ],
+    events: ['rm:open-topic'],
+  },
 ];
 
 export const themeAxes = {
@@ -461,6 +482,12 @@ export const pageRecipe: readonly RecipeView[] = [
         when: 'When cards from finished topics or weak checkpoint answers are due.',
       },
       { id: 'sessions', title: 'Today', widgets: ['today-panel', 'streak-card', 'session-wrap'] },
+      {
+        id: 'catch-up',
+        title: 'Catch up',
+        widgets: ['catch-up'],
+        when: 'When core topics are still open after their planned finish date.',
+      },
       {
         id: 'due-check',
         title: 'Checkpoint',
