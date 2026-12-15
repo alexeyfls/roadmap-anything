@@ -593,6 +593,13 @@ class AuthoringTest(unittest.TestCase):
         save(backup, copy)
         complete = json.loads(self.cli("replan", *opts, folder=folder))
         self.assertEqual((complete["finish"], complete["completedTopics"]), ("complete", 1))
+        saved = path.read_text()
+        reordered = load(path)
+        reordered["topics"][0]["steps"].reverse()
+        save(path, reordered)
+        self.cli("replan", *opts, folder=folder)  # read-only forecasts ignore progress guards
+        self.cli("adjust", "--hours", "4", folder=folder, error="reordered")
+        path.write_text(saved)
         copy["data"]["csvTotals:steps:sum"] = "[1]"
         save(backup, copy)
         self.cli("adjust", "--hours", "4", *opts, folder=folder, error="incompatible")

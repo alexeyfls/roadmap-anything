@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "roadmap-anything/brief.schema.json",
   "title": "Brief",
-  "description": "What the person asked for: the input of the roadmap-anything skill, filled from the intake (references/intake.md). The roadmap is made from it and must agree with it (scripts/build_roadmap.py --brief). Every change the person asks for later is written here first, then applied to the roadmap.",
+  "description": "Legacy input for draft.json folders (references/draft.md). `migrate` folds it into roadmap.json; new plans do not use it.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "goal", "start", "time", "output"],

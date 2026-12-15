@@ -539,11 +539,6 @@ def change_plan(folder, plan, args):
     if args.as_of and not args.progress:
         raise ValueError("--as-of requires --progress")
     require_valid(planner.reference_errors(plan))
-    state = baseline.load(folder)
-    snapshot = baseline.snapshot(plan)
-    problem = baseline.key_error(state, snapshot)
-    require_valid([problem] if problem else [])
-    require_valid(baseline.progress_warnings(state, snapshot))
     backup = read(args.progress) if args.progress else None
 
     def impact(data, result):
@@ -551,9 +546,14 @@ def change_plan(folder, plan, args):
             return adjustments.forecast(data, backup, args.as_of)
         return planner.summary(data, result, compact=True)
 
-    if args.command == "replan":
+    if args.command == "replan":  # read-only, so saved-progress guards do not apply
         print(json.dumps(impact(plan, None), ensure_ascii=False))
         return
+    state = baseline.load(folder)
+    snapshot = baseline.snapshot(plan)
+    problem = baseline.key_error(state, snapshot)
+    require_valid([problem] if problem else [])
+    require_valid(baseline.progress_warnings(state, snapshot))
     new = adjustments.adjust(plan, args)
     errors, warnings, result = planner.run(new, None, replan=True)
     require_valid(errors)

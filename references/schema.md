@@ -1,33 +1,33 @@
 # roadmap.json v1
 
-See [example](basic.json) or [full schema](roadmap.schema.json). Use nonempty plain text. IDs are unique per kind, 1–40 ASCII letters, digits, underscores or hyphens. No hyphens in the progress key. Unknown fields and cyclic prerequisites fail validation.
+See the [example](basic.json) or [full schema](roadmap.schema.json). Text is nonempty and plain. IDs are unique per kind: 1–40 ASCII letters, digits, underscores or hyphens (no hyphens in `key`). Unknown fields and prerequisite cycles fail validation.
 
-Require `schemaVersion` 1, `title` (≤80 characters), `schedule` and nonempty arrays `tracks`, `phases`, `topics`. Set a stable `key` (defaults to title-derived). Optional `logo` (1–2 characters), `language` (BCP 47, default en), theme and fields below.
+Required: `schemaVersion` 1, `title` (≤80 characters), `schedule` and nonempty `tracks`, `phases` and `topics`. Set a stable `key` (default derived from the title). Optional: `logo` (1–2 characters), `language` (BCP 47, default en), `theme` and the fields below.
 
 `learner` accepts background, outcome, hoursPerWeek, deadline, horizon, learningStyle, constraints and notes.
 
 ## Schedule
 
-Map days (mon–sun) to hours in `hoursPerDay` for automatic planning. Each day gets one study lane. For custom splits supply `week` instead, mapping days to session arrays.
+`hoursPerDay` maps days (mon–sun) to hours for automatic planning, one study lane per day. For custom splits give `week` instead, mapping days to session arrays.
 
-- Sessions require lane, hours and label. Optional prefer values are learn, build or any.
-- main covers foundation and main tracks. second favors another main track. Give fundamentals and practice their own sessions. write reserves time outside topic work.
-- Optional `writeUp` requires title and accepts hours, day (default last study day) and note. `laneNames` maps lanes to labels. `when` maps days to time and place.
-- `startDate` anchors months until “Started on” overrides it. Required for `breaks`, an array of inclusive from/to dates with optional label. Use YYYY-MM-DD.
+- Sessions need lane, hours and label; optional prefer is learn, build or any.
+- Lane main covers foundation and main tracks, second favors another main track, fundamentals and practice need their own sessions, and write reserves time outside topic work.
+- Optional `writeUp` needs a title and accepts hours, day (default last study day) and note. `laneNames` maps lanes to labels; `when` maps days to time and place.
+- `startDate` anchors months until “Started on” overrides it, and is required for `breaks`: inclusive from/to dates with an optional label.
 - Check sessions with `inspect <folder> --week`.
 
 ## Curriculum
 
-- Track requires id, name and kind. Use 1–4 main tracks and at most one each of foundation, fundamentals and practice. Optional short and description.
-- Phase requires id, track ID (`track`), label, title, summary and definitionOfDone (1–8 questions). Optional advanced flag and goals (IDs, default all). Planner computes months.
-- Topic requires id, phase ID (`phase`), kind, title and doneWhen. For learn, study and build add positive hours, what, why and steps (1–10). Allow one checkpoint per phase, hours zero or omitted.
-- Only tier core counts toward the schedule. Use optional for known material and advanced for extra depth. Default core unless phase is advanced.
-- Optional topic fields include prerequisites (topic IDs), goals (IDs), outOfScope, resources (≤6 with title, optional HTTPS url and note) and recall (≤6 q/a pairs). Steps split hours evenly. Progress depends on step and card positions.
+- Tracks need id, name and kind: 1–4 main and at most one each of foundation, fundamentals and practice. Optional short and description.
+- Phases need id, `track`, label, title, summary and definitionOfDone (1–8 questions). Optional advanced flag and goals (IDs, default all). The planner computes months.
+- Topics need id, `phase`, kind, title and doneWhen. Learn, study and build add positive hours, what, why and steps (1–10). One checkpoint per phase, with zero or no hours.
+- Only tier core counts toward the schedule; use optional for known material and advanced for extra depth. Default is core unless the phase is advanced.
+- Optional topic fields: prerequisites (topic IDs), goals (IDs), outOfScope, resources (≤6 with title, optional HTTPS url and note) and recall (≤6 q/a pairs). Steps split hours evenly. Progress is saved by step and card position.
 
 ## Goals and notes
 
-- `goals` entries require id, title and why. Optional subtitle, meta, url, requirements (array of objects with label and a topics array of IDs), tag (Bridge, Primary, Secondary, Stretch, Goal, Option or Longterm).
-- `milestones` entries require label and afterPhases (IDs). Each follows the last listed phase to finish.
+- `goals` need id, title and why. Optional subtitle, meta, url, tag (Bridge, Primary, Secondary, Stretch, Goal, Option or Longterm) and requirements (objects with label and topic IDs in `topics`).
+- `milestones` need label and afterPhases (IDs), and follow the last of those phases to finish.
 - `notes` accepts goals (intro) and footer.
 
 ## Theme

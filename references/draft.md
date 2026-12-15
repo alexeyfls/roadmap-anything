@@ -1,14 +1,14 @@
 # Legacy plans only
 
-For new plans use [roadmap.json](schema.md). To upgrade, run `migrate <folder>` with backup or `import <folder> <new-folder>` for a copy.
+New plans use [roadmap.json](schema.md). Upgrade in place with `migrate <folder>` (backed up) or copy with `import <folder> <new-folder>`.
 
-Legacy `brief.json` supplies learner and schedule defaults. A custom week must match daily totals.
+Legacy `brief.json` supplies learner and schedule defaults; a custom week must match its daily totals.
 
 ```json
 {"schemaVersion":1,"goal":{"type":"skill","outcome":"Read kana"},"start":{"background":"Beginner"},"time":{"hoursPerWeek":1,"days":{"sat":1}},"output":{"type":"page"}}
 ```
 
-Sibling `draft.json` nests topics in phases. `done` and `needs` expand to `doneWhen` and `prerequisites`.
+The sibling `draft.json` nests topics in phases; `done` and `needs` expand to `doneWhen` and `prerequisites`.
 
 ```json
 {
@@ -21,6 +21,6 @@ Sibling `draft.json` nests topics in phases. `done` and `needs` expand to `doneW
 }
 ```
 
-- `compile <folder>` replaces roadmap.json on success. Add `--batch` for partial validation without writing.
-- Reuse compiled topics as `"sibling/id"` or objects with `from` and field overrides. Null removes inherited fields. Recompile changed siblings first.
-- `resources.json` maps IDs to resources. Use inline resources, local IDs or objects with `ref` (sibling/id) and `note`. List with `inspect <folder> --registry`.
+- `compile <folder>` replaces roadmap.json on success; `--batch` validates a partial draft without writing.
+- Reuse compiled topics as `"sibling/id"` or as objects with `from` plus overrides; null removes an inherited field. Recompile changed siblings first.
+- `resources.json` maps IDs to resources. Topics use inline resources, local IDs or objects with `ref` (sibling/id) and `note`; `inspect <folder> --registry` lists them.
