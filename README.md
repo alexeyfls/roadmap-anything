@@ -1,33 +1,63 @@
 # roadmap-anything
 
-Turn a learning goal into weekly sessions, recall questions and progress checks. Copy this repo to `~/.claude/skills/roadmap-anything/` or upload it as a ZIP without node_modules.
+A Claude Code skill that turns a learning goal into a weekly study plan. Open it in your browser, work through each session, and check what you remember. The page works offline.
 
-> I know kana. Help me prepare for JLPT N4 in seven hours a week. Keep weekdays short.
+[![Watch the roadmap-anything demo (35 seconds)](assets/roadmap-anything.png)](assets/roadmap-anything.mp4)
 
-Claude returns an offline HTML page by default, or on request a chat outline, scheduled JSON, an Astro site or a [synced Claude artifact](references/workflow.md#publishing-an-artifact). For changes, provide the original plan folder. Browser progress moves through **Your data**.
+[▶ Watch the demo (35 seconds)](assets/roadmap-anything.mp4)
 
-## CLI
+> **⚠️ Vibecode alert**
+>
+> I just wanted to build a study plan for myself. I vibe-coded this and decided to share it in case it helps you too.
 
-Checks need Python 3.9+ and Node 20+; builds need Node 22.23.4+ and npm 9.6.5+. Try the one-hour example from the repo root:
+## Install in Claude Code
 
-```sh
-mkdir -p roadmaps/demo
-cp references/basic.json roadmaps/demo/roadmap.json
-node scripts/roadmap.mjs page roadmaps/demo
+Run these commands one at a time in [Claude Code](https://code.claude.com/docs/en/plugins/install).
+
+```text
+/plugin marketplace add alexeyfls/roadmap-anything
+/plugin install roadmap-anything@roadmap-anything
 ```
 
-Open `roadmaps/demo/roadmap.html`; the first build installs kit dependencies. Edit [roadmap.json](references/schema.md) and rebuild. Every [export](SKILL.md#deliver) validates and schedules the source; `--out` sets a custom page path.
+If the skill doesn’t show up, run `/reload-plugins`.
 
-- [Updates and forecasts](references/updates.md): inspect, adjust, replan and [legacy migration](references/draft.md).
-- [Astro projects](references/workflow.md#astro): a destination, then one or more plan folders. Hosting defaults to GitHub Pages.
-- `verify <folder>` lists pending links without visiting them. Confirmations last 30 days; `--refresh` lists all.
+## Make your first roadmap
 
-## Development
+Tell Claude **what you want to learn**, **what you already know**, and **how much time you have**.
 
-The CLI cannot restrict agent tools. For enforced JSON-only authoring, use schema-constrained output and let a trusted runner control paths and commands.
+> Use roadmap-anything to help me prepare for JLPT N4. I can read hiragana and katakana. I have seven hours a week, but only 20 minutes a day on weekdays.
 
-Run `npm install` and `npm install --prefix ui-kit`. `npm test` runs CLI tests, `npm run check` runs everything and `npm run format` runs Prettier and Ruff (via uvx). New fields need the schema, both checkers and [types](ui-kit/src/lib/roadmap.ts).
+Claude gives you a **roadmap.html** file. Open it in your browser to see what to do today, answer review questions, and mark tasks complete.
 
-For browser tests build a page from [Japanese N4](examples/japanese-n4/) and pass its HTML path to `node tools/test-today.mjs`, `snapshot.mjs` or `perf.mjs` in [tools](tools/). `CHROME_PATH` overrides system Chrome.
+To build the page, Claude needs Python 3.9+, Node.js 22.23.4+, and npm 9.6.5+. You can ask Claude to check your setup first or ask for an outline in chat without installing those tools.
 
-[Skill](SKILL.md) · [Authoring](references/authoring.md) · [UI kit](ui-kit/README.md)
+## What else can I ask for?
+
+| Goal                    | Try saying…                                                               |
+| ----------------------- | ------------------------------------------------------------------------- |
+| Preview the plan        | “Show me the topics and estimated hours in chat before building it.”      |
+| Change my schedule      | “I’m down to four hours a week. Keep Sundays free.”                       |
+| Plan a break            | “I’m away August 3–10. Move those sessions and show my new end date.”     |
+| Estimate my finish date | “Use my progress backup to estimate when I’ll finish at my current pace.” |
+| Export the plan         | “Give me the scheduled plan as JSON.”                                     |
+
+**Keep the original roadmap folder** so Claude can update your plan later. Your progress is saved separately in your browser. Use **Your data** on the page to export a backup. Claude can use it to estimate your finish date, and you can import it in another browser.
+
+<details>
+<summary>Command-line reference</summary>
+
+From the repo root, run `node scripts/roadmap.mjs` followed by a command below. Replace `<folder>` with the folder containing your [roadmap.json](references/schema.md).
+
+| Command                                  | What it does                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `page <folder>`                          | Build `roadmap.html`. The first build installs dependencies with npm.           |
+| `check <folder> --out planned.json`      | Validate the plan and save the scheduled JSON.                                  |
+| `inspect <folder>`                       | Show the plan structure and IDs.                                                |
+| `adjust <folder> --hours 4 --dry-run`    | Preview a four-hour week for an automatic schedule. Remove `--dry-run` to save. |
+| `replan <folder> --progress backup.json` | Estimate a finish date without changing the plan.                               |
+| `verify <folder>`                        | List links that need checking without opening them.                             |
+| `project <dir> <folder>`                 | Create an Astro site in `<dir>` with GitHub Pages settings by default.          |
+
+[Updates and forecasts](references/updates.md) · [Astro and Claude artifacts](references/workflow.md) · [Example roadmap](examples/japanese-n4/)
+
+</details>

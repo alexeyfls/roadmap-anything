@@ -27,3 +27,6 @@ roadmaps/
 
 # Local resource confirmations shared by sibling roadmaps
 .roadmap-verified.json
+
+# Local promo video (fframes scene)
+promo/
