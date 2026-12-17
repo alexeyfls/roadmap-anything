@@ -1,12 +1,26 @@
 # roadmap-anything
 
+[![skills.sh installs](https://skills.sh/b/alexeyfls/roadmap-anything)](https://skills.sh/alexeyfls/roadmap-anything)
+
 Turn a learning goal into a **weekly study plan that fits your schedule**. This Claude Code skill builds a single HTML file where you can see today’s tasks, answer review questions, and track your progress offline.
 
 ![Japanese JLPT N4 roadmap with study tracks, today’s vocabulary session, a weekly routine, and the exam timeline](assets/roadmap-preview.png)
 
-[Install](#install-in-claude-code) · [Try a prompt](#make-your-first-roadmap) · [Share a roadmap](#share-a-roadmap) · [Browse the example](examples/japanese-n4/)
+[Install](#install) · [Try a prompt](#make-your-first-roadmap) · [Share a roadmap](#share-a-roadmap) · [Browse the example](examples/japanese-n4/)
 
-## Install in Claude Code
+## Install
+
+Choose one installation method.
+
+### With skills.sh
+
+Run this in your terminal.
+
+```bash
+npx skills add alexeyfls/roadmap-anything
+```
+
+### In Claude Code
 
 Run each command separately in [Claude Code](https://code.claude.com/docs/en/plugins/install).
 
