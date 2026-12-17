@@ -6,6 +6,7 @@
     {
       "name": "roadmap-anything",
       "source": "./",
+      "version": "1.0.0",
       "description": "Turn a learning goal into weekly study sessions and an offline progress tracker."
     }
   ]

@@ -1,5 +1,6 @@
 {
   "name": "roadmap-anything",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Dev tooling for the roadmap-anything skill: formatting and linting. The kit has its own package in ui-kit/.",

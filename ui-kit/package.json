@@ -1,6 +1,6 @@
 {
   "name": "roadmap-ui-kit",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Themeable Astro widgets and pages for learning roadmaps (roadmap-anything). An Astro integration that turns roadmaps/<name>/roadmap.json into pages.",
   "keywords": [
     "astro-component",
