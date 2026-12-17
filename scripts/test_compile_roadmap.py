@@ -201,6 +201,9 @@ class AuthoringTest(unittest.TestCase):
     def test_project_recompiles_without_shipping_authoring_files(self):
         project = self.parent / "site"
         self.cli("project", self.folder, "--hosting", "none", folder=project)
+        spec = load(project / "package.json")["dependencies"]["roadmap-ui-kit"]
+        self.assertTrue(spec.startswith("file:vendor/"))
+        self.assertTrue((project / spec[5:]).is_file())
         dest = project / "roadmaps" / "plan"
         self.assertEqual({p.name for p in dest.iterdir()}, {"brief.json", "roadmap.json"})
         self.assertFalse(self.output.exists())

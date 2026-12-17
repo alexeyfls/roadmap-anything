@@ -1,35 +1,33 @@
 # roadmap-anything
 
-A Claude Code skill that turns a learning goal into a weekly study plan. Open it in your browser, work through each session, and check what you remember. The page works offline.
+Turn a learning goal into a **weekly study plan that fits your schedule**. This Claude Code skill builds a single HTML file where you can see today’s tasks, answer review questions, and track your progress offline.
 
-[![Watch the roadmap-anything demo (35 seconds)](assets/roadmap-anything.png)](assets/roadmap-anything.mp4)
-
-[▶ Watch the demo (35 seconds)](assets/roadmap-anything.mp4)
-
-> **⚠️ Vibecode alert**
->
-> I just wanted to build a study plan for myself. I vibe-coded this and decided to share it in case it helps you too.
+[Install](#install-in-claude-code) · [Try a prompt](#make-your-first-roadmap) · [Share a roadmap](#share-a-roadmap) · [Browse the example](examples/japanese-n4/)
 
 ## Install in Claude Code
 
-Run these commands one at a time in [Claude Code](https://code.claude.com/docs/en/plugins/install).
+Run each command separately in [Claude Code](https://code.claude.com/docs/en/plugins/install).
 
 ```text
 /plugin marketplace add alexeyfls/roadmap-anything
+```
+
+```text
 /plugin install roadmap-anything@roadmap-anything
 ```
 
-If the skill doesn’t show up, run `/reload-plugins`.
+If the skill doesn’t appear, run `/reload-plugins`.
 
 ## Make your first roadmap
 
-Tell Claude **what you want to learn**, **what you already know**, and **how much time you have**.
+Tell Claude **your goal**, **what you already know**, and **when you can study**.
 
 > Use roadmap-anything to help me prepare for JLPT N4. I can read hiragana and katakana. I have seven hours a week, but only 20 minutes a day on weekdays.
 
-Claude gives you a **roadmap.html** file. Open it in your browser to see what to do today, answer review questions, and mark tasks complete.
+Open `roadmap.html` in your browser to start your first session.
 
-To build the page, Claude needs Python 3.9+, Node.js 22.23.4+, and npm 9.6.5+. You can ask Claude to check your setup first or ask for an outline in chat without installing those tools.
+> [!TIP]
+> Building the page requires Python 3.9+, Node.js 22.23.4+, and npm 9.6.5+. Ask Claude to check your setup, or start with an outline in chat without installing anything extra.
 
 ## What else can I ask for?
 
@@ -41,7 +39,24 @@ To build the page, Claude needs Python 3.9+, Node.js 22.23.4+, and npm 9.6.5+. Y
 | Estimate my finish date | “Use my progress backup to estimate when I’ll finish at my current pace.” |
 | Export the plan         | “Give me the scheduled plan as JSON.”                                     |
 
-**Keep the original roadmap folder** so Claude can update your plan later. Your progress is saved separately in your browser. Use **Your data** on the page to export a backup. Claude can use it to estimate your finish date, and you can import it in another browser.
+## Keep your plan and progress
+
+- **Your plan** lives in the original roadmap folder. Keep it so Claude can update your schedule later.
+- **Your progress** lives in your browser. Open **Your data** to export a backup. Import it when you switch browsers or move from a local file to a hosted site.
+
+## Share a roadmap
+
+**Your roadmap stays local by default.** If you want a link, choose where to publish it.
+
+| Destination       | Ask Claude                                                                 |
+| ----------------- | -------------------------------------------------------------------------- |
+| Netlify Drop      | “Prepare a folder I can drag into Netlify Drop.”                           |
+| GitHub Pages      | “Deploy my roadmap to GitHub Pages so I can update it from my repository.” |
+| Netlify or Vercel | “Deploy this roadmap to my existing Vercel project.”                       |
+
+Review your goals and schedule before publishing. Visitors can read the plan, and each browser tracks progress independently. Keep your backup private.
+
+---
 
 <details>
 <summary>Command-line reference</summary>
@@ -56,8 +71,11 @@ From the repo root, run `node scripts/roadmap.mjs` followed by a command below. 
 | `adjust <folder> --hours 4 --dry-run`    | Preview a four-hour week for an automatic schedule. Remove `--dry-run` to save. |
 | `replan <folder> --progress backup.json` | Estimate a finish date without changing the plan.                               |
 | `verify <folder>`                        | List links that need checking without opening them.                             |
-| `project <dir> <folder>`                 | Create an Astro site in `<dir>` with GitHub Pages settings by default.          |
+| `project <dir> <folder>`                 | Bundle the UI kit and prepare an Astro site for GitHub Pages by default.        |
 
-[Updates and forecasts](references/updates.md) · [Astro and Claude artifacts](references/workflow.md) · [Example roadmap](examples/japanese-n4/)
+[Updates and forecasts](references/updates.md) · [Publishing and Astro exports](references/workflow.md) · [Example roadmap](examples/japanese-n4/)
 
 </details>
+
+> [!NOTE]
+> **Vibecode alert** — I vibe-coded this to plan my own studies and decided to share it in case it helps you too.

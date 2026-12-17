@@ -1,5 +1,4 @@
-// Writes an Astro project for checked roadmap folders: the project depends on the roadmap-ui-kit
-// package, so `npm update` brings new designs and widgets while the roadmaps stay the person's own.
+// Bundle the UI kit so generated sites can build without a registry release.
 // Used by `roadmap.mjs project`; the folders are checked and planned before this runs.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,13 +19,13 @@ const writeJSON = (f, d) => writeFileSync(f, JSON.stringify(d, null, 2) + '\n');
 /**
  * Create or update the project at `dir`. `folders` are roadmap folders (roadmap.json, maybe
  * brief.json), added or replaced under roadmaps/<slug>/; roadmaps already there stay. `kit` is the
- * dependency spec for roadmap-ui-kit: default "^<this kit's version>", or "local" to pack this
+ * dependency spec for roadmap-ui-kit: default "local" packs this
  * kit into vendor/. Files the person added (src/pages/, their own notes) are never touched.
  */
 export function createProject({ dir, folders = [], hosting = 'github-pages', kit, kitDir }) {
   const kitPkg = readJSON(join(kitDir, 'package.json'));
   mkdirSync(dir, { recursive: true });
-  const spec = kitDependency(dir, kitDir, kit ?? `^${kitPkg.version}`);
+  const spec = kitDependency(dir, kitDir, kit ?? 'local');
 
   const pkgFile = join(dir, 'package.json');
   const pkg = existsSync(pkgFile)
@@ -191,7 +190,7 @@ Progress is saved in your browser, per roadmap.
 
 ${
   vendored
-    ? 'The kit is a file in `vendor/` (a version that is not on npm yet). Ask the roadmap skill to update the\nproject: it puts the newest kit there, or switches back to npm. Then run `npm install`.'
+    ? 'Keep `vendor/` with the project. To refresh the bundled kit, ask the roadmap skill to regenerate the project and run `npm install`.'
     : `Run \`npm update roadmap-ui-kit\` for the newest version within \`${spec}\`, or \`npm install roadmap-ui-kit@latest\` for a new minor (0.x) or major version.`
 }
 

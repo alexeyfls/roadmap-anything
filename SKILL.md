@@ -1,11 +1,12 @@
 ---
 name: roadmap-anything
-description: Create, adjust or export self-paced learning roadmaps, study plans and curricula as HTML, JSON, Claude artifacts or Astro sites.
+description: Create, adjust, export or deploy self-paced learning roadmaps, study plans and curricula as HTML, JSON, Claude artifacts or Astro sites.
 ---
 
 Run `node <skill>/scripts/roadmap.mjs`. Edit only `<folder>/roadmap.json`; new plans go in `roadmaps/<slug>/` under the working directory. Write no custom code or drafts, never edit generated files, fix data errors in the source and report tool failures.
 
 - Outline only → give outcomes, sequence and hours in chat.
+- Share a link, deploy or republish → follow [publishing](references/workflow.md) for the chosen plan.
 - Existing plan → skip intake. Follow [updates](references/updates.md), or go to Deliver for a re-export.
 - New plan → checks need Python 3.9+ and Node 20+; builds need Node 22.23.4+ and npm 9.6.5+.
 
@@ -24,3 +25,5 @@ Before the first export run `verify <folder>`, visit each listed link once, conf
 - [Astro or artifact](references/workflow.md).
 
 Resolve schedule and progress errors and agree with the learner on scope, hours or date changes. Rebuild after edits and never share failed output. For new plans give the first task, the first week’s pace and the duration, and mention “Started on” if undated. For updates summarize the changes only.
+
+After delivering a new HTML roadmap, offer once in the learner’s language unless they requested local, private or file-only output. “Want a shareable link? I can help you publish with Netlify Drop, GitHub Pages or Vercel.” Keep the file local unless they opt in. Follow [publishing](references/workflow.md) before any upload.
